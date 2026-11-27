@@ -11,7 +11,9 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { currentMonth, formatPen, monthLabel } from '../../lib/format';
 import { acumulado, filasDelMes, mesesDisponibles, totalCuadra, type ResumenFila } from './domain/consolidado';
 import { ConsolidadoNoDisponible, getResumenMensual } from './services/consolidado-service';
-import { getPeriodReport } from '../results-cash/services/results-service';
+import { getPeriodReport } from '../results-cash/services/results-service';
+import { Cargando } from '../../components/ui/Cargando';
+import { useTablaAdaptable } from '../../components/ui/tabla-adaptable';
 
 const TODO = 'todo';
 
@@ -24,6 +26,7 @@ const COLUMNAS: { key: keyof Pick<ResumenFila, 'ingresos' | 'costos' | 'margen' 
 ];
 
 export function ConsolidadoPage() {
+  const refCons = useTablaAdaptable();
   const [rows, setRows] = useState<ResumenFila[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -68,7 +71,7 @@ export function ConsolidadoPage() {
       />
       {error && <ErrorBanner message={error} onRetry={cargar} />}
       {aviso && <Card className="mb-4"><p className="bb-body text-sm text-ink-soft">{aviso}</p></Card>}
-      {loading && <p className="bb-body text-sm text-ink-soft">Cargando…</p>}
+      {loading && <Cargando />}
 
       {!loading && !aviso && !error && (
         <>
@@ -86,7 +89,7 @@ export function ConsolidadoPage() {
           </div>
 
           <Card padding="p-0" className="overflow-x-auto">
-            <table className="w-full bb-body text-sm" data-testid="tabla-consolidado">
+            <table ref={refCons} className="bb-tabla w-full bb-body text-sm" data-testid="tabla-consolidado">
               <thead>
                 <tr className="border-b border-line text-left">
                   <th className="bb-label-xs text-ink-soft px-3 py-2">Sede</th>

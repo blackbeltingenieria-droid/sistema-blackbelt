@@ -22,7 +22,8 @@ import { buildBudgetStatus } from '../budgets-allocation/domain/budget-status';
 import { BusinessSummaryView } from './components/BusinessSummaryView';
 import { CATEGORY_SHORT } from '../movements/domain/quick-entry';
 import { useMonthReport } from './hooks/useMonthReport';
-import { setOpeningCash } from './services/results-service';
+import { setOpeningCash } from './services/results-service';
+import { Cargando } from '../../components/ui/Cargando';
 
 const ResultsCharts = lazy(() => import('./components/ResultsCharts'));
 
@@ -68,7 +69,7 @@ export function ResultsCashPage() {
         </div>
 
         {error && <ErrorBanner message={error} onRetry={() => void refetch()} />}
-        {loading && !report && <p className="bb-body text-ink-soft text-center py-12 text-sm">Calculando…</p>}
+        {loading && !report && <Cargando texto="Calculando" />}
 
         {report && r && (
           <>

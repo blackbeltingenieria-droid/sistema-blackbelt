@@ -21,6 +21,7 @@ import { AXIS_TICK, AXIS_TICK_X, GRID_STROKE } from '../../results-cash/componen
 import { getPeriodReport, type MonthReport } from '../../results-cash/services/results-service';
 import { salesByClient } from '../domain/company-overview';
 import { PanelGrafico, TarjetaCifra } from './Tablero';
+import { Cargando } from '../../../components/ui/Cargando';
 
 interface Data { report: MonthReport; categories: CostCategory[]; projects: ProjectRow[] }
 
@@ -92,7 +93,7 @@ export function CompanyOverview({ onTrace }: { onTrace: (title: string, ids: num
   }, [data]);
 
   if (error) return <ErrorBanner message={error} onRetry={() => void refetch()} />;
-  if (!data || !view) return <p className="bb-body text-ink-soft text-center py-12 text-sm">Cargando…</p>;
+  if (!data || !view) return <Cargando />;
 
   const { report } = data;
   const s = view.summary;
@@ -133,7 +134,7 @@ export function CompanyOverview({ onTrace }: { onTrace: (title: string, ids: num
             <BarChart data={months} margin={{ top: 6, right: 6, bottom: 0, left: -10 }}>
               <CartesianGrid vertical={false} stroke={GRID_STROKE} />
               <XAxis dataKey="label" tick={AXIS_TICK_X} tickLine={false} axisLine={{ stroke: GRID_STROKE }} />
-              <YAxis tick={AXIS_TICK} tickFormatter={formatPenShort} tickLine={false} axisLine={false} width={44} />
+              <YAxis tick={AXIS_TICK} tickFormatter={formatPenShort} tickLine={false} axisLine={false} width={52} />
               <Tooltip cursor={{ fill: TOKENS.canvas }} content={<MoneyTooltip />} />
               <Bar isAnimationActive={false} dataKey="income" name="Vendió" fill={TOKENS.positive} radius={[3, 3, 0, 0]} maxBarSize={26} />
               <Bar isAnimationActive={false} dataKey="costs" name="Gastó" fill={TOKENS.rust} radius={[3, 3, 0, 0]} maxBarSize={26} />
@@ -141,8 +142,9 @@ export function CompanyOverview({ onTrace }: { onTrace: (title: string, ids: num
           </ResponsiveContainer>
           <div className="flex gap-1 px-1 mt-1" data-testid="overview-months">
             {months.map((m) => (
-              <div key={m.mes} className="flex-1 text-center" title={`${monthLabel(m.mes)}: vendió ${formatPen(m.income)}, gastó ${formatPen(m.costs)}`}>
-                <p className={`bb-mono text-[length:var(--fs-mini)] ${m.result >= 0 ? green : 'text-rust'}`}>{m.result >= 0 ? '+' : '−'}{formatPen(Math.abs(m.result))}</p>
+              <div key={m.mes} className="flex-1 min-w-0 text-center" title={`${monthLabel(m.mes)}: vendió ${formatPen(m.income)}, gastó ${formatPen(m.costs)}, ${m.result >= 0 ? 'ganó' : 'perdió'} ${formatPen(Math.abs(m.result))}`}>
+                {/* Monto abreviado (p. ej. +10.2k): el completo está en el título y en el gráfico. Así no se desborda en el celular. */}
+                <p className={`bb-mono text-[length:var(--fs-mini)] truncate ${m.result >= 0 ? green : 'text-rust'}`}>{m.result >= 0 ? '+' : '−'}{formatPenShort(Math.abs(m.result))}</p>
               </div>
             ))}
           </div>
@@ -157,7 +159,7 @@ export function CompanyOverview({ onTrace }: { onTrace: (title: string, ids: num
             <ComposedChart data={months} margin={{ top: 6, right: 10, bottom: 0, left: -10 }}>
               <CartesianGrid vertical={false} stroke={GRID_STROKE} />
               <XAxis dataKey="label" tick={AXIS_TICK_X} tickLine={false} axisLine={{ stroke: GRID_STROKE }} />
-              <YAxis tick={AXIS_TICK} tickFormatter={formatPenShort} tickLine={false} axisLine={false} width={44}
+              <YAxis tick={AXIS_TICK} tickFormatter={formatPenShort} tickLine={false} axisLine={false} width={52}
                 domain={[(min: number) => Math.min(0, min), (max: number) => Math.max(0, max)]} />
               <ReferenceLine y={0} stroke={TOKENS.inkSoft} strokeDasharray="2 2" />
               <Tooltip cursor={{ fill: TOKENS.canvas }} content={<MoneyTooltip />} />
@@ -176,7 +178,7 @@ export function CompanyOverview({ onTrace }: { onTrace: (title: string, ids: num
               <BarChart data={cashPoints} margin={{ top: 6, right: 6, bottom: 0, left: -10 }}>
                 <CartesianGrid vertical={false} stroke={GRID_STROKE} />
                 <XAxis dataKey="label" tick={AXIS_TICK_X} tickLine={false} axisLine={{ stroke: GRID_STROKE }} />
-                <YAxis tick={AXIS_TICK} tickFormatter={formatPenShort} tickLine={false} axisLine={false} width={44}
+                <YAxis tick={AXIS_TICK} tickFormatter={formatPenShort} tickLine={false} axisLine={false} width={52}
                   domain={[(min: number) => Math.min(0, min), (max: number) => Math.max(0, max)]} />
                 <ReferenceLine y={0} stroke={TOKENS.inkSoft} strokeDasharray="2 2" />
                 <Tooltip cursor={{ fill: TOKENS.canvas }} content={<MoneyTooltip />} />

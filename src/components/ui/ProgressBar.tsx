@@ -14,8 +14,8 @@ export function ProgressBar({ pct, showLabel = false, height = 'h-2' }: Progress
   // Color by completion level (belt metaphor: white belt → black belt)
   let fillColor: string;
   if (clamped === 100)      fillColor = '#15130F'; // hecho / black belt
-  else if (clamped >= 75)   fillColor = '#6E8B55'; // en_revision / green belt
-  else if (clamped >= 40)   fillColor = '#C9742E'; // en_curso / brown belt
+  else if (clamped >= 75)   fillColor = '#3F6B2A'; // en_revision / green belt
+  else if (clamped >= 40)   fillColor = '#A85A1F'; // en_curso / brown belt
   else                      fillColor = '#D8B13A'; // por_hacer / yellow belt
 
   return (
@@ -26,7 +26,8 @@ export function ProgressBar({ pct, showLabel = false, height = 'h-2' }: Progress
           <span className="bb-mono text-xs text-ink">{clamped.toFixed(0)}%</span>
         </div>
       )}
-      <div className={`w-full bg-line rounded-full overflow-hidden ${height}`}>
+      <div className={`w-full bg-line rounded-full overflow-hidden ${height}`}
+        role="progressbar" aria-label="Pagado" aria-valuenow={Math.round(clamped)} aria-valuemin={0} aria-valuemax={100}>
         <div
           className="h-full rounded-full transition-all duration-500"
           style={{ width: `${clamped}%`, backgroundColor: fillColor }}

@@ -5,7 +5,8 @@
 //    solo el cuerpo se desplaza. Se ajusta al alto VISIBLE (visualViewport) para que el
 //    teclado del celular no tape el botón de guardar.
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { X } from 'lucide-react';
 import { Card } from './Card';
 
 interface ModalShellProps {
@@ -43,6 +44,28 @@ export function ModalShell({
   maxWidth = 'max-w-lg',
 }: ModalShellProps) {
   const visibleHeight = useVisibleHeight();
+  const caja = useRef<HTMLDivElement>(null);
+  const idTitulo = useId();
+  const cerrar = useRef(onClose);
+  cerrar.current = onClose;
+
+  // Accesibilidad: foco dentro del modal, Esc para cerrar, Tab no se escapa y el foco vuelve al cerrar.
+  useEffect(() => {
+    const antes = document.activeElement as HTMLElement | null;
+    const enfocables = () => Array.from(caja.current?.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])') ?? []);
+    const primero = caja.current?.querySelector<HTMLElement>('input:not([disabled]), select, textarea') ?? enfocables()[0];
+    primero?.focus({ preventScroll: true });
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); cerrar.current(); return; }
+      if (e.key !== 'Tab') return;
+      const l = enfocables(); if (!l.length) return;
+      if (e.shiftKey && document.activeElement === l[0]) { e.preventDefault(); l[l.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === l[l.length - 1]) { e.preventDefault(); l[0].focus(); }
+    };
+    document.addEventListener('keydown', tecla);
+    return () => { document.removeEventListener('keydown', tecla); antes?.focus?.(); };
+  }, []);
 
   // Bloquea el scroll de la página de fondo mientras el modal está abierto
   useEffect(() => {
@@ -57,7 +80,8 @@ export function ModalShell({
       style={visibleHeight ? { height: visibleHeight } : undefined}
       role="dialog"
       aria-modal="true"
-      aria-label={title}
+      aria-labelledby={idTitulo}
+      ref={caja}
     >
       <Card
         className={`w-full ${maxWidth} flex flex-col h-full sm:h-auto sm:max-h-[90vh] max-sm:rounded-none max-sm:border-0 animate-bb-slide-in-up sm:animate-none`}
@@ -66,16 +90,16 @@ export function ModalShell({
         {/* Cabecera */}
         <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-b border-line shrink-0">
           <div className="min-w-0">
-            <h2 className="bb-display font-semibold text-ink text-base">{title}</h2>
+            <h2 id={idTitulo} className="bb-display font-semibold text-ink text-lg">{title}</h2>
             {subtitle && <p className="bb-mono text-[length:var(--fs-mini)] text-ink-soft mt-0.5">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="shrink-0 w-11 h-11 sm:w-8 sm:h-8 -mr-2 flex items-center justify-center text-ink-soft hover:text-ink text-2xl sm:text-xl leading-none transition-colors"
+            className="shrink-0 w-11 h-11 sm:w-10 sm:h-10 -mr-2 flex items-center justify-center rounded-full text-ink-soft hover:text-ink hover:bg-canvas transition-colors"
             aria-label="Cerrar"
           >
-            ×
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
 

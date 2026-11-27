@@ -14,6 +14,7 @@ import { ReferidosPendientes } from './components/ReferidosPendientes';
 import { aprobarReferido, getReferidosPendientes, rechazarReferido, type ProyectoReferido } from './services/referidos-service';
 import { UnitBadge } from '../catalogs/components/UnitBadge';
 import type { ProjectRow } from './types';
+import { useDialogos } from '../../components/ui/kit';
 
 function formatCurrency(amount: number): string {
   return new Intl.NumberFormat('es-PE', {
@@ -94,6 +95,7 @@ const COLUMNS: Column<ProjectRow>[] = [
 
 export function ClientsProjectsPage() {
   const { rows, loading, error, refetch } = useProjectRows();
+  const dialogo = useDialogos();
   const [selectedId, setSelectedId]       = useState<number | null>(null);
   const [showModal, setShowModal]         = useState(false);
   const [search, setSearch]               = useState('');
@@ -108,7 +110,10 @@ export function ClientsProjectsPage() {
   useEffect(() => { cargarReferidos(); }, [cargarReferidos]);
 
   async function rechazar(r: ProyectoReferido) {
-    const motivo = window.prompt(`Motivo para rechazar «${r.proyecto_nombre}» (lo verá BlackBelt Institute):`);
+    const motivo = await dialogo.pedirTexto({
+      titulo: 'Rechazar proyecto referido', texto: `«${r.proyecto_nombre}». El motivo lo verá BlackBelt Institute.`,
+      etiqueta: 'Motivo del rechazo', minimo: 5, varias: true, boton: 'Rechazar', peligro: true,
+    });
     if (motivo === null) return;
     if (motivo.trim().length < 5) { setReferidoMsg({ tipo: 'error', texto: 'Escribe el motivo del rechazo (mínimo 5 caracteres).' }); return; }
     try {

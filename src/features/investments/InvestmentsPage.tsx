@@ -15,7 +15,8 @@ import { PAYMENT_METHODS } from '../movements/domain/quick-entry';
 import { InvestmentFormModal } from './components/InvestmentFormModal';
 import { buildInvestmentsReport, type DebtSummary } from './domain/performance';
 import { useInvestments } from './hooks/useInvestments';
-import { createInvestment, deleteInvestment, registerLoanPayment } from './services/investment-service';
+import { createInvestment, deleteInvestment, registerLoanPayment } from './services/investment-service';
+import { Cargando } from '../../components/ui/Cargando';
 
 const btn = 'px-3 py-1.5 min-h-[36px] border border-line rounded-card bb-body text-xs hover:bg-canvas whitespace-nowrap';
 
@@ -70,7 +71,7 @@ export function InvestmentsPage() {
         {error && <ErrorBanner message={error} onRetry={() => void refetch()} />}
         {actionError && <ErrorBanner message={actionError} onClose={() => setActionError(null)} />}
         {msg && <p role="status" className="bb-body text-sm text-ink bg-paper border border-line rounded-card px-4 py-2 mb-3">{msg}</p>}
-        {loading && <p className="bb-body text-ink-soft text-center py-12 text-sm">Cargando…</p>}
+        {loading && <Cargando />}
 
         {!loading && (
           <div className="space-y-4">

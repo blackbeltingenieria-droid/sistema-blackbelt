@@ -10,6 +10,7 @@ import { StatusChip } from '../../../components/ui/StatusChip';
 import { useProjectDetail } from '../hooks/useProjectDetail';
 
 import { UnitBadge } from '../../catalogs/components/UnitBadge';
+import { Cargando } from '../../../components/ui/Cargando';
 
 interface ProjectDetailPanelProps {
   projectId: number | null;
@@ -48,7 +49,7 @@ export function ProjectDetailPanel({ projectId, onClose }: ProjectDetailPanelPro
     // Desktop (lg): panel lateral de 360px, como siempre.
     <aside
       className={[
-        'fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-canvas animate-bb-slide-in-right',
+        'fixed inset-0 z-[45] overflow-y-auto overscroll-contain bg-canvas animate-bb-slide-in-right',
         'pb-[env(safe-area-inset-bottom)]',
         'lg:static lg:inset-auto lg:z-auto lg:animate-none lg:w-[360px] lg:flex-shrink-0 lg:border-l lg:border-line lg:pb-0',
       ].join(' ')}
@@ -76,7 +77,7 @@ export function ProjectDetailPanel({ projectId, onClose }: ProjectDetailPanelPro
 
       {loading && (
         <div className="flex items-center justify-center py-16">
-          <span className="bb-body text-ink-soft text-sm">Cargando…</span>
+          <Cargando tipo="linea" />
         </div>
       )}
 

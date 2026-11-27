@@ -28,6 +28,8 @@ import { allocationByIncome } from './domain/allocation-suggest';
 import { isEligible } from '../movements/domain/movement-rules';
 import type { CommercialUnitCode } from '../results-cash/domain/calculations';
 import type { BudgetFormValues } from './types';
+import { useDialogos } from '../../components/ui/kit';
+import { Cargando } from '../../components/ui/Cargando';
 
 type Tab = 'status' | 'goals' | 'allocation';
 const btn = 'px-3 py-1.5 min-h-[36px] border border-line rounded-card bb-body text-xs hover:bg-canvas whitespace-nowrap';
@@ -86,6 +88,9 @@ export function BudgetsAllocationPage() {
     [month, data.comparisons, data.movements, units, categories],
   );
 
+  const dialogo = useDialogos();
+  const confirmarBorrado = (que: string) =>
+    dialogo.confirmar({ titulo: `¿Eliminar ${que}?`, texto: 'Se borra la meta de presupuesto. Los registros de ingresos y egresos no cambian.', boton: 'Eliminar', peligro: true });
   async function run(action: () => Promise<unknown>) {
     setActionError(null);
     setNotice(null);
@@ -122,7 +127,7 @@ export function BudgetsAllocationPage() {
         <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
           <button type="button" className={btn} onClick={() => setForm({ initial: { ...r.budget }, id: r.budget.id })}>Editar</button>
           <button type="button" className={`${btn} text-rust`} aria-label={`Eliminar meta ${unitName(r.budget.business_unit_id)}`}
-            onClick={() => void run(() => deleteBudget(r.budget.id))}>Eliminar</button>
+            onClick={async () => { if (await confirmarBorrado(`la meta de ${unitName(r.budget.business_unit_id)}`)) void run(() => deleteBudget(r.budget.id)); }}>Eliminar</button>
         </div>
       ),
     },
@@ -177,7 +182,7 @@ export function BudgetsAllocationPage() {
         {data.error && <ErrorBanner message={data.error} onRetry={() => void data.refetch()} />}
         {actionError && <ErrorBanner message={actionError} onClose={() => setActionError(null)} />}
         {notice && <p className="bb-body text-sm text-ink mb-3" role="status">{notice}</p>}
-        {data.loading && <p className="bb-body text-ink-soft text-center py-12 text-sm">Cargando…</p>}
+        {data.loading && <Cargando />}
 
         {!data.loading && tab === 'status' && (
           <BudgetStatusView status={status} onTrace={(title, ids) => setTrace({ title, ids })} onAdd={() => setForm({})} onCopy={() => void copyPrevious()} />
@@ -203,7 +208,7 @@ export function BudgetsAllocationPage() {
                   <BudgetTable rows={data.comparisons} units={units} areas={areas} categories={categories}
                     onTrace={(title, ids) => setTrace({ title, ids })}
                     onEdit={(r) => setForm({ initial: { ...r.budget }, id: r.budget.id })}
-                    onDelete={(r) => void run(() => deleteBudget(r.budget.id))} />
+                    onDelete={async (r) => { if (await confirmarBorrado('esta meta')) void run(() => deleteBudget(r.budget.id)); }} />
                 </div>
               )}
             </div>

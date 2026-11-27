@@ -17,6 +17,8 @@ import { summarizeHoursByProject, totalHours } from './hours-summary';
 import { useWorkHours } from './hooks/useWorkHours';
 import { formatDuration } from './time-range';
 import { createWorkHour, deleteWorkHour, type WorkHourPayload } from './services/work-hours-service';
+import { useAvisos, useDialogos } from '../../components/ui/kit';
+import { Cargando } from '../../components/ui/Cargando';
 
 export function WorkHoursPage() {
   const { user } = useAuth();
@@ -33,11 +35,15 @@ export function WorkHoursPage() {
     await refetch();
   }
 
+  const dialogo = useDialogos();
+  const avisos = useAvisos();
   async function remove(id: number) {
     setActionError(null);
+    if (!(await dialogo.confirmar({ titulo: '¿Eliminar este registro de horas?', boton: 'Eliminar', peligro: true }))) return;
     try {
       await deleteWorkHour(id);
       await refetch();
+      avisos.ok('Registro de horas eliminado.');
     } catch (e) {
       setActionError(e instanceof Error ? e.message : 'No se pudo eliminar.');
     }
@@ -88,7 +94,7 @@ export function WorkHoursPage() {
             <ProjectHoursSummary summaries={summaries} projects={projects} specialists={specialists} />
             <Card padding="p-0" plainBelow="md">
               {loading ? (
-                <p className="bb-body text-ink-soft text-center py-10 text-sm">Cargando…</p>
+                <Cargando tipo="lista" />
               ) : (
                 <DataTable columns={columns} rows={entries} getRowKey={(r) => r.id} emptyMessage="Aún no hay horas registradas." />
               )}

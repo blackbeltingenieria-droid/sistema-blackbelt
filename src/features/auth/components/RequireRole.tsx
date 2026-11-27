@@ -11,7 +11,12 @@ export function RequireRole({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
 
   if (loading) {
-    return <p className="min-h-screen bg-canvas flex items-center justify-center bb-body text-ink-soft">Cargando…</p>;
+    return (
+      <div className="min-h-screen bg-ink flex flex-col items-center justify-center gap-4" role="status" aria-busy="true">
+        <img src="/marca/isotipo-oscuro.png" alt="" className="h-16 w-auto animate-pulse" />
+        <span className="bb-body text-sm text-white/70">Cargando…</span>
+      </div>
+    );
   }
   if (!user) return <LoginPage />;
   if (pathname === '/') return <Navigate to={homeFor(user.role)} replace />;

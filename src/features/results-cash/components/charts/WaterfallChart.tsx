@@ -50,7 +50,7 @@ export function WaterfallChart({ steps, onTrace }: Props) {
         <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barCategoryGap="14%">
           <CartesianGrid vertical={false} stroke={GRID_STROKE} />
           <XAxis dataKey="short" tick={AXIS_TICK_X} axisLine={{ stroke: GRID_STROKE }} tickLine={false} interval={0} />
-          <YAxis tick={AXIS_TICK} tickFormatter={formatPenShort} axisLine={false} tickLine={false} width={44} />
+          <YAxis tick={AXIS_TICK} tickFormatter={formatPenShort} axisLine={false} tickLine={false} width={52} />
           <ReferenceLine y={0} stroke={TOKENS.inkSoft} />
           <Tooltip cursor={{ fill: TOKENS.canvas }} content={<MoneyTooltip rowsOf={(p) => {
             const s = rowOf<Row>(p[0]);

@@ -1,7 +1,10 @@
 import { expect, type Page } from '@playwright/test';
 
 const SHORT: Record<string, string> = {
-  Dashboard: 'Inicio', 'Mi panel': 'Mi panel', 'Ingresos y egresos': 'Registros', Kanban: 'Kanban', 'Horas-hombre': 'Horas',
+  Dashboard: 'Inicio', 'Mi panel': 'Mi panel', 'Ingresos y egresos': 'Registros', 'Clientes y Proyectos': 'Proyectos',
+  Kanban: 'Kanban', 'Horas-hombre': 'Horas', 'Mano de obra': 'Mano obra', 'Servicios y marketing': 'Servicios',
+  Presupuesto: 'Presupuesto', Inversiones: 'Inversiones', 'Resultados y caja': 'Resultados', Consolidado: 'Consolidado',
+  'BlackBelt Institute': 'Institute', Equipo: 'Equipo',
 };
 
 /** Entra como un usuario del selector «¿Quién eres?». Datos seed en memoria: cada carga reinicia. */
@@ -17,11 +20,17 @@ export async function go(page: Page, label: string) {
   const wide = (page.viewportSize()?.width ?? 0) >= 1024;
   if (wide) {
     await page.locator('aside').getByRole('link', { name: new RegExp(`${label}$`) }).click();
-  } else if (SHORT[label]) {
-    await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('link', { name: SHORT[label] }).click();
   } else {
-    await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: /Más/ }).click();
-    await page.getByRole('menuitem', { name: label }).click();
+    // Celular: acceso directo en la barra inferior o, si no está, dentro de «Más».
+    const nav = page.getByRole('navigation', { name: 'Navegación principal' });
+    await nav.waitFor(); // la barra inferior aparece al terminar de entrar
+    const corto = SHORT[label] ?? label;
+    const directo = nav.getByRole('link', { name: corto, exact: true });
+    if (await directo.count()) await directo.click();
+    else {
+      await nav.getByRole('button', { name: /Más/ }).click();
+      await page.getByRole('dialog', { name: 'Más opciones' }).getByRole('link', { name: corto, exact: true }).click();
+    }
   }
 }
 

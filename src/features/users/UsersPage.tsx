@@ -17,7 +17,8 @@ import { createSpecialist, setSpecialistActive, updateSpecialist } from '../kanb
 import type { Specialist } from '../kanban/types';
 import { useUsers } from './hooks/useUsers';
 import { createUser, linkSpecialist, setUserActive, type UserRow } from './services/user-service';
-import { MIN_PASSWORD, setLoginPassword, validatePassword } from '../auth/services/login-service';
+import { MIN_PASSWORD, setLoginPassword, validatePassword } from '../auth/services/login-service';
+import { Cargando } from '../../components/ui/Cargando';
 
 const btn = 'px-3 py-1.5 min-h-[36px] border border-line rounded-card bb-body text-xs hover:bg-canvas whitespace-nowrap';
 const primary = 'min-h-[44px] sm:min-h-0 px-5 py-2.5 bg-gold text-ink rounded-card bb-body text-sm font-semibold hover:bg-gold/90';
@@ -271,7 +272,7 @@ export function UsersPage() {
         )}
 
         {loading ? (
-          <p className="bb-body text-ink-soft text-center py-12 text-sm">Cargando…</p>
+          <Cargando tipo="lista" />
         ) : (
           <>
             <h2 className="bb-display font-semibold text-ink text-base mb-2">Especialistas ({active.length})</h2>

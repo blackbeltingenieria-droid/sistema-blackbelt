@@ -16,6 +16,7 @@ import { Banner, CajaFiltro, OpcionFiltro, PanelFiltros, TarjetaCifra } from './
 import { ToolRankingCard } from './components/ToolRankingCard';
 import { UnitComparison } from './components/UnitComparison';
 import { useDashboardData } from './hooks/useDashboardData';
+import { Cargando } from '../../components/ui/Cargando';
 
 export function DashboardPage() {
   const [view, setView] = useState<'all' | 'month'>('all');
@@ -61,14 +62,14 @@ export function DashboardPage() {
             <CompanyOverview onTrace={(title, ids, report) => setTrace({ title, ids, movements: report.movements })} />
           ) : (<>
             {error && <ErrorBanner message={error} onRetry={() => void refetch()} />}
-            {loading && !data && <p className="bb-body text-ink-soft text-center py-12 text-sm">Cargando…</p>}
+            {loading && !data && <Cargando />}
 
             {data && r && cash && (
               <>
                 {data.report.validMovementsInMonth === 0 && (
                   <p className="bb-body text-sm text-ink-soft bg-paper border border-line rounded-card px-4 py-3" data-testid="dash-empty">
                     Aún no hay movimientos validados con control OK en este mes.{' '}
-                    <Link to="/movements" className="underline underline-offset-2 text-ink">Ir a Movimientos</Link>
+                    <Link to="/movements" className="underline underline-offset-2 text-ink">Ir a Registros</Link>
                   </p>
                 )}
                 <div className="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-3">

@@ -143,6 +143,7 @@ function Alertas({ filas, vacio, conFecha }: { filas: Alerta[]; vacio: string; c
 
 export function DashboardSede({ datos, hoy, titulo = 'Dashboard · BlackBelt Institute' }: { datos: DatosSede; hoy: string; titulo?: string }) {
   const [anio, setAnio] = useState<string>(TODO);
+  const [verFiltros, setVerFiltros] = useState(false);
   const [mes, setMes] = useState<string>(TODO);
   const [programa, setPrograma] = useState<string>(TODO);
 
@@ -179,8 +180,13 @@ export function DashboardSede({ datos, hoy, titulo = 'Dashboard · BlackBelt Ins
     <div className="grid grid-cols-1 lg:grid-cols-[210px_minmax(0,1fr)] gap-3" data-testid="dashboard-sede">
       {/* Panel de filtros (segmentadores) */}
       <aside className="bg-ink rounded-card p-2.5 space-y-2.5 lg:self-start" aria-label="Filtros">
-        <p className="bg-gold text-ink text-xs font-bold uppercase tracking-widest text-center rounded-sm py-1.5">Filtrar por</p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2.5">
+        {/* En el celular los filtros se pliegan para que primero se vean las cifras. */}
+        <button type="button" onClick={() => setVerFiltros((v) => !v)} aria-expanded={verFiltros}
+          className="lg:hidden w-full bg-gold text-ink text-xs font-bold uppercase tracking-widest rounded-sm py-2.5">
+          {verFiltros ? 'Ocultar filtros ▲' : `Filtrar por${filtrado ? ' (activos)' : ''} ▼`}
+        </button>
+        <p className="hidden lg:block bg-gold text-ink text-xs font-bold uppercase tracking-widest text-center rounded-sm py-1.5">Filtrar por</p>
+        <div className={`${verFiltros ? 'grid' : 'hidden'} lg:grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2.5`}>
           <Segmentador titulo="Año" valor={anio} onCambio={(x) => { setAnio(x); setMes(TODO); }}
             opciones={[{ valor: TODO, etiqueta: 'Todos' }, ...anios.map((a) => ({ valor: a, etiqueta: a }))]} />
           <Segmentador titulo="Mes" valor={mes} onCambio={setMes}
@@ -197,7 +203,7 @@ export function DashboardSede({ datos, hoy, titulo = 'Dashboard · BlackBelt Ins
       <div className="space-y-3 min-w-0">
         {/* Banner */}
         <header className="bg-ink rounded-card px-4 py-3 text-center shadow-sm">
-          <h2 className="bb-display text-paper text-xl sm:text-2xl font-bold uppercase tracking-wide">{titulo}</h2>
+          <h1 className="bb-display text-paper text-xl sm:text-2xl font-bold uppercase tracking-wide">{titulo}</h1>
           <p className="text-gold text-xs mt-0.5">{cuando}{prog ? ` · ${prog}` : ''}</p>
         </header>
 
@@ -233,7 +239,7 @@ export function DashboardSede({ datos, hoy, titulo = 'Dashboard · BlackBelt Ins
                 <BarChart data={v.serie} margin={{ top: 6, right: 6, bottom: 0, left: -10 }}>
                   <CartesianGrid vertical={false} stroke={C.line} />
                   <XAxis dataKey="label" tick={EJE_TXT} tickLine={false} axisLine={{ stroke: C.line }} />
-                  <YAxis tick={EJE} tickFormatter={corto} tickLine={false} axisLine={false} width={40} />
+                  <YAxis tick={EJE} tickFormatter={corto} tickLine={false} axisLine={false} width={52} />
                   <Tooltip cursor={{ fill: C.canvas }} content={<Tip />} />
                   <Bar isAnimationActive={false} dataKey="vendio" name="Vendió" radius={[3, 3, 0, 0]} maxBarSize={34}>
                     {v.serie.map((p, i) => <Cell key={p.mes} fill={SERIE[i % SERIE.length]} />)}
@@ -249,7 +255,7 @@ export function DashboardSede({ datos, hoy, titulo = 'Dashboard · BlackBelt Ins
                 <ComposedChart data={v.serie} margin={{ top: 6, right: 10, bottom: 0, left: -10 }}>
                   <CartesianGrid vertical={false} stroke={C.line} />
                   <XAxis dataKey="label" tick={EJE_TXT} tickLine={false} axisLine={{ stroke: C.line }} />
-                  <YAxis tick={EJE} tickFormatter={corto} tickLine={false} axisLine={false} width={40}
+                  <YAxis tick={EJE} tickFormatter={corto} tickLine={false} axisLine={false} width={52}
                     domain={[(min: number) => Math.min(0, min), (max: number) => Math.max(0, max)]} />
                   <ReferenceLine y={0} stroke={C.inkSoft} strokeDasharray="2 2" />
                   <Tooltip cursor={{ fill: C.canvas }} content={<Tip />} />
@@ -290,7 +296,7 @@ export function DashboardSede({ datos, hoy, titulo = 'Dashboard · BlackBelt Ins
                 <BarChart data={v.programas} margin={{ top: 6, right: 6, bottom: 0, left: -10 }}>
                   <CartesianGrid vertical={false} stroke={C.line} />
                   <XAxis dataKey="nombre" tick={EJE_TXT} tickFormatter={(s: string) => recorta(s, 22)} tickLine={false} axisLine={{ stroke: C.line }} interval={0} />
-                  <YAxis tick={EJE} tickFormatter={corto} tickLine={false} axisLine={false} width={40} />
+                  <YAxis tick={EJE} tickFormatter={corto} tickLine={false} axisLine={false} width={52} />
                   <Tooltip cursor={{ fill: C.canvas }} content={<Tip />} />
                   <Bar isAnimationActive={false} dataKey="monto" name="Vendió" radius={[3, 3, 0, 0]} maxBarSize={44}>
                     {v.programas.map((p, i) => <Cell key={p.nombre} fill={SERIE[i % SERIE.length]} />)}
@@ -306,7 +312,7 @@ export function DashboardSede({ datos, hoy, titulo = 'Dashboard · BlackBelt Ins
                 <ComposedChart data={v.serie} margin={{ top: 6, right: 10, bottom: 0, left: -10 }}>
                   <CartesianGrid vertical={false} stroke={C.line} />
                   <XAxis dataKey="label" tick={EJE_TXT} tickLine={false} axisLine={{ stroke: C.line }} />
-                  <YAxis tick={EJE} tickFormatter={corto} tickLine={false} axisLine={false} width={40}
+                  <YAxis tick={EJE} tickFormatter={corto} tickLine={false} axisLine={false} width={52}
                     domain={[(min: number) => Math.min(0, min), (max: number) => Math.max(0, max)]} />
                   <ReferenceLine y={0} stroke={C.inkSoft} strokeDasharray="2 2" />
                   <Tooltip content={<Tip />} />

@@ -32,6 +32,8 @@ import {
   updateMovement, updateQuickMovement,
 } from './services/movement-service';
 import type { MovementFormValues, MovementRow } from './types';
+import { useAvisos, useDialogos } from '../../components/ui/kit';
+import { Cargando } from '../../components/ui/Cargando';
 
 const ALL = '';
 type Event = EventGroup<MovementRow>;
@@ -129,11 +131,14 @@ export function MovementsPage() {
   const spent = events.filter((e) => counts(e) && e.main.record_type === RECORD_TYPE.COSTO_RECONOCIDO).reduce((a, e) => a + e.main.amount, 0);
   const notCounting = events.filter((e) => !counts(e)).length;
 
-  async function run(action: () => Promise<unknown>) {
+  const dialogo = useDialogos();
+  const avisos = useAvisos();
+  async function run(action: () => Promise<unknown>, exito?: string) {
     setActionError(null);
     try {
       await action();
       await refetch();
+      if (exito) avisos.ok(exito);
     } catch (e) {
       setActionError(e instanceof Error ? e.message : 'No se pudo completar la acción.');
     }
@@ -223,13 +228,16 @@ export function MovementsPage() {
       render: (r) => (
         <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
           <button type="button" className={btn}
-            onClick={() => void run(() => setMovementStatus(r.id, r.status === 'VALIDADO' ? 'BORRADOR' : 'VALIDADO'))}>
+            onClick={() => void run(() => setMovementStatus(r.id, r.status === 'VALIDADO' ? 'BORRADOR' : 'VALIDADO'), r.status === 'VALIDADO' ? `${r.movement_code} pasó a borrador.` : `${r.movement_code} validado.`)}>
             {r.status === 'VALIDADO' ? 'A borrador' : 'Validar'}
           </button>
           <button type="button" className={btn} onClick={() => setModal({ kind: 'full', movement: r })}>Editar</button>
           {r.status === 'BORRADOR' && (
             <button type="button" className={`${btn} text-rust`} aria-label={`Eliminar ${r.movement_code}`}
-              onClick={() => void run(() => deleteMovement(r.id))}>
+              onClick={async () => {
+                if (!(await dialogo.confirmar({ titulo: `¿Eliminar ${r.movement_code}?`, texto: 'Es un borrador: se elimina y no queda en los reportes.', boton: 'Eliminar', peligro: true }))) return;
+                void run(() => deleteMovement(r.id), `${r.movement_code} eliminado.`);
+              }}>
               Eliminar
             </button>
           )}
@@ -332,7 +340,7 @@ export function MovementsPage() {
 
         <Card padding="p-0" plainBelow="xl">
           {loading ? (
-            <p className="bb-body text-ink-soft text-center py-12 text-sm">Cargando…</p>
+            <Cargando tipo="lista" />
           ) : view === 'simple' ? (
             <DataTable
               columns={simpleColumns}

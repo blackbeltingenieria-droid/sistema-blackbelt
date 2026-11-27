@@ -3,6 +3,7 @@
 import { type FormEvent, useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { ROLE_CODE } from '../../../types/database';
+import { LogoBlackBelt } from '../../../components/ui/Marca';
 
 export function LoginPage() {
   const { users, signIn, signInWithPassword, passwordLogin, loading, error } = useAuth();
@@ -10,18 +11,9 @@ export function LoginPage() {
   return (
     <main className="min-h-screen bg-canvas flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="flex flex-col gap-0.5 w-2" aria-hidden="true">
-            <span className="block h-1 rounded-sm bg-belt-backlog" />
-            <span className="block h-1 rounded-sm bg-belt-por_hacer" />
-            <span className="block h-1 rounded-sm bg-belt-en_curso" />
-            <span className="block h-1 rounded-sm bg-belt-en_revision" />
-            <span className="block h-1 rounded-sm bg-belt-hecho" />
-          </div>
-          <div>
-            <h1 className="bb-display font-bold text-ink text-xl leading-none">BLACKBELT</h1>
-            <p className="bb-body text-[length:var(--fs-mini)] text-ink-soft tracking-widest uppercase mt-1">Group · Sistema interno</p>
-          </div>
+        <div className="mb-6">
+          <h1 className="sr-only">BlackBelt Group · Sistema interno</h1>
+          <LogoBlackBelt subtitulo="Group · Sistema interno" />
         </div>
 
         {passwordLogin ? <PasswordForm onSubmit={signInWithPassword} /> : (<>

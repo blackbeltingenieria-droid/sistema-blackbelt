@@ -13,6 +13,13 @@ export default {
         'ink-soft': '#6B6659',
         'ink-muted':'#55504A',
         line:       '#E4DFD3',
+        // Estados con contraste AA
+        ok:         '#3F6B2A',
+        'ok-bg':    '#EEF3E8',
+        alerta:     '#A85A1F',
+        'alerta-bg':'#FBF1E6',
+        peligro:    '#9A4522',
+        'peligro-bg':'#FBF1EC',
         // ── Belt-stripe status colors ─────────────────────────────────────
         belt: {
           backlog:    '#E4DFD3',
@@ -43,8 +50,12 @@ export default {
         xl:    ['var(--fs-xl)',   { lineHeight: '1.4' }],
         '2xl': ['var(--fs-2xl)',  { lineHeight: '1.3' }],
       },
+      boxShadow: {
+        card: '0 1px 2px rgba(21,19,15,.05), 0 1px 3px rgba(21,19,15,.04)',
+        flota: '0 8px 24px rgba(21,19,15,.14), 0 2px 6px rgba(21,19,15,.08)',
+      },
       borderRadius: {
-        card: '4px',
+        card: '10px',
       },
       keyframes: {
         'bb-slide-in-right': {

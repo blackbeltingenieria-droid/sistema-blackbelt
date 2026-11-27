@@ -16,7 +16,9 @@ import type { CostCategory } from '../catalogs/types';
 import { TraceModal } from '../movements/components/TraceModal';
 import { getMovements } from '../movements/services/movement-service';
 import type { EnrichedMovement } from '../movements/types';
-import { GROUP_LABEL, buildRecurringReport, type RecurringGroup } from './domain/recurring';
+import { GROUP_LABEL, buildRecurringReport, type RecurringGroup } from './domain/recurring';
+import { Cargando } from '../../components/ui/Cargando';
+import { useTablaAdaptable } from '../../components/ui/tabla-adaptable';
 
 const GROUPS: RecurringGroup[] = ['servicios', 'marketing', 'herramientas'];
 
@@ -41,6 +43,7 @@ function useRecurringData() {
 }
 
 export function RecurringPage() {
+  const refRec = useTablaAdaptable();
   const { movements, categories, loading, error, refetch } = useRecurringData();
   const [groups, setGroups] = useState<RecurringGroup[]>(GROUPS);
   const [trace, setTrace] = useState<{ title: string; ids: number[] } | null>(null);
@@ -57,7 +60,7 @@ export function RecurringPage() {
         <PageHeader title="Servicios y marketing" subtitle="Los pagos que se repiten cada mes: cuánto gastas, si sube o baja y qué toca pagar." />
 
         {error && <ErrorBanner message={error} onRetry={() => void refetch()} />}
-        {loading && <p className="bb-body text-ink-soft text-center py-12 text-sm">Cargando…</p>}
+        {loading && <Cargando />}
 
         {!loading && (
           <div className="space-y-4">
@@ -119,7 +122,7 @@ export function RecurringPage() {
                 <p className="bb-body text-xs text-ink-soft mt-0.5">↑ subió · ↓ bajó respecto al pago anterior. Toca un monto para ver los registros.</p>
               </div>
               <div className="overflow-x-auto mt-3">
-                <table className="w-full bb-body text-sm" data-testid="rec-table">
+                <table ref={refRec} className="bb-tabla w-full bb-body text-sm" data-testid="rec-table">
                   <thead>
                     <tr className="text-left bb-label-xs text-ink-soft border-b border-line">
                       <th className="py-2 px-4 font-normal">Servicio</th>

@@ -9,7 +9,8 @@ import { ErrorBanner } from '../../components/ui/ErrorBanner';
 import { todayIso } from '../../lib/autofill';
 import { DashboardSede } from './dashboard-sede/DashboardSede';
 import type { DatosSede } from './dashboard-sede/sede';
-import { SedeNoDisponible, getDatosSede } from './services/sede-service';
+import { SedeNoDisponible, getDatosSede } from './services/sede-service';
+import { Cargando } from '../../components/ui/Cargando';
 
 export function SedePucallpaPage() {
   const [datos, setDatos] = useState<DatosSede | null>(null);
@@ -28,7 +29,7 @@ export function SedePucallpaPage() {
     <div className="px-4 py-5 sm:px-6 lg:px-8 lg:py-7" data-testid="sede-pucallpa">
       {error && <ErrorBanner message={error} onRetry={() => void cargar()} />}
       {aviso && <Card className="mb-4"><p className="bb-body text-sm text-ink-soft">{aviso}</p></Card>}
-      {!datos && !error && !aviso && <p className="bb-body text-sm text-ink-soft">Cargando…</p>}
+      {!datos && !error && !aviso && <Cargando />}
       {datos && <DashboardSede datos={datos} hoy={todayIso()} />}
     </div>
   );

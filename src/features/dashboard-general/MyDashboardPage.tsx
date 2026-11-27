@@ -18,7 +18,8 @@ import { KANBAN_COLUMNS, type Task } from '../kanban/types';
 import { totalHours } from '../work-hours/hours-summary';
 import { getWorkHours } from '../work-hours/services/work-hours-service';
 import type { AdminOverview } from './domain/admin-overview';
-import { getAdminOverview } from './services/admin-overview-service';
+import { getAdminOverview } from './services/admin-overview-service';
+import { Cargando } from '../../components/ui/Cargando';
 
 function AdminSummary({ data }: { data: AdminOverview }) {
   return (
@@ -116,7 +117,7 @@ export function MyDashboardPage() {
                 <Link to="/kanban" className="bb-body text-sm text-ink underline underline-offset-2">Abrir mi Kanban</Link>
               </div>
               {loading ? (
-                <p className="bb-body text-sm text-ink-soft py-4 text-center">Cargando…</p>
+                <Cargando tipo="lista" />
               ) : tasks.length === 0 ? (
                 <p className="bb-body text-sm text-ink-soft py-4 text-center">No tienes tareas asignadas.</p>
               ) : (

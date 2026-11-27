@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/hooks/useAuth';
+import { canAccess } from '../auth/access';
 import { defaultAssigneeId as pickAssignee, defaultSprintId as pickSprint } from './kanban-defaults';
 import { useKanbanBoard } from './hooks/useKanbanBoard';
 import { KanbanBoard } from './components/KanbanBoard';
@@ -39,9 +40,16 @@ export function KanbanPage() {
   return (
     <div className="min-h-screen bg-canvas">
       <div className="px-4 py-5 sm:px-6 lg:px-10 lg:py-9">
-        <Link to="/clients-projects" className="bb-body text-sm text-ink-soft hover:text-ink inline-flex items-center min-h-[44px] sm:min-h-0 mb-2">
-          ← Clientes y Proyectos
-        </Link>
+        {/* El colaborador no entra a Clientes y Proyectos: vuelve a la lista de tableros. */}
+        {canAccess(user?.role, '/clients-projects') ? (
+          <Link to="/clients-projects" className="bb-body text-sm text-ink-soft hover:text-ink inline-flex items-center min-h-[44px] sm:min-h-0 mb-2">
+            ← Clientes y Proyectos
+          </Link>
+        ) : (
+          <Link to="/kanban" className="bb-body text-sm text-ink-soft hover:text-ink inline-flex items-center min-h-[44px] sm:min-h-0 mb-2">
+            ← Mis tableros
+          </Link>
+        )}
 
         {!valid || (!board.loading && !board.error && !board.project) ? (
           <div className="bg-paper border border-line rounded-card p-6 text-center">

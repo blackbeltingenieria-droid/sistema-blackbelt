@@ -36,7 +36,7 @@ export function UnitBarsChart({ data, colorOf, onTrace }: Props) {
         <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barCategoryGap="18%" barGap={2}>
           <CartesianGrid vertical={false} stroke={GRID_STROKE} />
           <XAxis dataKey="unit" tick={AXIS_TICK_X} axisLine={{ stroke: GRID_STROKE }} tickLine={false} />
-          <YAxis tick={AXIS_TICK} tickFormatter={formatPenShort} axisLine={false} tickLine={false} width={44} />
+          <YAxis tick={AXIS_TICK} tickFormatter={formatPenShort} axisLine={false} tickLine={false} width={52} />
           <Tooltip cursor={{ fill: TOKENS.canvas }} content={<MoneyTooltip rowsOf={(p) => {
             const d = rowOf<UnitBarPoint>(p[0]);
             return [

@@ -16,7 +16,9 @@ import { PAYMENT_METHODS } from '../movements/domain/quick-entry';
 import { TraceModal } from '../movements/components/TraceModal';
 import { LaborContractModal } from './components/LaborContractModal';
 import { LABOR_STATUS_TEXT, buildLaborReport, type LaborRow, type LaborStatus } from './domain/labor';
-import { useLabor } from './hooks/useLabor';
+import { useLabor } from './hooks/useLabor';
+import { Cargando } from '../../components/ui/Cargando';
+import { useTablaAdaptable } from '../../components/ui/tabla-adaptable';
 import {
   createLaborContract, deleteLaborContract, registerLaborPayment, renewMonthly, undoLaborPayment, updateLaborContract,
 } from './services/labor-service';
@@ -39,6 +41,7 @@ function whenText(r: LaborRow): string {
 }
 
 export function LaborPage() {
+  const refLabor = useTablaAdaptable();
   const { contracts, movements, specialists, units, projects, loading, error, refetch } = useLabor();
   const [filter, setFilter] = useState<Filter>('todos');
   const [search, setSearch] = useState('');
@@ -106,7 +109,7 @@ export function LaborPage() {
             </button>
           </div>
         )}
-        {loading && <p className="bb-body text-ink-soft text-center py-12 text-sm">Cargando…</p>}
+        {loading && <Cargando />}
 
         {!loading && (
           <div className="space-y-4">
@@ -240,7 +243,7 @@ export function LaborPage() {
               <Card>
                 <h2 className="bb-display font-semibold text-ink text-base mb-2">Por colaborador</h2>
                 <div className="overflow-x-auto">
-                  <table className="w-full bb-body text-sm" data-testid="labor-workers">
+                  <table ref={refLabor} className="bb-tabla w-full bb-body text-sm" data-testid="labor-workers">
                     <thead>
                       <tr className="text-left bb-label-xs text-ink-soft">
                         <th className="py-1.5 pr-2 font-normal">Colaborador</th>
