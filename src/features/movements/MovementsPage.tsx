@@ -149,7 +149,7 @@ export function MovementsPage() {
       render: (e) => (
         <div>
           <p className="bb-body text-sm font-medium text-ink">{e.main.detail || e.main.counterparty || SIMPLE_TYPE[e.main.record_type].label}</p>
-          <p className="bb-mono text-[11px] text-ink-soft">{formatDateShort(e.main.movement_date)} · {e.main.movement_code}</p>
+          <p className="bb-mono text-[length:var(--fs-mini)] text-ink-soft">{formatDateShort(e.main.movement_date)} · {e.main.movement_code}</p>
         </div>
       ),
     },
@@ -201,11 +201,11 @@ export function MovementsPage() {
       render: (r) => (
         <div>
           <p className="bb-mono text-xs font-medium text-ink">{r.movement_code}</p>
-          <p className="bb-mono text-[11px] text-ink-soft">{formatDateShort(r.movement_date)}</p>
+          <p className="bb-mono text-[length:var(--fs-mini)] text-ink-soft">{formatDateShort(r.movement_date)}</p>
         </div>
       ),
     },
-    { key: 'type', header: 'Tipo', mobile: 'key', render: (r) => <span className="bb-mono text-[11px] text-ink">{r.record_type}</span> },
+    { key: 'type', header: 'Tipo', mobile: 'key', render: (r) => <span className="bb-mono text-[length:var(--fs-mini)] text-ink">{r.record_type}</span> },
     { key: 'unit', header: 'Unidad', mobile: 'key', render: (r) => <UnitBadge code={r.unitCode} name={r.unitName} color={r.unitColor} showName={false} size="xs" /> },
     { key: 'dims', header: 'Área · Categoría', mobile: 'key', render: (r) => <span className="bb-mono text-xs text-ink">{r.areaCode} · {r.categoryCode}</span> },
     { key: 'class', header: 'Clase', mobile: 'detail', render: (r) => <span className="bb-mono text-xs text-ink">{r.expense_class}</span> },
@@ -397,15 +397,15 @@ function EventState({ event: e }: { event: Event }) {
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap gap-1.5">
-        <span className={`inline-flex rounded-full px-2 py-0.5 bb-body text-[11px] font-medium ${counts ? 'bg-belt-en_revision text-paper' : 'bg-belt-por_hacer text-ink'}`}>
+        <span className={`inline-flex rounded-full px-2 py-0.5 bb-body text-[length:var(--fs-mini)] font-medium ${counts ? 'bg-belt-en_revision text-paper' : 'bg-belt-por_hacer text-ink'}`}>
           {counts ? '✓ Cuenta' : e.main.control === 'OK' ? 'Borrador' : 'Revisar'}
         </span>
         {settledLabel && (
-          <span className="inline-flex rounded-full px-2 py-0.5 bb-body text-[11px] font-medium bg-canvas text-ink border border-line">{settledLabel}</span>
+          <span className="inline-flex rounded-full px-2 py-0.5 bb-body text-[length:var(--fs-mini)] font-medium bg-canvas text-ink border border-line">{settledLabel}</span>
         )}
       </div>
       {!counts && (
-        <p className="bb-body text-[11px] text-ink-soft max-w-[260px]">
+        <p className="bb-body text-[length:var(--fs-mini)] text-ink-soft max-w-[260px]">
           {e.main.control === 'OK' ? 'Pulsa «Validar» para que cuente.' : CONTROL_HELP[e.main.control]}
         </p>
       )}

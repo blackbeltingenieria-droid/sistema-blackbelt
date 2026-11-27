@@ -28,7 +28,7 @@ export function StatusChip({ status, label }: StatusChipProps) {
   const config = STATUS_CONFIG[status] ?? STATUS_CONFIG.backlog;
   return (
     <span
-      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bb-body"
+      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[length:var(--fs-mini)] font-medium bb-body"
       style={{ backgroundColor: config.bg, color: config.text }}
     >
       <span

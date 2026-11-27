@@ -328,10 +328,10 @@ export function UsersPage() {
                     <Card padding="p-4">
                       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                         <div className="min-w-0 flex-1">
-                          <p className="bb-body text-sm font-medium text-ink truncate">{u.fullName}{me?.id === u.id && <span className="bb-mono text-[10px] text-ink-soft ml-2">(tú)</span>}</p>
-                          <p className="bb-mono text-[11px] text-ink-soft truncate">{u.email}</p>
-                          <span className={`inline-block mt-1 bb-mono text-[10px] px-2 py-0.5 rounded-full ${u.role === ROLE_CODE.ADMIN ? 'bg-ink text-paper' : 'bg-belt-backlog text-ink'}`}>{u.roleName}</span>
-                          {!u.active && <span className="inline-block mt-1 ml-2 bb-mono text-[10px] px-2 py-0.5 rounded-full bg-rust text-paper">Sin acceso</span>}
+                          <p className="bb-body text-sm font-medium text-ink truncate">{u.fullName}{me?.id === u.id && <span className="bb-mono text-[length:var(--fs-mini)] text-ink-soft ml-2">(tú)</span>}</p>
+                          <p className="bb-mono text-[length:var(--fs-mini)] text-ink-soft truncate">{u.email}</p>
+                          <span className={`inline-block mt-1 bb-mono text-[length:var(--fs-mini)] px-2 py-0.5 rounded-full ${u.role === ROLE_CODE.ADMIN ? 'bg-ink text-paper' : 'bg-belt-backlog text-ink'}`}>{u.roleName}</span>
+                          {!u.active && <span className="inline-block mt-1 ml-2 bb-mono text-[length:var(--fs-mini)] px-2 py-0.5 rounded-full bg-rust text-paper">Sin acceso</span>}
                           <div className="flex flex-wrap gap-2 mt-2">
                             {passwordLogin && u.active && (
                               <button type="button" className={btn} data-testid={`set-password-${u.id}`} onClick={() => setPwFor(pwFor?.id === u.id ? null : { id: u.id, email: u.email, password: '' })}>

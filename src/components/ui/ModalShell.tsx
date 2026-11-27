@@ -67,7 +67,7 @@ export function ModalShell({
         <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-b border-line shrink-0">
           <div className="min-w-0">
             <h2 className="bb-display font-semibold text-ink text-base">{title}</h2>
-            {subtitle && <p className="bb-mono text-[10px] text-ink-soft mt-0.5">{subtitle}</p>}
+            {subtitle && <p className="bb-mono text-[length:var(--fs-mini)] text-ink-soft mt-0.5">{subtitle}</p>}
           </div>
           <button
             type="button"

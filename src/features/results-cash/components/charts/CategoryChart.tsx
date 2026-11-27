@@ -26,7 +26,7 @@ export function CategoryChart({ data, onTrace }: Props) {
           <BarChart data={data} layout="vertical" margin={{ top: 0, right: 16, bottom: 0, left: 0 }} barCategoryGap="22%">
             <CartesianGrid horizontal={false} stroke={GRID_STROKE} />
             <XAxis type="number" tick={AXIS_TICK} tickFormatter={formatPenShort} axisLine={false} tickLine={false} />
-            <YAxis type="category" dataKey="name" tick={{ ...AXIS_TICK, fontFamily: '"IBM Plex Sans", sans-serif' }} tickFormatter={clip} width={104} axisLine={false} tickLine={false} />
+            <YAxis type="category" dataKey="name" tick={{ ...AXIS_TICK, fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif' }} tickFormatter={clip} width={104} axisLine={false} tickLine={false} />
             <Tooltip cursor={{ fill: TOKENS.canvas }} content={<MoneyTooltip rowsOf={(p) => {
               const d = rowOf<CategoryBar>(p[0]);
               return [{ name: d.name, value: d.amount, color: TOKENS.gold }];

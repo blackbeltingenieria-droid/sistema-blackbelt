@@ -119,7 +119,7 @@ export function MovementFormModal({ movement, units, areas, categories, projects
           <div>
             <label className="bb-label" htmlFor="mv-date">Fecha</label>
             <input id="mv-date" type="date" className="bb-input" value={v.movement_date} onChange={(e) => patch({ movement_date: e.target.value })} required />
-            <p className="bb-mono text-[10px] text-ink-soft mt-1">Mes: {computeMes(v.movement_date) || '—'}</p>
+            <p className="bb-mono text-[length:var(--fs-mini)] text-ink-soft mt-1">Mes: {computeMes(v.movement_date) || '—'}</p>
           </div>
           <div>
             <label className="bb-label" htmlFor="mv-amount">Importe (S/)</label>

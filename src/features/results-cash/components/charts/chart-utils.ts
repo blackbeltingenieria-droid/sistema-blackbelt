@@ -1,7 +1,7 @@
 import { TOKENS } from '../../../../lib/design-tokens';
 
-export const AXIS_TICK = { fontSize: 11, fill: TOKENS.inkSoft, fontFamily: '"IBM Plex Mono", monospace' } as const;
-export const AXIS_TICK_X = { fontSize: 10, fill: TOKENS.inkSoft, fontFamily: '"IBM Plex Sans", sans-serif' } as const;
+export const AXIS_TICK = { fontSize: 12, fill: TOKENS.inkSoft, fontFamily: '"IBM Plex Mono", monospace' } as const;
+export const AXIS_TICK_X = { fontSize: 12, fill: TOKENS.inkSoft, fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif' } as const;
 export const GRID_STROKE = TOKENS.line;
 
 

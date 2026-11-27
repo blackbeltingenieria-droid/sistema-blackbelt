@@ -93,7 +93,7 @@ export function ProjectDetailPanel({ projectId, onClose }: ProjectDetailPanelPro
             <div className="flex items-start justify-between gap-2 mb-1">
               <div>
                 {detail.code && (
-                  <span className="bb-mono text-[10px] font-bold text-ink-soft bg-canvas border border-line px-1.5 py-0.5 rounded mr-1.5">
+                  <span className="bb-mono text-[length:var(--fs-mini)] font-bold text-ink-soft bg-canvas border border-line px-1.5 py-0.5 rounded mr-1.5">
                     {detail.code}
                   </span>
                 )}
@@ -114,7 +114,7 @@ export function ProjectDetailPanel({ projectId, onClose }: ProjectDetailPanelPro
             <div className="flex items-center justify-between">
               <p className="bb-body font-medium text-ink text-sm">{detail.clientName}</p>
               {detail.clientType && (
-                <span className="bb-mono text-[10px] bg-canvas border border-line px-1.5 py-0.5 rounded text-ink-soft">
+                <span className="bb-mono text-[length:var(--fs-mini)] bg-canvas border border-line px-1.5 py-0.5 rounded text-ink-soft">
                   {detail.clientType}
                 </span>
               )}
@@ -171,7 +171,7 @@ export function ProjectDetailPanel({ projectId, onClose }: ProjectDetailPanelPro
               </div>
               {detail.notes && (
                 <div className="pt-2 border-t border-line">
-                  <dt className="bb-body text-[11px] text-ink-soft mb-0.5">Observación / alcance</dt>
+                  <dt className="bb-body text-[length:var(--fs-mini)] text-ink-soft mb-0.5">Observación / alcance</dt>
                   <dd className="bb-body text-xs text-ink italic">{detail.notes}</dd>
                 </div>
               )}

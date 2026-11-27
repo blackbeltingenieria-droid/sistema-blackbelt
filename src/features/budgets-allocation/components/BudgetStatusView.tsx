@@ -134,7 +134,7 @@ export function BudgetStatusView({ status: s, onTrace, onAdd, onCopy }: Props) {
               ))}
             </ul>
           )}
-          <p className="bb-body text-[11px] text-ink-soft mt-3">Toca una cifra para ver los registros.</p>
+          <p className="bb-body text-[length:var(--fs-mini)] text-ink-soft mt-3">Toca una cifra para ver los registros.</p>
         </Card>
       </div>
     </div>

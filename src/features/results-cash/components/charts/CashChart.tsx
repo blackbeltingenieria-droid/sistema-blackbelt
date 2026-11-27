@@ -26,7 +26,7 @@ export function CashChart({ data, onTrace }: Props) {
           <YAxis tick={AXIS_TICK} tickFormatter={formatPenShort} axisLine={false} tickLine={false} width={44} />
           <ReferenceLine y={0} stroke={TOKENS.inkSoft} strokeDasharray="2 2" />
           <Tooltip cursor={{ fill: TOKENS.canvas }} content={<MoneyTooltip />} />
-          <Legend verticalAlign="bottom" wrapperStyle={{ fontSize: 11, paddingTop: 8 }} />
+          <Legend verticalAlign="bottom" wrapperStyle={{ fontSize: 13, paddingTop: 8 }} />
           <Bar isAnimationActive={false} dataKey="inflow" name="Entradas" fill={TOKENS.positive} radius={[4, 4, 0, 0]} maxBarSize={20} cursor="pointer"
             onClick={(d) => { const r = rowOf<Row>(d); onTrace(`Entradas de caja ${r.label}`, r.inflowIds); }} />
           <Bar isAnimationActive={false} dataKey="outflow" name="Salidas" fill={TOKENS.rust} radius={[4, 4, 0, 0]} maxBarSize={20} cursor="pointer"

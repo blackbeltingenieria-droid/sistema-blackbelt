@@ -87,7 +87,7 @@ export function MobileNav({ items, userName, onSignOut, signOutLabel = 'Cambiar 
                   <>
                     {isActive && <span className="absolute top-0 inset-x-3 h-0.5 bg-gold rounded-b" />}
                     <span className="text-xl leading-none" aria-hidden="true">{item.icon}</span>
-                    <span className="bb-body text-[11px] leading-tight truncate max-w-full">{item.shortLabel}</span>
+                    <span className="bb-body text-[length:var(--fs-mini)] leading-tight truncate max-w-full">{item.shortLabel}</span>
                   </>
                 )}
               </NavLink>
@@ -103,7 +103,7 @@ export function MobileNav({ items, userName, onSignOut, signOutLabel = 'Cambiar 
             >
               {moreActive && <span className="absolute top-0 inset-x-3 h-0.5 bg-gold rounded-b" />}
               <span className="text-xl leading-none" aria-hidden="true">☰</span>
-              <span className="bb-body text-[11px] leading-tight">Más</span>
+              <span className="bb-body text-[length:var(--fs-mini)] leading-tight">Más</span>
             </button>
           </li>
         </ul>

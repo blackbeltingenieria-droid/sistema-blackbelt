@@ -111,7 +111,7 @@ export function SimpleBudgetModal({ month, initial, units, areas, categories, on
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {corp && (
               <button type="button" aria-pressed={unitId === corp.id} onClick={() => chooseUnit(corp.id)} className={chip(unitId === corp.id)}>
-                Toda la empresa <span className="block text-[11px] opacity-80">Gastos comunes: oficina, internet, apps</span>
+                Toda la empresa <span className="block text-[length:var(--fs-mini)] opacity-80">Gastos comunes: oficina, internet, apps</span>
               </button>
             )}
             {units.filter((u) => u.code !== 'CORP').map((u) => (

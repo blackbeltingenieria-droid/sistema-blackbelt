@@ -47,7 +47,7 @@ export function Key({ items }: { items: { label: string; swatch: ReactNode }[] }
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 mt-2">
       {items.map((i) => (
-        <li key={i.label} className="flex items-center gap-1.5 bb-body text-[11px] text-ink-soft">{i.swatch}{i.label}</li>
+        <li key={i.label} className="flex items-center gap-1.5 bb-body text-[length:var(--fs-mini)] text-ink-soft">{i.swatch}{i.label}</li>
       ))}
     </ul>
   );

@@ -17,7 +17,7 @@ export function PanelFiltros({ children }: { children: ReactNode }) {
 export function CajaFiltro({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <div className="bg-paper rounded-card p-2">
-      <p className="text-[11px] font-semibold text-ink mb-1.5">{titulo}</p>
+      <p className="text-[length:var(--fs-mini)] font-semibold text-ink mb-1.5">{titulo}</p>
       {children}
     </div>
   );
@@ -46,7 +46,7 @@ export function Banner({ titulo, subtitulo }: { titulo: string; subtitulo?: stri
 export function PanelGrafico({ titulo, children, className = '', testId }: { titulo: string; children: ReactNode; className?: string; testId?: string }) {
   return (
     <section className={`bg-paper rounded-card border border-line shadow-sm p-3 min-w-0 ${className}`} data-testid={testId}>
-      <h2 className="text-[11px] font-semibold uppercase tracking-widest text-ink text-center mb-2">{titulo}</h2>
+      <h2 className="text-[length:var(--fs-mini)] font-semibold uppercase tracking-widest text-ink text-center mb-2">{titulo}</h2>
       {children}
     </section>
   );
@@ -58,9 +58,9 @@ export function TarjetaCifra({ etiqueta, valor, color = 'text-ink', nota, testId
 }) {
   return (
     <div className="bg-paper rounded-card border border-line shadow-sm px-3 py-2.5 min-w-0">
-      <p className="text-[10px] font-semibold uppercase tracking-widest text-rust">{etiqueta}</p>
+      <p className="text-[length:var(--fs-mini)] font-semibold uppercase tracking-widest text-rust">{etiqueta}</p>
       <p className={`bb-mono text-base sm:text-lg 2xl:text-xl font-semibold text-right whitespace-nowrap ${color}`} data-testid={testId}>{valor}</p>
-      {nota && <p className="text-[10px] text-ink-soft text-right truncate">{nota}</p>}
+      {nota && <p className="text-[length:var(--fs-mini)] text-ink-soft text-right truncate">{nota}</p>}
     </div>
   );
 }

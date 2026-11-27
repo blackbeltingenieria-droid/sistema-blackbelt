@@ -50,7 +50,7 @@ export function KanbanBoard({ tasks, specialists, sprints, onOpenTask, onMoveTas
             >
               <span className={`block h-1.5 ${col.stripeClass}`} />
               <span className="block bb-mono text-base font-medium text-ink mt-1 leading-none">{byStatus(col.status).length}</span>
-              <span className={`block bb-body text-[11px] mt-0.5 leading-tight ${selected ? 'text-ink font-semibold' : 'text-ink-soft'}`}>
+              <span className={`block bb-body text-[length:var(--fs-mini)] mt-0.5 leading-tight ${selected ? 'text-ink font-semibold' : 'text-ink-soft'}`}>
                 {col.shortLabel}
               </span>
             </button>

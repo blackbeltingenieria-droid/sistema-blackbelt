@@ -13,7 +13,7 @@ export function ReconciliationCard({ results }: { results: ResultsReport }) {
         <h2 className="bb-display font-semibold text-ink text-base">Conciliación</h2>
         <span
           data-testid="reconciliation-status"
-          className={`bb-mono text-[10px] px-2 py-0.5 rounded-full ${r.ok ? 'bg-belt-en_revision text-paper' : 'bg-rust text-paper'}`}
+          className={`bb-mono text-[length:var(--fs-mini)] px-2 py-0.5 rounded-full ${r.ok ? 'bg-belt-en_revision text-paper' : 'bg-rust text-paper'}`}
         >
           {r.ok ? 'CUADRA' : 'DIFERENCIA'}
         </span>

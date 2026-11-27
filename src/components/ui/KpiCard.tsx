@@ -20,7 +20,7 @@ interface KpiCardProps {
 
 function DeltaLine({ delta, good }: { delta: number | null; good: 'up' | 'down' }) {
   if (delta === null) {
-    return <p className="bb-body text-[11px] text-ink-soft mt-1" data-testid="kpi-delta">Sin mes anterior para comparar</p>;
+    return <p className="bb-body text-[length:var(--fs-mini)] text-ink-soft mt-1" data-testid="kpi-delta">Sin mes anterior para comparar</p>;
   }
   const up = delta > 0;
   const flat = delta === 0;
@@ -28,7 +28,7 @@ function DeltaLine({ delta, good }: { delta: number | null; good: 'up' | 'down' 
   const color = isGood === null ? 'text-ink-soft' : isGood ? 'text-belt-en_revision' : 'text-rust';
   const arrow = flat ? '→' : up ? '↑' : '↓';
   return (
-    <p className={`bb-mono text-[11px] mt-1 ${color}`} data-testid="kpi-delta">
+    <p className={`bb-mono text-[length:var(--fs-mini)] mt-1 ${color}`} data-testid="kpi-delta">
       <span aria-hidden="true">{arrow}</span> {Math.abs(delta).toFixed(1)} %
       <span className="text-ink-soft"> vs mes anterior</span>
     </p>

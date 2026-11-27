@@ -3,7 +3,7 @@
 
 import type { ControlStatus, MovementStatus } from '../types';
 
-const BASE = 'inline-flex items-center rounded-full px-2 py-0.5 bb-mono text-[10px] font-medium whitespace-nowrap';
+const BASE = 'inline-flex items-center rounded-full px-2 py-0.5 bb-mono text-[length:var(--fs-mini)] font-medium whitespace-nowrap';
 
 export function StatusBadge({ status }: { status: MovementStatus }) {
   const cls = status === 'VALIDADO' ? 'bg-belt-hecho text-paper' : 'bg-belt-backlog text-ink';

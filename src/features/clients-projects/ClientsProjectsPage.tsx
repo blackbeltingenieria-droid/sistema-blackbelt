@@ -42,7 +42,7 @@ const COLUMNS: Column<ProjectRow>[] = [
       <div>
         <div className="flex items-center gap-1.5 flex-wrap">
           {row.code && (
-            <span className="bb-mono text-[10px] font-bold text-ink-soft bg-canvas border border-line px-1.5 py-0.2 rounded">
+            <span className="bb-mono text-[length:var(--fs-mini)] font-bold text-ink-soft bg-canvas border border-line px-1.5 py-0.2 rounded">
               {row.code}
             </span>
           )}

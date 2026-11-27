@@ -59,7 +59,7 @@ export function ResultsCashPage() {
           {alloc && tab !== 'summary' && isMonth && (
             <div className="flex flex-wrap items-center gap-2 pb-1">
               <span className="bb-label-xs text-ink-soft">Reparto CORP</span>
-              <span data-testid="allocation-status" className={`bb-mono text-[11px] px-2 py-0.5 rounded-full ${alloc.status === 'COMPLETO' ? 'bg-belt-en_revision text-paper' : alloc.status === 'REVISAR >100%' ? 'bg-rust text-paper' : 'bg-belt-por_hacer text-ink'}`}>
+              <span data-testid="allocation-status" className={`bb-mono text-[length:var(--fs-mini)] px-2 py-0.5 rounded-full ${alloc.status === 'COMPLETO' ? 'bg-belt-en_revision text-paper' : alloc.status === 'REVISAR >100%' ? 'bg-rust text-paper' : 'bg-belt-por_hacer text-ink'}`}>
                 {alloc.status}
               </span>
               <Link to="/budgets" className="bb-body text-xs text-ink underline underline-offset-2">Definir reparto</Link>

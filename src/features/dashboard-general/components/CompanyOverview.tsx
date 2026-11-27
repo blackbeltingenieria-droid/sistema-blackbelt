@@ -142,11 +142,11 @@ export function CompanyOverview({ onTrace }: { onTrace: (title: string, ids: num
           <div className="flex gap-1 px-1 mt-1" data-testid="overview-months">
             {months.map((m) => (
               <div key={m.mes} className="flex-1 text-center" title={`${monthLabel(m.mes)}: vendió ${formatPen(m.income)}, gastó ${formatPen(m.costs)}`}>
-                <p className={`bb-mono text-[10px] ${m.result >= 0 ? green : 'text-rust'}`}>{m.result >= 0 ? '+' : '−'}{formatPen(Math.abs(m.result))}</p>
+                <p className={`bb-mono text-[length:var(--fs-mini)] ${m.result >= 0 ? green : 'text-rust'}`}>{m.result >= 0 ? '+' : '−'}{formatPen(Math.abs(m.result))}</p>
               </div>
             ))}
           </div>
-          <p className="text-[10px] text-ink-soft text-center mt-1">
+          <p className="text-[length:var(--fs-mini)] text-ink-soft text-center mt-1">
             <span className="inline-block w-2 h-2 rounded-sm bg-belt-en_revision align-middle mr-1" />Vendió
             <span className="inline-block w-2 h-2 rounded-sm bg-rust align-middle ml-3 mr-1" />Gastó · debajo: lo que ganó (+) o perdió (−)
           </p>
@@ -192,7 +192,7 @@ export function CompanyOverview({ onTrace }: { onTrace: (title: string, ids: num
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
         <PanelGrafico titulo="¿En qué se gastó?">
           <HBars items={view.expenses} color={TOKENS.rust} testId="overview-expenses" empty="Aún no hay gastos." onTrace={(n, ids) => trace(`Gastos: ${n}`, ids)} />
-          <p className="bb-body text-[10px] text-ink-soft mt-3 text-center">Toca una barra para ver los registros.</p>
+          <p className="bb-body text-[length:var(--fs-mini)] text-ink-soft mt-3 text-center">Toca una barra para ver los registros.</p>
         </PanelGrafico>
 
         <PanelGrafico titulo="¿Quién nos pagó? (ventas por cliente)">

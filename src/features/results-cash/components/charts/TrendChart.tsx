@@ -23,7 +23,7 @@ export function TrendChart({ data }: { data: MonthlyPoint[] }) {
           <YAxis tick={AXIS_TICK} tickFormatter={formatPenShort} axisLine={false} tickLine={false} width={44} />
           <ReferenceLine y={0} stroke={TOKENS.inkSoft} strokeDasharray="2 2" />
           <Tooltip content={<MoneyTooltip />} />
-          <Legend verticalAlign="bottom" iconType="plainline" wrapperStyle={{ fontSize: 11, paddingTop: 8 }} />
+          <Legend verticalAlign="bottom" iconType="plainline" wrapperStyle={{ fontSize: 13, paddingTop: 8 }} />
           <Line isAnimationActive={false} type="monotone" dataKey="income" name="Ingresos" stroke={TOKENS.positive} strokeWidth={2} dot={{ r: 3, stroke: TOKENS.paper, strokeWidth: 2 }} activeDot={{ r: 5 }} />
           <Line isAnimationActive={false} type="monotone" dataKey="costs" name="Costos" stroke={TOKENS.rust} strokeWidth={2} strokeDasharray="5 3" dot={{ r: 3, stroke: TOKENS.paper, strokeWidth: 2 }} activeDot={{ r: 5 }} />
           <Line isAnimationActive={false} type="monotone" dataKey="result" name="Resultado" stroke={TOKENS.ink} strokeWidth={3} dot={{ r: 3.5, stroke: TOKENS.paper, strokeWidth: 2 }} activeDot={{ r: 5 }} />

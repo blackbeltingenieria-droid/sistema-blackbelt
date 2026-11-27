@@ -227,7 +227,7 @@ export function NewProjectModal({ onClose, onCreated, initial, initialUnitCode, 
             {isNewClient ? (
               <div className="space-y-2.5 p-3 bg-canvas border border-line rounded-card">
                 <div>
-                  <label className="bb-label-xs text-ink-soft text-[10px] mb-0.5 block">
+                  <label className="bb-label-xs text-ink-soft text-[length:var(--fs-mini)] mb-0.5 block">
                     Nombre o Razón Social
                   </label>
                   <input
@@ -241,7 +241,7 @@ export function NewProjectModal({ onClose, onCreated, initial, initialUnitCode, 
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-2">
                   <div>
-                    <label className="bb-label-xs text-ink-soft text-[10px] mb-0.5 block">
+                    <label className="bb-label-xs text-ink-soft text-[length:var(--fs-mini)] mb-0.5 block">
                       Tipo de cliente
                     </label>
                     <select
@@ -255,7 +255,7 @@ export function NewProjectModal({ onClose, onCreated, initial, initialUnitCode, 
                     </select>
                   </div>
                   <div>
-                    <label className="bb-label-xs text-ink-soft text-[10px] mb-0.5 block">
+                    <label className="bb-label-xs text-ink-soft text-[length:var(--fs-mini)] mb-0.5 block">
                       DNI / RUC
                     </label>
                     <input
@@ -269,7 +269,7 @@ export function NewProjectModal({ onClose, onCreated, initial, initialUnitCode, 
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-2">
                   <div>
-                    <label className="bb-label-xs text-ink-soft text-[10px] mb-0.5 block">
+                    <label className="bb-label-xs text-ink-soft text-[length:var(--fs-mini)] mb-0.5 block">
                       WhatsApp / Teléfono
                     </label>
                     <input
@@ -282,7 +282,7 @@ export function NewProjectModal({ onClose, onCreated, initial, initialUnitCode, 
                     />
                   </div>
                   <div>
-                    <label className="bb-label-xs text-ink-soft text-[10px] mb-0.5 block">
+                    <label className="bb-label-xs text-ink-soft text-[length:var(--fs-mini)] mb-0.5 block">
                       Correo electrónico
                     </label>
                     <input

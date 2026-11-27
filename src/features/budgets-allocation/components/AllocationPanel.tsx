@@ -105,7 +105,7 @@ export function AllocationPanel({ month, initial, summary, onTrace, onSave, sugg
         </div>
         <div className="flex flex-wrap items-center gap-3 mt-3">
           <span className="bb-mono text-xs text-ink">Suma: {sum.toFixed(2)} %</span>
-          <span data-testid="alloc-form-status" className={`bb-mono text-[11px] px-2 py-0.5 rounded-full ${status === 'COMPLETO' ? 'bg-belt-en_revision text-paper' : status === 'REVISAR >100%' ? 'bg-rust text-paper' : 'bg-belt-por_hacer text-ink'}`}>{status}</span>
+          <span data-testid="alloc-form-status" className={`bb-mono text-[length:var(--fs-mini)] px-2 py-0.5 rounded-full ${status === 'COMPLETO' ? 'bg-belt-en_revision text-paper' : status === 'REVISAR >100%' ? 'bg-rust text-paper' : 'bg-belt-por_hacer text-ink'}`}>{status}</span>
           <button type="button" onClick={() => { setTexts(Object.fromEntries(COMMERCIAL_UNIT_CODES.map((c) => [c, '']))); setSaved(false); }}
             className="bb-touch px-3 border border-line rounded-card bb-body text-xs hover:bg-canvas">Dejar sin repartir</button>
           <button type="submit" className="bb-touch px-4 bg-gold text-ink rounded-card bb-body text-sm font-semibold hover:bg-gold/90">Guardar reparto</button>

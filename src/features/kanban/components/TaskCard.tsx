@@ -41,7 +41,7 @@ export function TaskCard({ task, assignee, sprint, onOpen, onMove }: TaskCardPro
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-2.5">
           {assignee ? (
             <span className="flex items-center gap-1.5 min-w-0">
-              <span className="w-5 h-5 rounded-full bg-ink text-paper bb-display text-[9px] font-bold flex items-center justify-center shrink-0">
+              <span className="w-5 h-5 rounded-full bg-ink text-paper bb-display text-[length:var(--fs-mini)] font-bold flex items-center justify-center shrink-0">
                 {initials(assignee.full_name)}
               </span>
               <span className="bb-body text-xs text-ink-soft truncate">{assignee.full_name}</span>
@@ -55,7 +55,7 @@ export function TaskCard({ task, assignee, sprint, onOpen, onMove }: TaskCardPro
             </span>
           )}
           {sprint && (
-            <span className="bb-mono text-[10px] bg-canvas border border-line px-1.5 py-0.5 rounded text-ink-soft truncate max-w-full">
+            <span className="bb-mono text-[length:var(--fs-mini)] bg-canvas border border-line px-1.5 py-0.5 rounded text-ink-soft truncate max-w-full">
               {sprint.name.split(' — ')[0]}
             </span>
           )}

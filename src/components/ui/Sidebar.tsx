@@ -35,7 +35,7 @@ export function Sidebar({ items, userName, roleLabel, onSignOut, signOutLabel = 
             <p className="bb-display font-bold text-paper text-sm tracking-wide leading-none">
               BLACKBELT
             </p>
-            <p className="bb-body text-[10px] text-white/40 tracking-widest uppercase mt-0.5">
+            <p className="bb-body text-[length:var(--fs-mini)] text-white/40 tracking-widest uppercase mt-0.5">
               Group
             </p>
           </div>
@@ -71,14 +71,14 @@ export function Sidebar({ items, userName, roleLabel, onSignOut, signOutLabel = 
           </div>
           <div className="min-w-0 flex-1">
             <p className="bb-body text-paper text-xs font-medium truncate">{userName}</p>
-            <p className="bb-body text-white/40 text-[10px] truncate">{roleLabel}</p>
+            <p className="bb-body text-white/40 text-[length:var(--fs-mini)] truncate">{roleLabel}</p>
           </div>
-          <button type="button" onClick={onSignOut} className="bb-body text-[11px] text-white/60 hover:text-white underline underline-offset-2">
+          <button type="button" onClick={onSignOut} className="bb-body text-[length:var(--fs-mini)] text-white/60 hover:text-white underline underline-offset-2">
             {signOutLabel}
           </button>
         </div>
         {onChangePassword && (
-          <button type="button" onClick={onChangePassword} className="mt-2 bb-body text-[11px] text-white/60 hover:text-white underline underline-offset-2" data-testid="my-password">
+          <button type="button" onClick={onChangePassword} className="mt-2 bb-body text-[length:var(--fs-mini)] text-white/60 hover:text-white underline underline-offset-2" data-testid="my-password">
             Mi contraseña
           </button>
         )}

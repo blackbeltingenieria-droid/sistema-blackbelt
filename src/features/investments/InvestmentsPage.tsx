@@ -104,7 +104,7 @@ export function InvestmentsPage() {
                     {report.investors.map((s) => (
                       <li key={s.name} className="border-t border-line pt-3 first:border-0 first:pt-0">
                         <div className="flex flex-wrap justify-between gap-2">
-                          <p className="bb-body text-sm font-semibold text-ink">{s.name}{s.doc && <span className="bb-mono text-[11px] text-ink-soft ml-2">{s.doc}</span>}</p>
+                          <p className="bb-body text-sm font-semibold text-ink">{s.name}{s.doc && <span className="bb-mono text-[length:var(--fs-mini)] text-ink-soft ml-2">{s.doc}</span>}</p>
                           <p className="bb-mono text-xs text-ink-soft">{s.sharePct} % de la empresa</p>
                         </div>
                         <dl className="grid grid-cols-3 gap-2 mt-2">

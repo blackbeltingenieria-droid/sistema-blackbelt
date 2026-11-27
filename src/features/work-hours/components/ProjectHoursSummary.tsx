@@ -25,7 +25,7 @@ export function ProjectHoursSummary({ summaries, projects, specialists }: Props)
               <li key={s.projectId} className="py-3" data-testid={`hours-project-${s.projectId}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="bb-mono text-[11px] text-ink-soft">{p?.code ?? `#${s.projectId}`}</p>
+                    <p className="bb-mono text-[length:var(--fs-mini)] text-ink-soft">{p?.code ?? `#${s.projectId}`}</p>
                     <p className="bb-body text-sm font-medium text-ink break-words">{p?.projectName ?? 'Proyecto'}</p>
                   </div>
                   <p className="bb-mono text-base font-medium text-ink shrink-0">{s.totalHours} h</p>

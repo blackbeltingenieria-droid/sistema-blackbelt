@@ -133,7 +133,7 @@ export function RecurringPage() {
                       <tr key={`${s.group}-${s.key}`} className="border-b border-line last:border-0 align-top">
                         <td className="py-2 px-4">
                           <p className="text-ink font-medium">{s.key}</p>
-                          <p className="text-[11px] text-ink-soft">{GROUP_LABEL[s.group]}{s.recurring ? ' · se repite' : ' · pago único'}</p>
+                          <p className="text-[length:var(--fs-mini)] text-ink-soft">{GROUP_LABEL[s.group]}{s.recurring ? ' · se repite' : ' · pago único'}</p>
                         </td>
                         {report.months.map((m) => (
                           <td key={m} className="py-2 px-2 bb-mono text-right whitespace-nowrap">
@@ -154,7 +154,7 @@ export function RecurringPage() {
                               <p className={`text-xs ${s.nextDate <= todayIso() ? 'text-rust font-semibold' : 'text-ink'}`}>
                                 {s.nextDate <= todayIso() ? 'Toca pagar · ' : '~'}{formatDateShort(s.nextDate)} · <span className="bb-mono">{formatPen(s.lastAmount)}</span>
                               </p>
-                              <Link to={`/movements?repetir=${s.payments[s.payments.length - 1].id}`} className="text-[11px] underline text-ink" data-testid="rec-repeat">Pagar este mes</Link>
+                              <Link to={`/movements?repetir=${s.payments[s.payments.length - 1].id}`} className="text-[length:var(--fs-mini)] underline text-ink" data-testid="rec-repeat">Pagar este mes</Link>
                             </>
                           ) : <span className="text-xs text-ink-soft">—</span>}
                         </td>

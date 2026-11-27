@@ -34,8 +34,8 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
 const mesLargo = (m: string) => `${MESES[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
 const mesCorto = (m: string) => `${MESES[Number(m.slice(5, 7)) - 1].slice(0, 3)} ${m.slice(2, 4)}`;
 const recorta = (s: string, n = 16) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
-const EJE = { fontSize: 10, fill: C.inkSoft, fontFamily: '"IBM Plex Mono", monospace' } as const;
-const EJE_TXT = { fontSize: 10, fill: C.inkSoft, fontFamily: '"IBM Plex Sans", sans-serif' } as const;
+const EJE = { fontSize: 12, fill: C.inkSoft, fontFamily: '"IBM Plex Mono", monospace' } as const;
+const EJE_TXT = { fontSize: 12, fill: C.inkSoft, fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif' } as const;
 
 // ── Piezas ───────────────────────────────────────────────────────────
 
@@ -58,7 +58,7 @@ function Tip({ active, label, payload }: TipProps) {
 function Panel({ titulo, children, className = '', testId }: { titulo: string; children: ReactNode; className?: string; testId?: string }) {
   return (
     <section className={`bg-paper rounded-card border border-line shadow-sm p-3 min-w-0 ${className}`} data-testid={testId}>
-      <h3 className="text-[11px] font-semibold uppercase tracking-widest text-ink text-center mb-2">{titulo}</h3>
+      <h3 className="text-[length:var(--fs-mini)] font-semibold uppercase tracking-widest text-ink text-center mb-2">{titulo}</h3>
       {children}
     </section>
   );
@@ -71,9 +71,9 @@ function Vacio({ texto }: { texto: string }) {
 function Kpi({ etiqueta, valor, color, nota }: { etiqueta: string; valor: string; color: string; nota?: string }) {
   return (
     <div className="bg-paper rounded-card border border-line shadow-sm px-3 py-2.5 min-w-0">
-      <p className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: C.rust }}>{etiqueta}</p>
+      <p className="text-[length:var(--fs-mini)] font-semibold uppercase tracking-widest" style={{ color: C.rust }}>{etiqueta}</p>
       <p className="bb-mono text-base sm:text-lg 2xl:text-xl font-semibold text-right whitespace-nowrap" style={{ color }}>{valor}</p>
-      {nota && <p className="text-[10px] text-ink-soft text-right truncate">{nota}</p>}
+      {nota && <p className="text-[length:var(--fs-mini)] text-ink-soft text-right truncate">{nota}</p>}
     </div>
   );
 }
@@ -84,7 +84,7 @@ function Segmentador({ titulo, opciones, valor, onCambio }: {
 }) {
   return (
     <div className="bg-paper rounded-card p-2">
-      <p className="text-[11px] font-semibold text-ink mb-1.5">{titulo}</p>
+      <p className="text-[length:var(--fs-mini)] font-semibold text-ink mb-1.5">{titulo}</p>
       <div className="space-y-1 max-h-48 overflow-y-auto" role="listbox" aria-label={titulo}>
         {opciones.map((o) => (
           <button key={o.valor} type="button" role="option" aria-selected={valor === o.valor} onClick={() => onCambio(o.valor)}
@@ -114,7 +114,7 @@ function Dona({ data, colores, vacio }: { data: Barra[]; colores: (b: Barra, i: 
       </div>
       <ul className="mt-2 space-y-0.5">
         {data.map((b, i) => (
-          <li key={b.nombre} className="flex items-center justify-between gap-2 text-[11px]">
+          <li key={b.nombre} className="flex items-center justify-between gap-2 text-[length:var(--fs-mini)]">
             <span className="flex items-center gap-1.5 text-ink truncate"><span className="inline-block w-2 h-2 rounded-sm shrink-0" style={{ background: colores(b, i) }} />{b.nombre}</span>
             <span className="bb-mono text-ink whitespace-nowrap">{soles(b.monto)} <span className="text-ink-soft">{pct((b.monto / total) * 100)}</span></span>
           </li>
@@ -130,8 +130,8 @@ function Alertas({ filas, vacio, conFecha }: { filas: Alerta[]; vacio: string; c
     <ul className="divide-y divide-line">
       {filas.map((f) => (
         <li key={`${f.contrato}-${f.fecha ?? ''}`} className="py-1.5 flex items-center justify-between gap-2 text-xs">
-          <span className="min-w-0"><span className="block text-ink truncate">{f.alumno}</span><span className="block text-[10px] text-ink-soft truncate">{f.contrato} · {f.programa}</span></span>
-          {conFecha && f.fecha && <span className="bb-mono text-[10px] text-ink-soft whitespace-nowrap">{f.fecha.split('-').reverse().join('/')}</span>}
+          <span className="min-w-0"><span className="block text-ink truncate">{f.alumno}</span><span className="block text-[length:var(--fs-mini)] text-ink-soft truncate">{f.contrato} · {f.programa}</span></span>
+          {conFecha && f.fecha && <span className="bb-mono text-[length:var(--fs-mini)] text-ink-soft whitespace-nowrap">{f.fecha.split('-').reverse().join('/')}</span>}
           <span className="bb-mono whitespace-nowrap">{soles(f.monto)}</span>
         </li>
       ))}
@@ -310,7 +310,7 @@ export function DashboardSede({ datos, hoy, titulo = 'Dashboard · BlackBelt Ins
                     domain={[(min: number) => Math.min(0, min), (max: number) => Math.max(0, max)]} />
                   <ReferenceLine y={0} stroke={C.inkSoft} strokeDasharray="2 2" />
                   <Tooltip content={<Tip />} />
-                  <Legend verticalAlign="bottom" iconSize={8} wrapperStyle={{ fontSize: 10, paddingTop: 4 }} />
+                  <Legend verticalAlign="bottom" iconSize={8} wrapperStyle={{ fontSize: 13, paddingTop: 4 }} />
                   <Bar isAnimationActive={false} dataKey="entro" name="Entró en el mes" fill={C.verde} radius={[3, 3, 0, 0]} maxBarSize={22} />
                   <Bar isAnimationActive={false} dataKey="salio" name="Salió en el mes" fill={C.rust} radius={[3, 3, 0, 0]} maxBarSize={22} />
                   <Line isAnimationActive={false} type="monotone" dataKey="caja" name="Dinero en caja al cierre" stroke={C.gold} strokeWidth={2.5}
@@ -327,7 +327,7 @@ export function DashboardSede({ datos, hoy, titulo = 'Dashboard · BlackBelt Ins
             <Dona data={v.cartera} colores={(b) => COLOR_CARTERA[b.nombre] ?? C.inkSoft} vacio="Aún no hay cuotas." />
           </Panel>
           <Panel titulo="Alumnos con cuotas vencidas" testId="lista-morosos">
-            <p className="text-[10px] text-ink-soft text-center -mt-1 mb-1">Sin pago no hay entrega</p>
+            <p className="text-[length:var(--fs-mini)] text-ink-soft text-center -mt-1 mb-1">Sin pago no hay entrega</p>
             <Alertas filas={v.morosos} vacio="Nadie tiene cuotas vencidas. ✓" />
           </Panel>
           <Panel titulo="Cobros de los próximos 30 días" testId="lista-proximos">
@@ -335,7 +335,7 @@ export function DashboardSede({ datos, hoy, titulo = 'Dashboard · BlackBelt Ins
           </Panel>
         </div>
 
-        <p className="text-[10px] text-ink-soft">
+        <p className="text-[length:var(--fs-mini)] text-ink-soft">
           Mismo criterio que el Dashboard general: «Todos» es desde el inicio hasta hoy; las cuotas de meses que aún no llegan
           no son venta todavía (están en «Le deben»). Cada mes coincide con la fila «BlackBelt Institute» de Consolidado. No cuentan
           inscripciones, pagos ni gastos anulados.

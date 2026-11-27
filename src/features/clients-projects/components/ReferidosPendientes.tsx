@@ -37,7 +37,7 @@ export function ReferidosPendientes({ referidos, onVerificar, onRechazar }: Prop
           <Card key={r.id} className="border-l-4 border-l-gold">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="bb-body text-[10px] uppercase tracking-widest text-ink-soft font-semibold">⏳ Pendiente de verificar</p>
+                <p className="bb-body text-[length:var(--fs-mini)] uppercase tracking-widest text-ink-soft font-semibold">⏳ Pendiente de verificar</p>
                 <p className="bb-body text-sm font-semibold text-ink leading-snug">{r.proyecto_nombre}</p>
                 <p className="bb-body text-sm text-ink">
                   {r.cliente_nombre}
@@ -49,13 +49,13 @@ export function ReferidosPendientes({ referidos, onVerificar, onRechazar }: Prop
               </div>
               {r.monto_estimado != null && (
                 <div className="text-right shrink-0">
-                  <p className="bb-body text-[10px] text-ink-soft">Estimado</p>
+                  <p className="bb-body text-[length:var(--fs-mini)] text-ink-soft">Estimado</p>
                   <p className="bb-mono text-sm font-semibold text-ink">{formatCurrency(r.monto_estimado)}</p>
                 </div>
               )}
             </div>
             {r.descripcion && <p className="bb-body text-sm text-ink mt-2 whitespace-pre-line">{r.descripcion}</p>}
-            <p className="bb-body text-[11px] text-ink-soft mt-2">
+            <p className="bb-body text-[length:var(--fs-mini)] text-ink-soft mt-2">
               Enviado el {formatDate(r.created_at)}{r.referido_por_nombre ? ` por ${r.referido_por_nombre}` : ''}
             </p>
             <div className="flex flex-wrap gap-2 mt-3">

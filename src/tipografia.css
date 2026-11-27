@@ -1,0 +1,44 @@
+/* Tipografía legible de BlackBelt: más grande en celular y cómoda en PC.
+   Se carga DESPUÉS de index.css (que es de solo lectura) y solo cambia letra, no colores ni espacios.
+   Los tamaños de Tailwind (text-xs … text-2xl) leen estas variables: ver tailwind.config.js. */
+
+/* Celular (Android / iPhone): texto normal de 16 px, como Gmail en Android. Mínimo 13 px. */
+:root {
+  --fs-mini: 13px;
+  --fs-xs: 14px;
+  --fs-sm: 16px;
+  --fs-base: 17px;
+  --fs-lg: 19px;
+  --fs-xl: 22px;
+  --fs-2xl: 26px;
+}
+
+/* Tableta y PC: texto normal de 15 px (Gmail en PC usa 14 px). */
+@media (min-width: 640px) {
+  :root {
+    --fs-mini: 12px;
+    --fs-xs: 13px;
+    --fs-sm: 15px;
+    --fs-base: 16px;
+    --fs-lg: 18px;
+    --fs-xl: 21px;
+    --fs-2xl: 27px;
+  }
+}
+
+/* Cuerpo con la letra nativa de cada dispositivo: Roboto en Android, Segoe UI en Windows,
+   San Francisco en iPhone/Mac. Es la más nítida en cada pantalla y no se descarga. */
+html {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+.bb-body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+
+/* Etiquetas en mayúsculas (antes 11 px): legibles en ambos tamaños de pantalla. */
+.bb-label,
+.bb-label-xs {
+  font-size: var(--fs-mini);
+  letter-spacing: 0.06em;
+}

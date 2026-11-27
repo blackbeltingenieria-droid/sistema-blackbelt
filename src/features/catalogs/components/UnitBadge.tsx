@@ -25,7 +25,7 @@ export function UnitBadge({ code, name, color, showName = true, size = 'sm' }: U
   const bg = color || OFFICIAL_COLORS[code] || '#15130F';
 
   const sizeClasses = {
-    xs: 'px-1.5 py-0.5 text-[10px]',
+    xs: 'px-1.5 py-0.5 text-[length:var(--fs-mini)]',
     sm: 'px-2 py-0.5 text-xs',
     md: 'px-2.5 py-1 text-sm',
   }[size];

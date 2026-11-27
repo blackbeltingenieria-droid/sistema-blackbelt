@@ -20,7 +20,7 @@ export function LoginPage() {
           </div>
           <div>
             <h1 className="bb-display font-bold text-ink text-xl leading-none">BLACKBELT</h1>
-            <p className="bb-body text-[10px] text-ink-soft tracking-widest uppercase mt-1">Group · Sistema interno</p>
+            <p className="bb-body text-[length:var(--fs-mini)] text-ink-soft tracking-widest uppercase mt-1">Group · Sistema interno</p>
           </div>
         </div>
 
@@ -44,16 +44,16 @@ export function LoginPage() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block bb-body text-sm font-medium text-ink truncate">{u.fullName}</span>
-                  <span className="block bb-mono text-[11px] text-ink-soft truncate">{u.email}</span>
+                  <span className="block bb-mono text-[length:var(--fs-mini)] text-ink-soft truncate">{u.email}</span>
                 </span>
-                <span className={`bb-mono text-[10px] px-2 py-0.5 rounded-full ${u.role === ROLE_CODE.ADMIN ? 'bg-ink text-paper' : 'bg-belt-backlog text-ink'}`}>
+                <span className={`bb-mono text-[length:var(--fs-mini)] px-2 py-0.5 rounded-full ${u.role === ROLE_CODE.ADMIN ? 'bg-ink text-paper' : 'bg-belt-backlog text-ink'}`}>
                   {u.role === ROLE_CODE.ADMIN ? 'Admin' : 'Colaborador'}
                 </span>
               </button>
             </li>
           ))}
         </ul>
-        <p className="bb-body text-[11px] text-ink-soft mt-4">Modo local de prueba: sin contraseña. En la web se entra con correo y contraseña.</p>
+        <p className="bb-body text-[length:var(--fs-mini)] text-ink-soft mt-4">Modo local de prueba: sin contraseña. En la web se entra con correo y contraseña.</p>
         </>)}
       </div>
     </main>

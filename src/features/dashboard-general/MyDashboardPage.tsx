@@ -125,7 +125,7 @@ export function MyDashboardPage() {
                     <li key={t.id} className="py-2.5 flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="bb-body text-sm text-ink break-words">{t.title}</p>
-                        {t.due_date && <p className="bb-mono text-[11px] text-ink-soft">Vence {formatDateShort(t.due_date)}</p>}
+                        {t.due_date && <p className="bb-mono text-[length:var(--fs-mini)] text-ink-soft">Vence {formatDateShort(t.due_date)}</p>}
                       </div>
                       <StatusChip status={t.status} />
                     </li>

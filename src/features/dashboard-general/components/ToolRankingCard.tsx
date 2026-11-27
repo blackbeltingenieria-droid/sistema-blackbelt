@@ -28,9 +28,9 @@ export function ToolRankingCard({ ranking, onTrace }: ToolRankingCardProps) {
               </div>
               <div className="flex items-center gap-2 mt-1">
                 <div className="flex-1 h-1.5 bg-line rounded-sm overflow-hidden"><div className="h-full bg-ink" style={{ width: `${r.sharePct}%` }} /></div>
-                <span className="bb-mono text-[11px] text-ink-soft w-14 text-right">{formatPct(r.sharePct)}</span>
+                <span className="bb-mono text-[length:var(--fs-mini)] text-ink-soft w-14 text-right">{formatPct(r.sharePct)}</span>
               </div>
-              <p className="bb-mono text-[10px] text-ink-soft mt-0.5">{r.units.join(' · ')}</p>
+              <p className="bb-mono text-[length:var(--fs-mini)] text-ink-soft mt-0.5">{r.units.join(' · ')}</p>
             </li>
           ))}
         </ol>

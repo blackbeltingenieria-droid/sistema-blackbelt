@@ -53,7 +53,7 @@ export function WorkHoursPage() {
       render: (r) => r.start_time && r.end_time ? (
         <span className="bb-mono text-xs text-ink whitespace-nowrap">
           {r.start_time}–{r.end_time}
-          {r.break_minutes ? <span className="block bb-body text-[11px] text-ink-soft">descanso {formatDuration(r.break_minutes)}</span> : null}
+          {r.break_minutes ? <span className="block bb-body text-[length:var(--fs-mini)] text-ink-soft">descanso {formatDuration(r.break_minutes)}</span> : null}
         </span>
       ) : <span className="bb-body text-xs text-ink-soft">—</span>,
     },

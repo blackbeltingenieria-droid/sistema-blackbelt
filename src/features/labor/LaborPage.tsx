@@ -151,11 +151,11 @@ export function LaborPage() {
                     <div data-testid="labor-row" data-worker={c.worker_name}>
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="bb-body text-sm font-semibold text-ink break-words">{c.worker_name}{c.worker_doc && <span className="bb-mono text-[11px] text-ink-soft ml-2">{c.worker_doc}</span>}</p>
+                          <p className="bb-body text-sm font-semibold text-ink break-words">{c.worker_name}{c.worker_doc && <span className="bb-mono text-[length:var(--fs-mini)] text-ink-soft ml-2">{c.worker_doc}</span>}</p>
                           <p className="bb-body text-xs text-ink-soft break-words">{c.service} · {c.contract_type === 'MENSUAL' ? 'Mensual' : 'Por proyecto'}</p>
                           <p className="bb-body text-xs text-ink-soft break-words">Para: {c.client_label ?? unitName(c.business_unit_id)}{code ? ` (${code})` : ''} · {c.code}</p>
                         </div>
-                        <span className={`bb-mono text-[11px] px-2 py-0.5 rounded-full whitespace-nowrap ${STATUS_COLOR[r.status]}`} data-testid="labor-status">{LABOR_STATUS_TEXT[r.status]}</span>
+                        <span className={`bb-mono text-[length:var(--fs-mini)] px-2 py-0.5 rounded-full whitespace-nowrap ${STATUS_COLOR[r.status]}`} data-testid="labor-status">{LABOR_STATUS_TEXT[r.status]}</span>
                       </div>
 
                       <dl className="grid grid-cols-3 gap-2 mt-3">
@@ -191,7 +191,7 @@ export function LaborPage() {
                               </li>
                             ))}
                           </ul>
-                          <button type="button" className="bb-body text-[11px] underline text-ink mt-1" onClick={() => setTrace({ title: `Pagos de ${c.worker_name}`, ids: r.ids })}>Ver los registros</button>
+                          <button type="button" className="bb-body text-[length:var(--fs-mini)] underline text-ink mt-1" onClick={() => setTrace({ title: `Pagos de ${c.worker_name}`, ids: r.ids })}>Ver los registros</button>
                         </details>
                       )}
 

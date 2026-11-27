@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router-dom';
 import { router } from './app/router';
 import './index.css';
+import './tipografia.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

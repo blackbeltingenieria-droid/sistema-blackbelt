@@ -33,12 +33,12 @@ export function UnitComparison({ units, catalog, onTrace }: UnitComparisonProps)
               </div>
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2">
-                  <span className="bb-label-xs text-ink-soft w-16 shrink-0 text-[10px]">Ingresos</span>
+                  <span className="bb-label-xs text-ink-soft w-16 shrink-0 text-[length:var(--fs-mini)]">Ingresos</span>
                   <div className="flex-1 h-2 bg-line rounded-sm overflow-hidden"><div className="h-full" style={{ width: `${incomePct}%`, backgroundColor: meta?.color }} /></div>
                   <TraceFigure amount={u.income.amount} ids={u.income.ids} label={`Ingresos ${u.unit}`} onOpen={onTrace} className="w-28 text-right" />
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="bb-label-xs text-ink-soft w-16 shrink-0 text-[10px]">Resultado</span>
+                  <span className="bb-label-xs text-ink-soft w-16 shrink-0 text-[length:var(--fs-mini)]">Resultado</span>
                   <div className="flex-1 h-2 bg-line rounded-sm overflow-hidden"><div className={`h-full ${u.finalResult < 0 ? 'bg-rust' : ''}`} style={u.finalResult < 0 ? { width: `${resultPct}%` } : { width: `${resultPct}%`, backgroundColor: meta?.color }} /></div>
                   <span className={`bb-mono text-sm w-28 text-right ${u.finalResult < 0 ? 'text-rust' : 'text-ink'}`}>{formatPen(u.finalResult)}</span>
                 </div>
