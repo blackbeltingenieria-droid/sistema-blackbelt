@@ -4,7 +4,7 @@
 export function MarcaGroup({ subtitulo = 'Group' }: { subtitulo?: string }) {
   return (
     <span className="inline-flex items-center gap-2.5">
-      <img src="/marca/isotipo-oscuro.png" alt="" width={26} height={36} className="h-9 w-auto" />
+      <img src="/marca/isotipo-oscuro.png" alt="" width={24} height={44} className="h-11 w-auto shrink-0" />
       <span className="leading-none">
         <span className="block bb-display font-semibold text-paper tracking-[0.18em] text-[15px]">BLACK<span className="text-gold">BELT</span></span>
         <span className="block text-[length:var(--fs-mini)] tracking-[0.32em] text-white/60 mt-1 uppercase">{subtitulo}</span>
