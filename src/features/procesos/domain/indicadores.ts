@@ -1,0 +1,168 @@
+// features/procesos/domain/indicadores.ts
+// Cálculo de los indicadores del portafolio de procesos a partir de los registros (formatos).
+// Funciones puras: las usan la página y las pruebas. Los códigos coinciden con las fichas de indicador
+// de procesos.blackbeltcorp.com (#/i/<código>).
+
+import type { Registro } from './tablas';
+
+export interface Datos {
+  contactos: Registro[]; casos: Registro[]; partes: Registro[]; entregas: Registro[]; encuestas: Registro[];
+  muestreos: Registro[]; no_conformidades: Registro[]; reclamos: Registro[]; acuerdos: Registro[]; metas: Registro[];
+}
+
+export type Semaforo = 'verde' | 'amarillo' | 'rojo' | 'sin_meta' | 'sin_datos';
+
+export interface Indicador {
+  cod: string;
+  nombre: string;
+  proceso: string;
+  unidad: '%' | 'min' | 'días' | 'pts' | 'n.º' | 'rondas';
+  valor: number | null;
+  numerador: number;
+  denominador: number;
+  detalle: string;
+  semaforo: Semaforo;
+  sentido: 'mayor' | 'menor';
+}
+
+const mesDe = (v: unknown): string | null => (typeof v === 'string' && v.length >= 7 ? v.slice(0, 7) : null);
+const dia = (v: unknown): string | null => (typeof v === 'string' && v.length >= 10 ? v.slice(0, 10) : null);
+const si = (v: unknown) => v === true || v === 'true';
+const num = (v: unknown): number | null => (v === null || v === undefined || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
+const diasEntre = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+const pct = (n: number, d: number) => (d === 0 ? null : Math.round((1000 * n) / d) / 10);
+const prom = (xs: number[]) => (xs.length ? Math.round((10 * xs.reduce((a, b) => a + b, 0)) / xs.length) / 10 : null);
+
+export function semaforo(valor: number | null, meta: Registro | undefined): Semaforo {
+  if (valor === null) return 'sin_datos';
+  if (!meta) return 'sin_meta';
+  const verde = Number(meta.verde), amarillo = Number(meta.amarillo);
+  if (meta.sentido === 'menor') return valor <= verde ? 'verde' : valor <= amarillo ? 'amarillo' : 'rojo';
+  return valor >= verde ? 'verde' : valor >= amarillo ? 'amarillo' : 'rojo';
+}
+
+/** Indicadores del mes `mes` (AAAA-MM). `hoy` (AAAA-MM-DD) decide qué plazos ya vencieron. */
+export function calcularIndicadores(d: Datos, mes: string, hoy: string): Indicador[] {
+  const metas = new Map(d.metas.map((m) => [String(m.indicador), m]));
+  const casoPorId = new Map(d.casos.map((c) => [Number(c.id), c]));
+  const contactoPorId = new Map(d.contactos.map((c) => [Number(c.id), c]));
+  const fechaParte = new Map(d.partes.map((p) => [`${p.caso_id}-${p.numero}`, dia(p.fecha_comprometida)]));
+  const out: Indicador[] = [];
+  const add = (cod: string, nombre: string, proceso: string, unidad: Indicador['unidad'], valor: number | null,
+    numerador: number, denominador: number, detalle: string, sentido: 'mayor' | 'menor' = 'mayor') =>
+    out.push({ cod, nombre, proceso, unidad, valor, numerador, denominador, detalle, sentido, semaforo: semaforo(valor, metas.get(cod)) });
+
+  // ---------- M.01 Gestión comercial
+  const contactosMes = d.contactos.filter((c) => mesDe(c.fecha_contacto) === mes);
+  const meets = d.contactos.filter((c) => si(c.meet_realizado) && mesDe(c.fecha_meet ?? c.fecha_contacto) === mes);
+  const contratados = meets.filter((c) => c.resultado === 'contratado').length;
+  add('M.01.I01', 'Tasa de conversión', 'M.01', '%', pct(contratados, meets.length), contratados, meets.length,
+    `${contratados} contratos de ${meets.length} Meet`);
+
+  const respuestas = contactosMes.filter((c) => c.fecha_respuesta)
+    .map((c) => (Date.parse(String(c.fecha_respuesta)) - Date.parse(String(c.fecha_contacto))) / 60000)
+    .filter((m) => m >= 0);
+  add('M.01.I05', 'Tiempo de primera respuesta', 'M.01', 'min', prom(respuestas), respuestas.length, contactosMes.length,
+    `${respuestas.length} de ${contactosMes.length} contactos con hora de respuesta`, 'menor');
+
+  const casosContratoMes = d.casos.filter((c) => mesDe(c.fecha_contrato) === mes);
+  const cierres = casosContratoMes.map((c) => {
+    const ct = contactoPorId.get(Number(c.contacto_id));
+    const a = ct ? dia(ct.fecha_contacto) : null, b = dia(c.fecha_contrato);
+    return a && b ? diasEntre(a, b) : null;
+  }).filter((x): x is number => x !== null && x >= 0);
+  add('M.01.I02', 'Tiempo de cierre', 'M.01', 'días', prom(cierres), cierres.length, casosContratoMes.length,
+    `${cierres.length} casos con contacto enlazado`, 'menor');
+
+  const completos = casosContratoMes.filter((c) => si(c.contrato_cotizacion_cronograma) && si(c.anexo_rondas_cambios)).length;
+  add('M.01.I03', 'Contratos completos', 'M.01', '%', pct(completos, casosContratoMes.length), completos, casosContratoMes.length,
+    `${completos} de ${casosContratoMes.length} con cotización, cronograma y anexo`);
+
+  // ---------- E.03 Marketing
+  const porCanal = contactosMes.reduce<Record<string, number>>((acc, c) => { const k = String(c.canal); acc[k] = (acc[k] ?? 0) + 1; return acc; }, {});
+  add('E.03.I01', 'Contactos por canal', 'E.03', 'n.º', contactosMes.length ? contactosMes.length : null, contactosMes.length, contactosMes.length,
+    Object.entries(porCanal).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' · ') || 'Sin contactos');
+
+  // ---------- M.02 Investigación
+  const entregasMes = d.entregas.filter((e) => mesDe(e.fecha_envio) === mes);
+  const primeras = entregasMes.filter((e) => Number(e.ronda) === 1 && e.resultado !== 'pendiente');
+  const aceptadas = primeras.filter((e) => e.resultado === 'aceptada').length;
+  add('M.02.I01', 'Aceptación en primera entrega', 'M.02', '%', pct(aceptadas, primeras.length), aceptadas, primeras.length,
+    `${aceptadas} de ${primeras.length} primeras entregas sin observaciones`);
+
+  const casosCerradosMes = d.casos.filter((c) => c.estado === 'cerrado' && mesDe(c.fecha_cierre) === mes);
+  const idsCerrados = new Set(casosCerradosMes.map((c) => Number(c.id)));
+  const correcciones = d.entregas.filter((e) => idsCerrados.has(Number(e.caso_id)) && Number(e.ronda) > 1).length;
+  add('M.02.I02', 'Rondas de corrección por caso', 'M.02', 'rondas',
+    casosCerradosMes.length ? Math.round((10 * correcciones) / casosCerradosMes.length) / 10 : null, correcciones, casosCerradosMes.length,
+    `${correcciones} reenvíos en ${casosCerradosMes.length} casos cerrados`, 'menor');
+
+  const conFecha = entregasMes.map((e) => ({ e, limite: dia(e.fecha_comprometida) ?? fechaParte.get(`${e.caso_id}-${e.parte_numero}`) ?? null }))
+    .filter((x) => x.limite && Number(x.e.ronda) === 1);
+  const aTiempo = conFecha.filter((x) => String(dia(x.e.fecha_envio)) <= String(x.limite)).length;
+  add('M.02.I03', 'Entregas a tiempo', 'M.02', '%', pct(aTiempo, conFecha.length), aTiempo, conFecha.length,
+    `${aTiempo} de ${conFecha.length} primeras entregas con fecha comprometida`);
+
+  const sv = new Set(['SV-01', 'SV-02', 'SV-03']);
+  const entregasConReporte = entregasMes.filter((e) => sv.has(String(casoPorId.get(Number(e.caso_id))?.servicio)));
+  const conReporte = entregasConReporte.filter((e) => num(e.sim_pct) !== null && num(e.ia_pct) !== null && si(e.reportes_archivados)).length;
+  add('M.02.I05', 'Avances con reporte de %SIM e %IA', 'M.02', '%', pct(conReporte, entregasConReporte.length), conReporte, entregasConReporte.length,
+    `${conReporte} de ${entregasConReporte.length} avances de SV-01 a SV-03`);
+
+  // ---------- M.07 Satisfacción y cierre
+  const respondidas = d.encuestas.filter((e) => mesDe(e.fecha_respuesta) === mes && num(e.puntaje) !== null);
+  add('M.07.I01', 'Satisfacción del cliente', 'M.07', 'pts', prom(respondidas.map((e) => Number(e.puntaje))), respondidas.length, respondidas.length,
+    `${respondidas.length} encuestas respondidas (escala 1 a 5)`);
+
+  const enviadas = d.encuestas.filter((e) => mesDe(e.fecha_envio) === mes);
+  const contestadas = enviadas.filter((e) => e.fecha_respuesta).length;
+  const inter = enviadas.filter((e) => e.tipo === 'intermedia'), fin = enviadas.filter((e) => e.tipo === 'final');
+  add('M.07.I02', 'Tasa de respuesta de encuestas', 'M.07', '%', pct(contestadas, enviadas.length), contestadas, enviadas.length,
+    `Intermedia ${inter.filter((e) => e.fecha_respuesta).length}/${inter.length} · final ${fin.filter((e) => e.fecha_respuesta).length}/${fin.length}`);
+
+  const conConformidad = casosCerradosMes.filter((c) => si(c.conformidad_registrada)).length;
+  add('M.07.I03', 'Casos cerrados con conformidad', 'M.07', '%', pct(conConformidad, casosCerradosMes.length), conConformidad, casosCerradosMes.length,
+    `${conConformidad} de ${casosCerradosMes.length} casos cerrados`);
+
+  // ---------- S.04 Legal
+  const iniciados = d.casos.filter((c) => mesDe(c.fecha_inicio) === mes);
+  const conContrato = iniciados.filter((c) => dia(c.fecha_contrato) && String(dia(c.fecha_contrato)) <= String(dia(c.fecha_inicio))).length;
+  add('S.04.I01', 'Casos con contrato antes de iniciar', 'S.04', '%', pct(conContrato, iniciados.length), conContrato, iniciados.length,
+    `${conContrato} de ${iniciados.length} casos iniciados`);
+
+  // ---------- E.01 Reunión de calidad y planeamiento
+  const vencidos = d.acuerdos.filter((a) => mesDe(a.fecha_limite) === mes && String(dia(a.fecha_limite)) <= hoy);
+  const cumplidos = vencidos.filter((a) => dia(a.fecha_cumplido) && String(dia(a.fecha_cumplido)) <= String(dia(a.fecha_limite))).length;
+  add('E.01.I02', 'Cumplimiento de acuerdos', 'E.01', '%', pct(cumplidos, vencidos.length), cumplidos, vencidos.length,
+    `${cumplidos} de ${vencidos.length} acuerdos con fecha vencida`);
+
+  // ---------- E.02 Calidad
+  const ncVencidas = d.no_conformidades.filter((n) => mesDe(n.fecha_limite) === mes && String(dia(n.fecha_limite)) <= hoy);
+  const ncATiempo = ncVencidas.filter((n) => dia(n.fecha_cierre) && String(dia(n.fecha_cierre)) <= String(dia(n.fecha_limite))).length;
+  add('E.02.I03', 'Acciones correctivas cerradas a tiempo', 'E.02', '%', pct(ncATiempo, ncVencidas.length), ncATiempo, ncVencidas.length,
+    `${ncATiempo} de ${ncVencidas.length} acciones con fecha vencida`);
+
+  const muestras = d.muestreos.filter((m) => mesDe(m.fecha) === mes);
+  const conformes = muestras.filter((m) => si(m.conforme)).length;
+  add('E.02.I04', 'Avances conformes en el muestreo', 'E.02', '%', pct(conformes, muestras.length), conformes, muestras.length,
+    `${conformes} de ${muestras.length} avances revisados`);
+
+  const reclamosMes = d.reclamos.filter((r) => mesDe(r.fecha) === mes);
+  const enPlazo = reclamosMes.filter((r) => dia(r.fecha_respuesta) && diasEntre(String(dia(r.fecha)), String(dia(r.fecha_respuesta))) <= Number(r.plazo_dias ?? 3)).length;
+  add('E.02.I05', 'Reclamos atendidos en plazo', 'E.02', '%', pct(enPlazo, reclamosMes.length), enPlazo, reclamosMes.length,
+    `${enPlazo} de ${reclamosMes.length} reclamos`);
+
+  return out;
+}
+
+/** Meses (AAAA-MM) con algún registro, del más reciente al más antiguo; incluye siempre el mes actual. */
+export function mesesConDatos(d: Datos, mesActual: string): string[] {
+  const s = new Set<string>([mesActual]);
+  const campos: [Registro[], string[]][] = [
+    [d.contactos, ['fecha_contacto', 'fecha_meet']], [d.casos, ['fecha_contrato', 'fecha_inicio', 'fecha_cierre']],
+    [d.entregas, ['fecha_envio']], [d.encuestas, ['fecha_envio', 'fecha_respuesta']], [d.muestreos, ['fecha']],
+    [d.no_conformidades, ['fecha_limite']], [d.reclamos, ['fecha']], [d.acuerdos, ['fecha_limite']],
+  ];
+  for (const [filas, keys] of campos) for (const f of filas) for (const k of keys) { const m = mesDe(f[k]); if (m) s.add(m); }
+  return [...s].sort().reverse();
+}
