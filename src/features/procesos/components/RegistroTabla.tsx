@@ -209,7 +209,7 @@ export function RegistroTabla({ tabla, filas, casos, reuniones, esAdmin, onCambi
     const id = `${tabla}-${c.key}`;
     const v = editando[c.key];
     const ancho = c.tipo === 'textoLargo' ? 'sm:col-span-2' : '';
-    if (fijarIndicador && c.key === 'indicador' && elegido && tabla !== 'mediciones') {
+    if ((fijarIndicador || (!esAdmin && tabla === 'mediciones')) && c.key === 'indicador' && elegido) {
       return <div key={c.key} className="sm:col-span-2 rounded-lg bg-canvas px-3 py-2 text-sm font-medium">{elegido.cod} · {elegido.nombre}</div>;
     }
     const etiqueta = <label htmlFor={id} className="bb-label">{c.label}{c.requerido && c.tipo !== 'si_no' ? ' *' : ''}</label>;
