@@ -1,3 +1,5 @@
+import { efecto, siguienteParte } from '../domain/guia';
+import { formatoValor } from './presentacion';
 import { formatos, medicionAsignada } from '../domain/acceso';
 import { TABLAS } from '../domain/tablas';
 import { areas, asignarPerfil, consultarPerfiles, type Perfil, type Perfiles } from '../services/perfiles';
@@ -20,9 +22,9 @@ type Acceso = [keyof typeof accesos, string];
 
 const perfiles: Record<Perfil, { titular: string; acciones: Acceso[] }> = {
   general: { titular: '', acciones: [] },
-  gerencia: { titular: 'henry', acciones: [['seguimiento', 'Objetivo'], ['acuerdos', 'Acuerdo'], ['contactos', 'Contacto'], ['casos', 'Caso']] },
+  gerencia: { titular: 'henry', acciones: [['seguimiento', 'Objetivo'], ['casos', 'Caso'], ['reuniones', 'Reunión'], ['acuerdos', 'Acuerdo']] },
   calidad: { titular: 'johann', acciones: [['reuniones', 'Reunión'], ['acuerdos', 'Acuerdo'], ['muestreos', 'Muestreo'], ['no_conformidades', 'No conformidad'], ['encuestas', 'Encuesta'], ['reclamos', 'Reclamo']] },
-  investigacion: { titular: 'teddy', acciones: [['seguimiento', 'Actividad de alianzas'], ['partes', 'Planificar parte'], ['entregas', 'Registrar entrega']] },
+  investigacion: { titular: 'teddy', acciones: [['seguimiento', 'Actividad de alianzas']] },
   marketing: { titular: 'jeferson', acciones: [['contactos', 'Contacto'], ['seguimiento', 'Actividad de marca y marketing']] },
 };
 
@@ -40,16 +42,17 @@ const accesos = {
   seguimiento: [Target, 'Objetivo', 'Definir una meta de trabajo y su plazo'],
 } as const;
 
-const instrucciones: Record<Perfil, [string, string]> = {
-  investigacion: ['Gestión de alianzas e investigación', 'Registre cada compromiso con un aliado y su plazo. En Mis casos activos, añada una parte antes de registrar su entrega. En junio y diciembre, divida los trabajos conformes entre el total con aliados y multiplique por 100.'],
-  marketing: ['Marca y marketing', 'Registre cada consulta una sola vez con su canal de origen. Planifique las campañas como actividades. Al cierre del mes, divida el gasto en Ads entre los contratos de Ads. Si no hubo contratos, deje el costo sin dato y avise a Gerencia.'],
-  gerencia: ['Gerencia', 'Asigne cada caso a un investigador y cada compromiso a un responsable. En Equipo revise las mediciones faltantes y los plazos por persona. En Indicadores compare los resultados con sus metas.'],
-  calidad: ['Procesos y calidad', 'Registre primero la reunión y luego sus acuerdos con responsable y fecha. Documente los hallazgos del muestreo y revise las correcciones en Pendientes.'],
-  general: ['Mis asignaciones', 'Abra Pendientes, seleccione su encargo y actualice el avance. Si falta un permiso, solicite a Gerencia que revise su perfil en Equipo.'],
+const recorrido: Record<Perfil, string> = {
+  investigacion: 'Abra un caso, añada una parte y registre cada envío. Para un aliado, cree una actividad con plazo.',
+  marketing: 'Registre cada consulta una vez. Actualice su resultado en la misma ficha y al cierre revise el costo por contrato.',
+  gerencia: 'Defina un objetivo o asigne un caso. En Equipo verá qué falta registrar y en Indicadores podrá comparar resultados y metas.',
+  calidad: 'Registre una reunión, asigne sus acuerdos y documente los hallazgos de calidad.',
+  general: 'Abra sus pendientes y actualice cada encargo. Si necesita registrar actividades de un área, solicite el perfil a Gerencia.',
 };
 
 interface Props {
-  verPendientes: () => void;
+  cambiarMes: (mes: string) => void;
+  ir: (vista: string) => void;
   vista: string;
   datos: Datos;
   indicadores: Indicador[];
@@ -58,7 +61,7 @@ interface Props {
   recargar: () => void;
 }
 
-export function MiTrabajo({ verPendientes, vista, datos, indicadores, mes, esAdmin, recargar }: Props) {
+export function MiTrabajo({ ir, cambiarMes, vista, datos, indicadores, mes, esAdmin, recargar }: Props) {
   const { user } = useAuth();
   const [formulario, setFormulario] = useState<{ tabla: NombreTabla; valores: Registro } | null>(null);
   const [medirAhora, setMedirAhora] = useState(false);
@@ -101,7 +104,8 @@ export function MiTrabajo({ verPendientes, vista, datos, indicadores, mes, esAdm
   const { titular: clave, acciones } = perfiles[rol];
   const misCasos = datos.casos.filter((c) => c.estado === 'activo' && c.responsable_id === user.id);
   const manuales = indicadores.filter((i) => i.origen === 'manual');
-  const propias = manuales.filter((i) => esAdmin ? i.responsable.includes('Henry') : medicionAsignada(rol, i.cod));
+  const titular = /\bjohann\b/i.test(nombre) ? 'Johann' : 'Henry';
+  const propias = manuales.filter((i) => esAdmin ? i.responsable.includes(titular) : medicionAsignada(rol, i.cod));
   const faltantes = propias.filter((i) => i.valor === null && corresponde(i.frecuencia, mes));
   const aparte = propias.filter((i) => i.valor === null && !corresponde(i.frecuencia, mes));
   const completas = propias.filter((i) => i.valor !== null);
@@ -148,6 +152,16 @@ export function MiTrabajo({ verPendientes, vista, datos, indicadores, mes, esAdm
   const seleccion = listado ?? disponibles[0];
   const mediciones = esAdmin ? manuales : propias;
   const normalizar = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const programadas = propias.filter(i => corresponde(i.frecuencia, mes));
+  const automaticos = indicadores.filter(i => ({
+    marketing: ['E.03.I01','M.01.I01'], investigacion: ['M.02.I03','M.02.I05'],
+    gerencia: ['E.01.I02','M.01.I03'], calidad: ['E.01.I02','E.02.I05'], general: [],
+  } as Record<Perfil,string[]>)[rol].includes(i.cod));
+  const contactos = datos.contactos.filter(c => c.resultado === 'en_seguimiento');
+  const sinCuenta = datos.casos.filter(c => c.estado === 'activo' && !c.responsable_id);
+  const anteriores = datos.mediciones?.filter(m => String(m.periodo) < mes && propias.some(i => i.cod === m.indicador))
+    .sort((a,b) => String(b.periodo).localeCompare(String(a.periodo))) ?? [];
+  const actual = confirmacion?.fila;
   const resultados = [...faltantes, ...aparte, ...completas, ...mediciones.filter((i) => !propias.includes(i))]
     .filter((i) => normalizar(i.cod + ' ' + i.nombre).includes(normalizar(busqueda.trim())));
   return (
@@ -185,14 +199,15 @@ export function MiTrabajo({ verPendientes, vista, datos, indicadores, mes, esAdm
         </div>
         <p className="mb-3 text-xs text-ink-soft">Mediciones programadas para {monthLabel(mes)}, entregas del mes y compromisos abiertos de cualquier fecha.</p>
         <div className="grid items-start gap-3 lg:grid-cols-2">
-          {cuentas.filter((c) => c.id === user.id || (asignados[c.id] && asignados[c.id] !== 'general') ||
+          {cuentas.filter((c) => c.role === 'admin' || c.id === user.id || (asignados[c.id] && asignados[c.id] !== 'general') ||
             alertas.some((a) => a.fila.responsable_id === c.id)).map((cuenta) => {
-            const cargo = asignados[cuenta.id] ?? 'general';
+            const cargo = cuenta.role === 'admin' ? 'gerencia' : asignados[cuenta.id] ?? 'general';
+            const encargado = /\bjohann\b/i.test(cuenta.fullName) ? 'Johann' : 'Henry';
             const medidas = manuales.filter((i) => corresponde(i.frecuencia, mes) &&
-              (cargo === 'gerencia' ? i.responsable.includes('Henry') : medicionAsignada(cargo, i.cod)));
+              (cargo === 'gerencia' ? i.responsable.includes(encargado) : medicionAsignada(cargo, i.cod)));
             const faltan = medidas.filter((i) => i.valor === null);
             const registradas = manuales.filter((i) => i.valor !== null &&
-              (cargo === 'gerencia' ? i.responsable.includes('Henry') : medicionAsignada(cargo, i.cod)));
+              (cargo === 'gerencia' ? i.responsable.includes(encargado) : medicionAsignada(cargo, i.cod)));
             const terminadas = datos.seguimiento.filter((f) => f.responsable_id === cuenta.id && Number(f.avance_pct) === 100 &&
               String(f.periodo || f.fecha_limite).startsWith(mes));
             const tareas = alertas.filter((a) => a.fila.responsable_id === cuenta.id);
@@ -248,7 +263,7 @@ export function MiTrabajo({ verPendientes, vista, datos, indicadores, mes, esAdm
       {esAdmin && <details className="mb-4 border-y border-line py-3 text-sm">
         <summary className="cursor-pointer font-medium">Configurar perfiles del equipo</summary>
         <p className="my-2 text-xs text-ink-soft">El perfil controla qué registros puede consultar y editar cada cuenta.</p>
-        {cuentas.filter((cuenta) => cuenta.id !== user.id && asignados[cuenta.id] !== 'gerencia').map((cuenta) => (
+        {cuentas.filter((cuenta) => cuenta.role !== 'admin' && cuenta.id !== user.id && asignados[cuenta.id] !== 'gerencia').map((cuenta) => (
           <label key={cuenta.id} className="grid items-center gap-2 py-1 sm:grid-cols-2">
             {cuenta.fullName}
             <select disabled={guardando} className="bb-input" value={asignados[cuenta.id] ?? 'general'}
@@ -276,29 +291,43 @@ export function MiTrabajo({ verPendientes, vista, datos, indicadores, mes, esAdm
       </>}
       {vista === 'registro' && <>
         {aviso && <p role="status">{aviso}</p>}
-        {!medirAhora && <div className="mb-5 rounded-xl border border-line bg-paper p-4 text-sm">
-          <h2 className="mb-1 text-lg font-semibold">{nombre.split(' ')[0]} · {instrucciones[rol][0]}</h2>
-          <p className="max-w-3xl text-ink-soft">{instrucciones[rol][1]}</p>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <button className={boton} onClick={verPendientes}>Mis compromisos ({encargos.length}) {primero && ' · ' + primero.tipo + ' · ' + (primero.dias < 0 ? 'Venció ' : 'Vence ') + primero.fecha}</button>
-            {!!faltantes.length && <button className="font-medium underline" onClick={() => medir(faltantes[0])}>Registrar {faltantes[0].nombre} · {monthLabel(mes)}</button>}
+        {confirmacion && actual && <div role="status" className="mb-4 rounded-xl border border-line bg-ok-bg p-4 text-sm">
+          <strong className="text-ok">Guardado · {TABLAS[confirmacion.tabla].titulo}</strong>
+          <p className="mt-1">{efecto[confirmacion.tabla] ?? 'Puede consultarlo en Registros.'}</p>
+          <div className="mt-2 flex flex-wrap gap-3">
+            <button className="font-semibold underline" onClick={() => abrir(confirmacion.tabla, actual)}>Ver o corregir</button>
+            {confirmacion.tabla === 'reuniones' && <button className={boton} onClick={() => abrir('acuerdos',{reunion_id:actual.id})}>Añadir acuerdo a esta reunión</button>}
+            {confirmacion.tabla === 'seguimiento' && <button className={boton} onClick={() => ir('avisos')}>Ver pendientes</button>}
+            {confirmacion.tabla === 'casos' && <button className={boton} onClick={() => ir('equipo')}>Ver equipo</button>}
+            {confirmacion.tabla === 'mediciones' && <span>{String(actual.periodo)} · {String(actual.valor)} {indicadores.find(i => i.cod === actual.indicador)?.unidad}</span>}
+            <button className="ml-auto underline" onClick={() => setConfirmacion(null)}>Listo</button>
           </div>
         </div>}
-        <h2 className="bb-display mb-4 text-2xl font-semibold">{medirAhora ? 'Elija el indicador' : acciones.length ? '¿Qué desea registrar?' : 'Mis asignaciones'}</h2>
-        {confirmacion && <p role="status" className="mb-4 flex flex-wrap items-center gap-3 rounded-lg bg-ok-bg p-3 text-sm text-ok">
-          {TABLAS[confirmacion.tabla].titulo} · Registro guardado
-          <button type="button" className="font-semibold underline" onClick={() => abrir(confirmacion.tabla, confirmacion.fila)}>Ver o corregir</button>
-        </p>}
-
         {medirAhora ? <div className="rounded-xl border border-line bg-paper p-4 text-sm">
-          <button type="button" onClick={() => setMedirAhora(false)} className="mb-3 underline">Volver a los tipos de registro</button>
+          <button type="button" onClick={() => setMedirAhora(false)} className="mb-3 underline">Volver al inicio</button>
           <h3 className="font-semibold">Mediciones de {monthLabel(mes)}</h3>
           <input className="bb-input my-3" type="search" aria-label="Buscar indicador" placeholder="Buscar por nombre o código" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
           {listaMediciones(resultados)}
           {!resultados.length && <p>Pruebe con otro nombre o código.</p>}
         </div> : <>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {acciones.filter(([t]) => (t !== 'partes' || misCasos.length > 0) && (t !== 'entregas' || datos.partes.length > 0)).map(([tabla, texto]) => {
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-ink p-5 text-paper">
+            <div className="max-w-xl">
+              <p className="text-xs font-semibold uppercase tracking-widest text-gold">{areas[rol]}</p>
+              <h2 className="my-1 text-xl font-semibold">{nombre.split(' ')[0]}, {primero ? 'revise su próximo compromiso' : 'empiece aquí'}</h2>
+              <p className="text-sm leading-relaxed">{primero ? String(primero.fila.titulo ?? primero.fila.descripcion ?? primero.tipo) + ' · ' + (primero.dias < 0 ? 'Venció ' : 'Vence ') + primero.fecha.split('-').reverse().join('/') : recorrido[rol]}</p>
+            </div>
+            {primero ? <button className="rounded-lg bg-gold px-4 py-3 text-sm font-semibold text-ink" onClick={() => abrir(primero.tabla, primero.fila)}>Actualizar {primero.tipo.toLowerCase()} →</button>
+              : rol === 'marketing' ? <button className={boton + ' text-ink'} onClick={() => iniciar('contactos')}>Registrar consulta →</button>
+              : rol === 'investigacion' && misCasos.length === 1 ? <button className={boton + ' text-ink'} onClick={() => document.getElementById('casos-activos')?.scrollIntoView({block:'center'})}>Ver mi caso ↓</button>
+              : esAdmin ? <button className={boton + ' text-ink'} onClick={() => ir('equipo')}>Revisar equipo →</button> : null}
+          </div>
+          <div className="grid items-start gap-5 lg:grid-cols-[1.35fr_1fr]">
+          <div className="min-w-0">
+          <h2 className="mb-3 text-lg font-semibold">{acciones.length ? '1. Registre lo que hizo' : 'Mis encargos'}</h2>
+          {primero && <p className="mb-3 text-sm text-ink-soft">{recorrido[rol]}</p>}
+          {rol === 'general' && <button className={boton} onClick={() => ir('avisos')}>Ver mis pendientes ({encargos.length})</button>}
+          <div className={acciones.length > 1 ? 'grid gap-2 sm:grid-cols-2' : 'grid gap-2'}>
+            {acciones.map(([tabla, texto]) => {
               const [Icono, , ayuda] = accesos[tabla];
               return (
                 <button type="button" key={tabla} onClick={() => iniciar(tabla)} aria-label={texto}
@@ -311,16 +340,21 @@ export function MiTrabajo({ verPendientes, vista, datos, indicadores, mes, esAdm
                 </button>
               );
             })}
-            {!!mediciones.length && (esAdmin || (!faltantes.length && !!completas.length)) && <button type="button" aria-label={mediciones.length === 1 ? mediciones[0].nombre : 'Medir un indicador'} onClick={() => mediciones.length === 1 ? medir(mediciones[0]) : setMedirAhora(true)}
-              className="order-first flex items-center gap-3 rounded-xl bg-ink p-4 text-left text-paper hover:bg-ink-muted sm:min-h-28">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10"><Gauge size={22} aria-hidden /></span>
-              <span className="flex-1"><strong className="block font-semibold">{mediciones.length === 1 ? mediciones[0].nombre : 'Medir un indicador'}</strong>
-                <span className="mt-1 block text-sm opacity-90">Ingresar o corregir el valor de {monthLabel(mes)}</span>
-              </span><ArrowRight size={16} aria-hidden />
-            </button>}
           </div>
-          {faltantes.length > 1 && <div className="mt-5 rounded-xl border border-line bg-paper p-4 text-sm">
-            <h3 className="font-semibold">Falta registrar este mes · {faltantes.length}</h3>{listaMediciones(faltantes)}
+          {esAdmin && !!sinCuenta.length && <div className="mt-4 rounded-xl bg-alerta-bg p-4 text-sm">
+            <strong>Casos sin cuenta asignada · {sinCuenta.length}</strong>
+            {sinCuenta.map(c => <button className="block py-2 text-left underline" key={String(c.id)} onClick={() => abrir('casos',c)}>{String(c.codigo)} · Vincular cuenta</button>)}
+          </div>}
+          {rol === 'marketing' && !!contactos.length && <div className="mt-4 rounded-xl border border-line bg-paper p-4 text-sm">
+            <strong>Consultas abiertas · {contactos.length}</strong>
+            {contactos.slice(0,4).map(c => <button key={String(c.id)} onClick={() => abrir('contactos',c)} className="mt-2 flex w-full justify-between gap-2 border-t border-line py-2 text-left">
+              <span>{String(c.nombre)} · {String(c.canal)}</span><span className="underline">{c.fecha_respuesta ? 'Actualizar resultado' : 'Anotar respuesta'}</span>
+            </button>)}
+            <button className="underline" onClick={() => ir('archivos')}>Buscar en todos los contactos</button>
+          </div>}
+          {esAdmin && <div className="mt-4 flex flex-wrap gap-2 text-sm">
+            <button className={boton} onClick={() => ir('tablero')}>Ver cumplimiento y metas →</button>
+            <button className={boton} onClick={() => ir('revision')}>Cerrar el mes →</button>
           </div>}
           {esAdmin && <details className="mt-4 text-sm">
             <summary className="cursor-pointer font-medium">Otros formularios</summary>
@@ -329,15 +363,14 @@ export function MiTrabajo({ verPendientes, vista, datos, indicadores, mes, esAdm
                 <button key={t} type="button" className={boton} onClick={() => iniciar(t)}>{TABLAS[t].titulo}</button>)}
             </div>
           </details>}
-        </>}
       {clave === 'teddy' && <div className="mt-3">
-        <h3 className="text-sm font-semibold">Mis casos activos</h3>
-        {!misCasos.length && <p className="text-sm">Sin casos activos asignados.</p>}
+        <h3 id="casos-activos" className="text-sm font-semibold">Mis casos activos</h3>
+        {!misCasos.length && <p className="text-sm">Aún no tiene casos activos. Pida a Gerencia que vincule su cuenta al caso para poder añadir una parte.</p>}
         {misCasos.map((caso) => (
           <div key={caso.id} className="mt-2 rounded-lg bg-canvas p-3 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <strong>{String(caso.codigo)} · {String(caso.cliente)}</strong>
-              <button className={boton} onClick={() => abrir('partes', { caso_id: caso.id })}>Añadir parte</button>
+              <button className={boton} onClick={() => abrir('partes', { caso_id: caso.id, numero: siguienteParte(datos.partes, caso.id) })}>Añadir parte</button>
             </div>
             {datos.partes.filter((parte) => parte.caso_id === caso.id).map((parte) => {
               const envios = datos.entregas.filter((e) => e.caso_id === caso.id && e.parte_numero === parte.numero);
@@ -358,6 +391,43 @@ export function MiTrabajo({ verPendientes, vista, datos, indicadores, mes, esAdm
           </div>
         ))}
       </div>}
+          {!!acciones.length && <button className="mt-4 text-sm underline" onClick={() => ir('archivos')}>Consultar o corregir registros →</button>}
+          </div>
+          {rol !== 'general' && <aside className="min-w-0 rounded-xl border border-line bg-paper p-4 text-sm">
+            <h2 className="text-lg font-semibold">2. Revise sus indicadores</h2>
+            <p className="mb-3 text-ink-soft">{monthLabel(mes)} · {rol === 'investigacion' ? 'Solo sus casos asignados' : areas[rol]}</p>
+            {automaticos.map(i => <div key={i.cod} className="border-t border-line py-3">
+              <div className="flex justify-between gap-2"><strong>{i.nombre}</strong><b className={COLOR[i.semaforo].texto}>{i.valor === null ? 'Sin datos' : formato(i)}</b></div>
+              <p className="mt-1 text-xs text-ink-soft">Automático · {i.valor !== null ? i.detalle : ({
+                'E.03.I01':'Registre una consulta con su canal.', 'M.01.I01':'Actualice la reunión y el resultado del contacto.',
+                'M.02.I03':'Registre el primer envío con su plazo.', 'M.02.I05':'Añada los reportes de sus entregas.',
+                'E.01.I02':'Se calcula cuando vence un acuerdo.', 'M.01.I03':'Registre la firma y los documentos del contrato.',
+                'E.02.I05':'Registre el reclamo y su respuesta.',
+              } as Record<string,string>)[i.cod]}</p>
+            </div>)}
+            <div className="border-t border-line pt-3">
+              <strong>{programadas.length ? 'Al cierre · ' + (programadas.length - faltantes.length) + ' de ' + programadas.length + ' mediciones registradas' : 'Sin mediciones programadas este mes'}</strong>
+              {!!programadas.length && <progress aria-label="Mediciones registradas" className="mt-2 block h-2 w-full accent-emerald-700" max={programadas.length} value={programadas.length - faltantes.length} />}
+              {!!programadas.length && <p className="my-2 text-xs text-ink-soft">Elija un indicador para registrar o corregir su resultado.</p>}
+              {[...faltantes,...completas.filter(i => corresponde(i.frecuencia,mes))].map(i => <button key={i.cod} className="mb-2 block w-full rounded-lg bg-canvas p-3 text-left hover:ring-1 hover:ring-gold" onClick={() => medir(i)}>
+                <span className="flex justify-between gap-2"><span>{i.nombre}</span><strong className="shrink-0">{i.valor === null ? 'Registrar →' : formato(i) + ' · Editar'}</strong></span>
+                <span className={'mt-1 block text-xs ' + COLOR[i.semaforo].texto}>{i.frecuencia} · {i.meta ? (i.metaProvisional ? 'Meta provisional ' : 'Meta ') + (i.sentido === 'menor' ? '≤ ' : '≥ ') + formatoValor(i.meta.verde,i.unidad) : 'Sin meta definida'}{i.valor !== null && i.meta && ' · ' + COLOR[i.semaforo].etiqueta}</span>
+              </button>)}
+              {!!anteriores.length && <details className="my-3">
+                <summary className="cursor-pointer font-medium">Comparar con registros anteriores</summary>
+                {propias.map(i => {
+                  const previa = anteriores.find(m => m.indicador === i.cod);
+                  return previa && <button className="block w-full border-b border-line py-2 text-left" key={i.cod} onClick={() => cambiarMes(String(previa.periodo))}>
+                    {i.nombre}<span className="block text-xs text-ink-soft">{monthLabel(String(previa.periodo))} · {formatoValor(Number(previa.valor),i.unidad)} → {monthLabel(mes)} · {formato(i)}</span>
+                  </button>;
+                })}
+              </details>}
+              {rol === 'investigacion' && !programadas.length && <p>La evaluación de aliados se registra en junio y diciembre. Cambie el mes para revisar esos cierres.</p>}
+              {(esAdmin || rol === 'calidad') && <button className={boton} onClick={() => setMedirAhora(true)}><Gauge size={16}/> Buscar otros indicadores</button>}
+            </div>
+          </aside>}
+          </div>
+        </>}
       </>}
       {vista === 'equipo' && esAdmin && <details className="mt-4 border-t border-line pt-3 text-sm">
         <summary className="cursor-pointer font-medium">Mediciones del equipo · {manuales.filter((i) => i.valor !== null).length} de {manuales.length} con dato</summary>
@@ -365,7 +435,14 @@ export function MiTrabajo({ verPendientes, vista, datos, indicadores, mes, esAdm
       </details>}
       {formulario && <RegistroTabla tabla={formulario.tabla} filas={datos[formulario.tabla] ?? []} casos={rol === 'investigacion' && !esAdmin ? misCasos : datos.casos}
         reuniones={datos.reuniones} esAdmin={esAdmin} abrirCon={formulario.valores} alCerrarFormulario={() => setFormulario(null)} onCambio={(fila) => {
-          if (fila) setConfirmacion({ tabla: formulario.tabla, fila });
+          if (fila) {
+            setConfirmacion({ tabla: formulario.tabla, fila });
+            setAviso('');
+            if (vista === 'registro') {
+              if (formulario.tabla === 'mediciones' && fila.periodo && fila.periodo !== mes) cambiarMes(String(fila.periodo));
+              document.querySelector('[aria-label="Mi trabajo"]')?.scrollIntoView({block:'start'});
+            }
+          }
           setBusqueda('');
           setMedirAhora(false);
           recargar();
