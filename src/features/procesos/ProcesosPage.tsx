@@ -315,7 +315,7 @@ function EspacioProcesos() {
             ))}
           </nav>
           {['registro', 'archivos', 'equipo'].includes(vista) && (
-            <MiTrabajo key={vista} vista={vista} datos={datos} indicadores={indicadores} mes={mes} esAdmin={esAdmin} recargar={() => void cargar()} />
+            <MiTrabajo verPendientes={() => setPestana('avisos')} key={vista} vista={vista} datos={datos} indicadores={indicadores} mes={mes} esAdmin={esAdmin} recargar={() => void cargar()} />
           )}
           {vista === 'avisos' && <Recordatorios datos={datos} esAdmin={esAdmin} recargar={() => void cargar()} />}
           {esAdmin && vista === 'tablero' && <>

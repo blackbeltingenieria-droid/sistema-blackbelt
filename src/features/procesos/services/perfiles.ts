@@ -5,8 +5,8 @@ import { isSupabaseConfigured, supabase } from '../../../lib/supabase';
 export const areas = {
   gerencia: 'Gerencia',
   calidad: 'Procesos y calidad',
-  investigacion: 'Investigación',
-  marketing: 'Marketing',
+  investigacion: 'Gestión de alianzas e investigación',
+  marketing: 'Marca y marketing',
   general: 'Solo asignaciones',
 };
 export type Perfil = keyof typeof areas;

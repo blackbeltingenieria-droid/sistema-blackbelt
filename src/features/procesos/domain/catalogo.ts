@@ -36,7 +36,7 @@ export const CATALOGO: DefIndicador[] = [
   d('E.02.I05', 'Reclamos atendidos en plazo', '%', 'Mensual', 'Johann', 'Reclamos respondidos en el plazo ÷ reclamos recibidos × 100', 'FO-E02-03', 'auto'),
   d('E.03.I01', 'Contactos por canal', 'n.º', 'Mensual', 'Jeferson', 'N.° de contactos nuevos por canal (referido, redes, Facebook Ads)', 'FO-M01-01 Registro de contactos', 'auto'),
   d('E.03.I02', 'Costo de captación por Ads', 'S/', 'Mensual', 'Jeferson y Henry', 'Inversión en Facebook Ads ÷ contratos con origen Ads', 'FO-M01-01 y gasto en Ads', 'manual', 'menor'),
-  d('E.04.I01', 'Conformidad de trabajos con aliados', '%', 'Semestral', 'Henry', 'Trabajos con aliado entregados conformes ÷ trabajos con aliado × 100', 'Evaluación de aliados', 'manual'),
+  d('E.04.I01', 'Conformidad de trabajos con aliados', '%', 'Semestral', 'Teddy', 'Trabajos con aliado entregados conformes ÷ trabajos con aliado × 100', 'Evaluación de aliados', 'manual'),
   d('M.01.I01', 'Tasa de conversión', '%', 'Mensual', 'Henry', 'Contratos firmados ÷ reuniones Meet realizadas × 100', 'FO-M01-01 Registro de contactos', 'auto'),
   d('M.01.I02', 'Tiempo de cierre', 'días', 'Mensual', 'Henry', 'Promedio de días entre el primer contacto y la firma del contrato', 'FO-M01-01', 'auto', 'menor'),
   d('M.01.I03', 'Contratos completos', '%', 'Mensual', 'Johann (verificación)', 'Contratos con cotización, cronograma, rondas de corrección y cambios definidos ÷ contratos firmados × 100', 'Contratos en la carpeta del caso', 'auto'),
