@@ -6,12 +6,12 @@ import { permite } from '../domain/acceso';
 // Sin base conectada (npm run dev:demo / dev:vacio) usa un almacén en memoria con datos de ejemplo,
 // para probar la página sin tocar Supabase.
 
-
+import { DEMO_MODE } from '../../../lib/demo-mode';
 import { isSupabaseConfigured, supabase } from '../../../lib/supabase';
 import type { Acta } from '../domain/revision';
 import type { Datos } from '../domain/indicadores';
 import { TABLAS, type NombreTabla, type Registro } from '../domain/tablas';
-
+import { datosDemo } from './demo-procesos';
 
 export class ProcesosNoDisponible extends Error {}
 
@@ -22,7 +22,7 @@ const TODAS: NombreTabla[] = ['contactos', 'casos', 'partes', 'entregas', 'encue
 // ---------------------------------------------------------------- memoria (modo demo)
 let memoria: Record<NombreTabla, Registro[]> | null = null;
 function mem(): Record<NombreTabla, Registro[]> {
-  if (!memoria) memoria = Object.fromEntries(TODAS.map((t) => [t, []])) as unknown as Record<NombreTabla, Registro[]>;
+  if (!memoria) memoria = DEMO_MODE ? datosDemo() : Object.fromEntries(TODAS.map((t) => [t, []])) as unknown as Record<NombreTabla, Registro[]>;
   return memoria;
 }
 /** Solo para pruebas. */
