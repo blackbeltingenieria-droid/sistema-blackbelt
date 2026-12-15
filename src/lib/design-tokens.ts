@@ -13,6 +13,9 @@ export const TOKENS = {
   inkSoft: '#6B6659',
   line: '#E4DFD3',
   positive: '#6E8B55', // belt.en_revision (verde): entradas, ingresos
+  ok: '#3F6B2A',       // semáforo verde
+  alerta: '#A85A1F',   // semáforo amarillo
+  peligro: '#9A4522',  // semáforo rojo
 } as const;
 
 export type TokenName = keyof typeof TOKENS;

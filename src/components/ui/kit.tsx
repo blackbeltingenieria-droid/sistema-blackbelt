@@ -127,7 +127,7 @@ export function DialogosProvider({ children }: { children: ReactNode }) {
     pedirTexto: (o) => new Promise((fin) => setP({ tipo: 'texto', o, fin })),
     pedirClave: (o) => new Promise((fin) => setP({ tipo: 'clave', o, fin })),
   });
-  const cerrar = useCallback(() => { if (p) { p.tipo === 'confirmar' ? p.fin(false) : p.fin(null); setP(null); } }, [p]);
+  const cerrar = useCallback(() => { if (p) { if (p.tipo === 'confirmar') p.fin(false); else p.fin(null); setP(null); } }, [p]);
   return (
     <DialogosCtx.Provider value={api.current}>
       {children}

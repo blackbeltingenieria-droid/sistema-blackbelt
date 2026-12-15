@@ -1,0 +1,137 @@
+import type { AuthUser } from '../../auth/types';
+import { acceso } from './perfiles';
+import { permite } from '../domain/acceso';
+// features/procesos/services/procesos-service.ts
+// Lee y escribe los formatos en el esquema `procesos` de Supabase.
+// Sin base conectada (npm run dev:demo / dev:vacio) usa un almacén en memoria con datos de ejemplo,
+// para probar la página sin tocar Supabase.
+
+
+import { isSupabaseConfigured, supabase } from '../../../lib/supabase';
+import type { Acta } from '../domain/revision';
+import type { Datos } from '../domain/indicadores';
+import { TABLAS, type NombreTabla, type Registro } from '../domain/tablas';
+
+
+export class ProcesosNoDisponible extends Error {}
+
+const DUPLICADO = 'Ese indicador ya tiene un valor registrado en ese mes: edita ese registro.';
+
+const TODAS: NombreTabla[] = ['contactos', 'casos', 'partes', 'entregas', 'encuestas', 'muestreos', 'no_conformidades', 'reclamos', 'lecciones', 'reuniones', 'acuerdos', 'metas', 'mediciones', 'seguimiento'];
+
+// ---------------------------------------------------------------- memoria (modo demo)
+let memoria: Record<NombreTabla, Registro[]> | null = null;
+function mem(): Record<NombreTabla, Registro[]> {
+  if (!memoria) memoria = Object.fromEntries(TODAS.map((t) => [t, []])) as unknown as Record<NombreTabla, Registro[]>;
+  return memoria;
+}
+/** Solo para pruebas. */
+export function reiniciarMemoria(datos?: Record<NombreTabla, Registro[]>) { memoria = datos ?? null; }
+
+// ---------------------------------------------------------------- Supabase
+// El esquema `procesos` no está en los tipos generados de public.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const db = () => (supabase as any).schema('procesos');
+
+function traducirError(tabla: string, message: string, code?: string): Error {
+  if (/schema|does not exist|not found|PGRST106|PGRST205/i.test(`${code ?? ''} ${message}`)) {
+    return new ProcesosNoDisponible('El módulo de procesos aún no está instalado en esta base: falta revisar las migraciones del módulo y exponer el esquema «procesos».');
+  }
+  if (code === '23505' && tabla === 'mediciones') return new Error(DUPLICADO);
+  return new Error(`${tabla}: ${message}`);
+}
+
+async function listar(tabla: NombreTabla, actor: Awaited<ReturnType<typeof acceso>>): Promise<Registro[]> {
+  const def = TABLAS[tabla];
+  if (tabla === 'casos' && actor.perfil === 'calidad') {
+    if (!isSupabaseConfigured()) return mem().casos.map(({ id, codigo, cliente }) => ({ id, codigo, cliente }));
+    const { data, error } = await db().rpc('referencias_casos');
+    if (error) throw new Error('No se pudieron consultar las referencias de casos.');
+    return data;
+  }
+  if (!isSupabaseConfigured()) {
+    const filas = mem()[tabla].filter((f) => permite(actor, tabla, f, mem().casos));
+    const { key, asc } = def.orden;
+    return filas.sort((a, b) => (String(a[key] ?? '') < String(b[key] ?? '') ? (asc ? -1 : 1) : (asc ? 1 : -1)));
+  }
+  const { data, error } = await db().from(tabla).select('*').order(def.orden.key, { ascending: def.orden.asc });
+  if (error) throw traducirError(tabla, error.message, error.code);
+  return (data ?? []) as Registro[];
+}
+
+export async function guardar(user: AuthUser, tabla: NombreTabla, registro: Registro): Promise<Registro> {
+  const actor = await acceso(user);
+  if (!isSupabaseConfigured()) {
+    const original = registro.id == null ? undefined : mem()[tabla].find((f) => f.id === registro.id);
+    if (original && tabla === 'seguimiento' && !actor.gerente) {
+      const cambios = Object.keys(registro).filter((k) => (original[k] ?? '') !== (registro[k] ?? ''));
+      if (cambios.some((k) => !['avance_pct', 'notas', 'evidencia'].includes(k))) throw new Error('Solo gerencia puede modificar el encargo o su plazo.');
+    }
+    if ((registro.id != null && !original) || (original && !permite(actor, tabla, original, mem().casos, true))
+      || !permite(actor, tabla, registro, mem().casos, true)) throw new Error('No tiene acceso a este registro.');
+  }
+  const def = TABLAS[tabla];
+  const clave = def.clave ?? 'id';
+  const limpio = Object.fromEntries(Object.entries(registro).map(([k, v]) => [k, v === '' ? null : v]));
+  // Las correcciones identifican la medición por su id.
+  const mismaUnica = (f: Registro) => !!def.unica && def.unica.every((k) => f[k] === limpio[k]);
+  if (!isSupabaseConfigured()) {
+    const filas = mem()[tabla];
+    const i = filas.findIndex((f) => f[clave] !== undefined && f[clave] === limpio[clave]);
+    if (def.unica) {
+      const j = filas.findIndex((f, k) => k !== i && mismaUnica(f));
+      if (j >= 0) throw new Error(DUPLICADO);
+    }
+    if (i >= 0) { filas[i] = { ...filas[i], ...limpio }; return filas[i]; }
+    const nuevo = clave === 'id' ? { ...limpio, id: Math.max(0, ...filas.map((f) => Number(f.id) || 0)) + 1 } : limpio;
+    filas.push(nuevo); return nuevo;
+  }
+  const existe = limpio[clave] !== undefined && limpio[clave] !== null;
+  const q = existe && clave === 'id'
+    ? db().from(tabla).update(limpio).eq('id', limpio.id).select().single()
+    : def.unica
+      ? db().from(tabla).insert(limpio).select().single()
+      : db().from(tabla).upsert(limpio, { onConflict: clave }).select().single();
+  const { data, error } = await q;
+  if (error) throw traducirError(tabla, error.message, error.code);
+  return data as Registro;
+}
+
+export async function eliminar(user: AuthUser, tabla: NombreTabla, registro: Registro): Promise<void> {
+  if (!(await acceso(user)).gerente) throw new Error('Solo gerencia puede eliminar registros.');
+  const clave = TABLAS[tabla].clave ?? 'id';
+  if (!isSupabaseConfigured()) {
+    memoria = { ...mem(), [tabla]: mem()[tabla].filter((f) => f[clave] !== registro[clave]) };
+    return;
+  }
+  const { error } = await db().from(tabla).delete().eq(clave, registro[clave]);
+  if (error) throw traducirError(tabla, error.message, error.code);
+}
+
+export async function cargarDatos(user: AuthUser): Promise<Datos & { gerente: boolean; reuniones: Registro[]; lecciones: Registro[]; seguimiento: Registro[] }> {
+  const actor = await acceso(user);
+  const filas = await Promise.all(TODAS.map((t) => listar(t, actor)));
+  return { gerente: actor.gerente, ...Object.fromEntries(TODAS.map((t, i) => [t, filas[i]])) } as unknown as Datos & { gerente: boolean; reuniones: Registro[]; lecciones: Registro[]; seguimiento: Registro[] };
+}
+
+const actas: Acta[] = [];
+
+export async function listarActas(user: AuthUser, periodo: string): Promise<Acta[]> {
+  if (!(await acceso(user)).gerente) return [];
+  if (!isSupabaseConfigured()) return actas.filter((a) => a.periodo === periodo);
+  const { data, error } = await db().from('revisiones').select('*').eq('periodo', periodo).order('creada_en', { ascending: false });
+  if (error) throw new Error('No se pudieron consultar las actas del periodo.');
+  return data;
+}
+
+export async function guardarActa(user: AuthUser, contenido: Omit<Acta, 'creada_en'>): Promise<Acta> {
+  if (!(await acceso(user)).gerente) throw new Error('Solo gerencia puede guardar actas.');
+  if (!isSupabaseConfigured()) {
+    const acta = structuredClone({ ...contenido, creada_en: new Date().toISOString() });
+    actas.unshift(acta);
+    return acta;
+  }
+  const { data, error } = await db().from('revisiones').insert(contenido).select().single();
+  if (error) throw new Error('No se pudo guardar el acta. Revise los permisos y la instalación del módulo.');
+  return data;
+}
