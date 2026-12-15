@@ -16,6 +16,7 @@ import { LaborPage } from '../features/labor/LaborPage';
 import { RecurringPage } from '../features/recurring/RecurringPage';
 import { ConsolidadoPage } from '../features/consolidado/ConsolidadoPage';
 import { SedePucallpaPage } from '../features/sede-pucallpa/SedePucallpaPage';
+import { ProcesosPage } from '../features/procesos/ProcesosPage';
 
 // Las rutas se protegen por rol en RootLayout → RequireRole (ver features/auth/access.ts).
 export const router = createBrowserRouter([
@@ -40,6 +41,7 @@ export const router = createBrowserRouter([
       { path: 'work-hours',         element: <WorkHoursPage /> },
       { path: 'consolidado',        element: <ConsolidadoPage /> },
       { path: 'blackbelt-institute', element: <SedePucallpaPage /> },
+      { path: 'procesos',           element: <ProcesosPage /> },
       { path: '*',                  element: <Navigate to="/" replace /> },
     ],
   },

@@ -2,7 +2,7 @@
 // Única fuente de navegación: la reutilizan Sidebar (≥1024px) y MobileNav (barra inferior).
 // `primary` = aparece directo en la barra inferior; el resto va en «Más».
 import {
-  Briefcase, Building2, CalendarClock, ClipboardList, GraduationCap, HardHat, House, KanbanSquare,
+  Briefcase, Building2, CalendarClock, ClipboardCheck, ClipboardList, GraduationCap, HardHat, House, KanbanSquare,
   LayoutDashboard, Megaphone, PieChart, Target, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 
@@ -26,6 +26,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Resultados y caja',     shortLabel: 'Resultados',  to: '/results-cash',        icon: PieChart },
   { label: 'Consolidado',           shortLabel: 'Consolidado', to: '/consolidado',         icon: Building2 },
   { label: 'BlackBelt Institute',   shortLabel: 'Institute',   to: '/blackbelt-institute', icon: GraduationCap },
+  { label: 'Procesos y calidad',    shortLabel: 'Procesos',    to: '/procesos',            icon: ClipboardCheck },
   { label: 'Kanban',                shortLabel: 'Kanban',      to: '/kanban',              icon: KanbanSquare, primary: true },
   { label: 'Horas-hombre',          shortLabel: 'Horas',       to: '/work-hours',          icon: CalendarClock },
   { label: 'Equipo',                shortLabel: 'Equipo',      to: '/users',               icon: Users },

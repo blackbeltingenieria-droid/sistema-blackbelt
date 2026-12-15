@@ -16,6 +16,7 @@ export const ROUTE_ACCESS: Record<string, RoleCode[]> = {
   '/recurring':        [ROLE_CODE.ADMIN],
   '/consolidado':      [ROLE_CODE.ADMIN],
   '/blackbelt-institute': [ROLE_CODE.ADMIN],
+  '/procesos':         [ROLE_CODE.ADMIN, ROLE_CODE.COLABORADOR],
   '/my':               [ROLE_CODE.ADMIN, ROLE_CODE.COLABORADOR],
   '/kanban':           [ROLE_CODE.ADMIN, ROLE_CODE.COLABORADOR],
   '/work-hours':       [ROLE_CODE.ADMIN, ROLE_CODE.COLABORADOR],
