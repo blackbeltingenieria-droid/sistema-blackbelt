@@ -12,7 +12,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
   SELECT p.perfil FROM procesos.perfiles p WHERE p.usuario_id = procesos.mi_id()
 $$;
 
--- Vincular �nicamente la cuenta administradora existente, sin insertar perfiles.
+-- Vincular únicamente la cuenta administradora existente, sin insertar perfiles.
 DO $vinculo$
 DECLARE gerente_id bigint;
 BEGIN
@@ -34,7 +34,7 @@ $$;
 REVOKE EXECUTE ON FUNCTION procesos.mi_id(), procesos.mi_perfil(), procesos.es_gerente(), procesos.mide(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION procesos.mi_id(), procesos.mi_perfil(), procesos.es_gerente(), procesos.mide(text) TO authenticated;
 
--- Sustituir únicamente las políticas del módulo creadas por las migraciones anteriores.
+-- Sustituir Ãºnicamente las polÃ­ticas del mÃ³dulo creadas por las migraciones anteriores.
 DO $$
 DECLARE t text; regla text;
 BEGIN
