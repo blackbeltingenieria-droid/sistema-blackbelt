@@ -23,7 +23,7 @@ import { Recordatorios } from './components/Recordatorios';
 import { Historial } from './components/Historial';
 import { RevisionMensual } from './components/RevisionMensual';
 import { Incumplidos } from './components/Incumplidos';
-import { COLOR, FICHA, ORDEN_SEMAFORO, formato, textoMeta } from './components/presentacion';
+import { mesesHasta, COLOR, FICHA, ORDEN_SEMAFORO, formato, textoMeta } from './components/presentacion';
 import { RegistroTabla } from './components/RegistroTabla';
 import { ProcesosNoDisponible, cargarDatos } from './services/procesos-service';
 
@@ -290,7 +290,7 @@ function EspacioProcesos() {
   }, [user]);
   useEffect(() => { void cargar(); }, [cargar]);
 
-  const meses = useMemo(() => (datos ? mesesConDatos(datos, currentMonth()) : [currentMonth()]), [datos]);
+  const meses = useMemo(() => (datos ? [...new Set([...mesesConDatos(datos, currentMonth()), ...mesesHasta(currentMonth(), 13), mes])].sort().reverse() : [currentMonth()]), [datos, mes]);
   const indicadores = useMemo(() => (datos ? calcularIndicadores(datos, mes, todayIso()) : []), [datos, mes]);
   const avisos = datos ? pendientes(datos, todayIso()).filter((a) => esAdmin || a.fila.responsable_id === user?.id) : [];
   const opciones = esAdmin ? secciones : secciones.slice(0, 3);
@@ -315,7 +315,7 @@ function EspacioProcesos() {
             ))}
           </nav>
           {['registro', 'archivos', 'equipo'].includes(vista) && (
-            <MiTrabajo verPendientes={() => setPestana('avisos')} key={vista} vista={vista} datos={datos} indicadores={indicadores} mes={mes} esAdmin={esAdmin} recargar={() => void cargar()} />
+            <MiTrabajo ir={setPestana} cambiarMes={setMes} key={vista + mes + user?.id} vista={vista} datos={datos} indicadores={indicadores} mes={mes} esAdmin={esAdmin} recargar={() => void cargar()} />
           )}
           {vista === 'avisos' && <Recordatorios datos={datos} esAdmin={esAdmin} recargar={() => void cargar()} />}
           {esAdmin && vista === 'tablero' && <>

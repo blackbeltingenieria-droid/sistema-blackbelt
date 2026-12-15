@@ -1,3 +1,4 @@
+import { cantidades, efecto, resultado } from '../domain/guia';
 import { useAuth } from '../../auth/hooks/useAuth';
 // features/procesos/components/RegistroTabla.tsx
 // Un formato del portafolio = lista + formulario. La definición de campos sale de domain/tablas.ts.
@@ -142,6 +143,10 @@ export function RegistroTabla({ tabla, filas, casos, reuniones, esAdmin, onCambi
     if (tabla === 'metas' && !esAdmin && filas.some((f) => f.indicador === r.indicador && f.estado === 'aprobada')) {
       setError('La meta de ese indicador ya está aprobada; solo el Administrador la cambia.'); return;
     }
+    if (par && [r.numerador,r.denominador].some(v => v != null && v !== '')) {
+      if (resultado(r) === '') { setError('Complete las dos cantidades con un total mayor que cero. Si no hubo actividad, deje la medición pendiente.'); return; }
+      r.valor = resultado(r);
+    }
     const msg = validar(def, r);
     if (msg) {
       setError(msg);
@@ -171,6 +176,9 @@ export function RegistroTabla({ tabla, filas, casos, reuniones, esAdmin, onCambi
       sig.denominador = '';
       sig.valor = '';
     }
+    if (tabla === 'mediciones' && cantidades[String(sig.indicador)] && (k === 'numerador' || k === 'denominador')) {
+      sig.valor = resultado(sig);
+    }
     if (sig.indicador === 'E.03.I02' && (k === 'numerador' || k === 'denominador')) {
       sig.valor = sig.numerador != null && sig.numerador !== '' && Number(sig.denominador) > 0
         ? costoPorContrato(Number(sig.numerador), Number(sig.denominador)) : '';
@@ -186,8 +194,14 @@ export function RegistroTabla({ tabla, filas, casos, reuniones, esAdmin, onCambi
     : tabla === 'mediciones' && elegido
     ? `${elegido.nombre} · Ingrese el valor en ${elegido.unidad} para el mes seleccionado.`
     : tabla === 'seguimiento' ? 'Indique qué se hará, quién lo hará y para cuándo.' : def.descripcion;
+  const par = tabla === 'mediciones' && elegido ? cantidades[elegido.cod] : undefined;
+  const calculable = tabla === 'mediciones' && (par || elegido?.cod === 'E.03.I02');
   const camposExtra = extras[tabla]?.campos ?? [];
   const principales = def.campos.filter((campo) => !camposExtra.includes(campo.key));
+  if (calculable) {
+    const orden = ['indicador', 'periodo', 'numerador', 'denominador', 'valor', 'comentario'];
+    principales.sort((a, b) => orden.indexOf(a.key) - orden.indexOf(b.key));
+  }
   if (tabla === 'contactos') {
     const orden = ['nombre', 'canal', 'fecha_contacto', 'resultado', 'motivo_no_cierre'];
     principales.sort((a, b) => orden.indexOf(a.key) - orden.indexOf(b.key));
@@ -202,7 +216,10 @@ export function RegistroTabla({ tabla, filas, casos, reuniones, esAdmin, onCambi
     }
     if (!esAdmin && campo.key === 'responsable' && !editando.id && tabla !== 'casos') return null;
     const anuncios = tabla === 'mediciones' && editando.indicador === 'E.03.I02';
-    const c = anuncios && campo.key === 'numerador' ? { ...campo, label: 'Inversión en anuncios (S/)', ayuda: 'Opcional. Complete ambos campos para calcular el costo.' }
+    const c = par && campo.key === 'numerador' ? { ...campo, label: par[0], ayuda: undefined }
+      : par && campo.key === 'denominador' ? { ...campo, label: par[1], ayuda: undefined }
+      : par && campo.key === 'valor' ? { ...campo, label: 'Resultado (' + elegido?.unidad + ')' }
+      : anuncios && campo.key === 'numerador' ? { ...campo, label: 'Inversión en anuncios (S/)', ayuda: 'Opcional. Complete ambos campos para calcular el costo.' }
       : anuncios && campo.key === 'denominador' ? { ...campo, label: 'Contratos por anuncios', ayuda: 'Solo contratos atribuidos a la campaña.' }
       : anuncios && campo.key === 'valor' ? { ...campo, label: 'Costo por contrato (S/)' } : campo;
     if (tabla === 'seguimiento' && ['causa', 'periodo'].includes(c.key) && editando.tipo !== 'accion') return null;
@@ -233,7 +250,7 @@ export function RegistroTabla({ tabla, filas, casos, reuniones, esAdmin, onCambi
         </select>);
     } else {
       const tipo = c.tipo === 'fecha' ? 'date' : c.tipo === 'fechaHora' ? 'datetime-local' : c.tipo === 'mes' ? 'month' : c.tipo === 'numero' ? 'number' : 'text';
-      control = <input id={id} type={tipo} readOnly={anuncios && c.key === 'valor' && Number(editando.denominador) > 0 && editando.numerador != null && editando.numerador !== ''} min={c.min} max={c.max} step={c.tipo === 'numero' ? 'any' : undefined} className="bb-input !bg-paper" value={String(v ?? '')} onChange={(e) => set(c.key, e.target.value)} />;
+      control = <input id={id} type={tipo} readOnly={!!calculable && c.key === 'valor' && Number(editando.denominador) > 0 && editando.numerador != null && editando.numerador !== ''} min={c.min} max={c.max} step={c.tipo === 'numero' ? 'any' : undefined} className="bb-input !bg-paper" value={String(v ?? '')} onChange={(e) => set(c.key, e.target.value)} />;
     }
     return <div key={c.key} className={ancho}>{etiqueta}{control}{c.ayuda && <p className="text-xs text-ink-soft mt-1">{c.ayuda}</p>}</div>;
   }
@@ -283,22 +300,30 @@ export function RegistroTabla({ tabla, filas, casos, reuniones, esAdmin, onCambi
         </div>}>
         {editando && (
           <form className="grid sm:grid-cols-2 gap-3 [&>*]:min-w-0" onSubmit={(e) => { e.preventDefault(); void enviar(); }}>
-            <p className="sm:col-span-2 text-sm text-ink-soft">{ayuda} Los campos con * son obligatorios.</p>
+            <p className="sm:col-span-2 text-sm text-ink-soft">{tabla === 'mediciones' && elegido ? <>
+                <strong className="block text-ink">{elegido.frecuencia} · {elegido.fuente}</strong>
+                {calculable ? 'Complete las dos cantidades para calcular el resultado o escriba directamente el valor si ya lo conoce.' : elegido.formula}
+                {(elegido.cod === 'S.01.I01' || elegido.cod === 'M.02.I06') && ' Hay un único valor mensual. Identifique el caso o servicio en el comentario.'}
+              </> : ayuda} Los campos con * son obligatorios.</p>
             {principales.map(renderCampo)}
+            {calculable && editando.denominador !== '' && editando.denominador != null && Number(editando.denominador) === 0 &&
+              <p className="sm:col-span-2 text-sm text-alerta">Con un total de cero no se puede calcular el resultado. Revise el período.</p>}
             {!!opcionales.length && (
               <details className="sm:col-span-2 rounded-lg border border-line p-3 text-sm" open={!!editando.id}>
                 <summary className="cursor-pointer font-medium">{extras[tabla]?.titulo}</summary>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2 [&>*]:min-w-0">{opcionales.map(renderCampo)}</div>
               </details>
             )}
+            {admiteCorreo && !editando.responsable_id && <p className="sm:col-span-2 text-sm text-alerta">Seleccione una cuenta para que la persona vea este registro en su panel. Escribir su nombre no basta.</p>}
+            {efecto[tabla] && <p className="sm:col-span-2 rounded-lg bg-canvas p-3 text-sm">{efecto[tabla]}</p>}
             {admiteCorreo && (
-              <label className="sm:col-span-2 text-sm">{tabla === 'casos' ? 'Cuenta de investigación asignada' : 'Cuenta del responsable para recordatorios'}
+              <label className="sm:col-span-2 text-sm">{tabla === 'casos' ? 'Cuenta de investigación asignada' : 'Cuenta que verá el pendiente'}
                 <select className="bb-input !bg-paper" value={String(editando.responsable_id ?? '')}
                   onChange={(e) => {
                     const cuenta = cuentas.find((u) => String(u.id) === e.target.value);
                     setEditando({ ...editando, responsable_id: cuenta?.id ?? null, responsable: tabla === 'casos' ? editando.responsable : cuenta?.fullName ?? editando.responsable });
                   }}>
-                  <option value="">{tabla === 'casos' ? 'Sin asignar' : 'Sin correo'}</option>
+                  <option value="">{tabla === 'casos' ? 'Sin asignar' : 'Sin cuenta vinculada'}</option>
                   {editando.responsable_id != null && !cuentas.some((u) => u.id === editando.responsable_id) &&
                     <option value={String(editando.responsable_id)}>Cuenta vinculada no disponible</option>}
                   {cuentas.map((u) => <option key={u.id} value={u.id}>{u.fullName} · {u.email}</option>)}

@@ -35,7 +35,14 @@ export interface Indicador {
   meta: { verde: number; amarillo: number } | null;
 }
 
-const mesDe = (v: unknown): string | null => (typeof v === 'string' && v.length >= 7 ? v.slice(0, 7) : null);
+const fechaLima = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Lima' });
+function fechaLocal(v: unknown) {
+  if (typeof v !== 'string') return '';
+  if (!v.includes('T') || !/(Z|[+-]\d\d:\d\d)$/.test(v)) return v;
+  const t = Date.parse(v);
+  return Number.isFinite(t) ? fechaLima.format(t) : '';
+}
+const mesDe = (v: unknown): string | null => fechaLocal(v).slice(0, 7) || null;
 const dia = (v: unknown): string | null => (typeof v === 'string' && v.length >= 10 ? v.slice(0, 10) : null);
 const si = (v: unknown) => v === true || v === 'true';
 const num = (v: unknown): number | null => (v === null || v === undefined || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
@@ -88,7 +95,7 @@ export function calcularIndicadores(d: Datos, mes: string, hoy: string): Indicad
   const casosContratoMes = d.casos.filter((c) => mesDe(c.fecha_contrato) === mes);
   const cierres = casosContratoMes.map((c) => {
     const ct = contactoPorId.get(Number(c.contacto_id));
-    const a = ct ? dia(ct.fecha_contacto) : null, b = dia(c.fecha_contrato);
+    const a = ct ? dia(fechaLocal(ct.fecha_contacto)) : null, b = dia(c.fecha_contrato);
     return a && b ? diasEntre(a, b) : null;
   }).filter((x): x is number => x !== null && x >= 0);
   add('M.01.I02', 'Tiempo de cierre', 'M.01', 'días', prom(cierres), cierres.length, casosContratoMes.length,
