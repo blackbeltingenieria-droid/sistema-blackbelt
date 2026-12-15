@@ -7,6 +7,10 @@ const investigacion = { id: 4, perfil: 'investigacion', gerente: false } as cons
 
 describe('Acceso al módulo de procesos', () => {
   it('limita la edición de indicadores a su área', () => {
+    const alianza = { indicador: 'E.04.I01' };
+    expect(permite(investigacion, 'mediciones', alianza, [], true)).toBe(true);
+    expect(permite(marketing, 'mediciones', alianza, [], true)).toBe(false);
+    expect(permite(investigacion, 'mediciones', { indicador: 'E.03.I02' }, [], true)).toBe(false);
     const expediente = { indicador: 'S.03.I01' };
     expect(permite(calidad, 'mediciones', expediente, [], true)).toBe(true);
     expect(permite(marketing, 'mediciones', expediente, [], true)).toBe(false);

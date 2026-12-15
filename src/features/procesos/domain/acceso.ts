@@ -12,6 +12,7 @@ export const formatos: Record<Perfil, NombreTabla[]> = {
 
 export function medicionAsignada(perfil: Perfil, cod: string) {
   if (perfil === 'calidad') return ['E.01.I03', 'E.02.I01', 'E.02.I02', 'S.03.I01'].includes(cod);
+  if (perfil === 'investigacion') return cod === 'E.04.I01';
   return perfil === 'marketing' && cod === 'E.03.I02';
 }
 
