@@ -276,7 +276,6 @@ export function MiTrabajo({ verPendientes, vista, datos, indicadores, mes, esAdm
       </>}
       {vista === 'registro' && <>
         {aviso && <p role="status">{aviso}</p>}
-        <p className="mb-1 text-sm text-ink-soft">{nombre.split(' ')[0]} · {areas[rol]}</p>
         {!medirAhora && <div className="mb-5 rounded-xl border border-line bg-paper p-4 text-sm">
           <h2 className="mb-1 text-lg font-semibold">{nombre.split(' ')[0]} · {instrucciones[rol][0]}</h2>
           <p className="max-w-3xl text-ink-soft">{instrucciones[rol][1]}</p>
