@@ -10,7 +10,7 @@ import { Cargando } from '../../components/ui/Cargando';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
 import { MonthSelect } from '../../components/ui/MonthSelect';
 import { PageHeader } from '../../components/ui/PageHeader';
-import { DEMO_MODE } from '../../lib/demo-mode';
+import { CIERRE_DEMO, DEMO_MODE } from '../../lib/demo-mode';
 import { todayIso } from '../../lib/autofill';
 import { currentMonth } from '../../lib/format';
 
@@ -278,9 +278,9 @@ function EspacioProcesos() {
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const esAdmin = datos?.gerente === true;
-  const [pestana, setPestana] = useState('registro');
+  const [pestana, setPestana] = useState(CIERRE_DEMO && user?.role === 'admin' ? 'equipo' : 'registro');
   const [soloAlertas, setSoloAlertas] = useState(false);
-  const [mes, setMes] = useState(currentMonth());
+  const [mes, setMes] = useState(CIERRE_DEMO ? '2026-12' : currentMonth());
 
 
   const cargar = useCallback(async () => {

@@ -6,3 +6,6 @@ export const DEMO_MODE: boolean = import.meta.env.MODE === 'demo' || (import.met
 // «Modo vacío»: `npm run dev:vacio` (.env.vacio) arranca SIN movimientos, clientes, proyectos ni inversiones
 // (solo catálogos, Henry y los especialistas) para probar a mano cargar el Excel por la página.
 export const EMPTY_MODE: boolean = (import.meta.env.VITE_EMPTY_DATA as string | undefined) === '1';
+
+export const CIERRE_DEMO = DEMO_MODE && typeof window !== 'undefined' &&
+  new URLSearchParams(window.location.search).get('simulacion') === 'cierre';

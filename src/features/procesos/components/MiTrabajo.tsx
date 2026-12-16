@@ -1,3 +1,5 @@
+import { DEMO_MODE } from '../../../lib/demo-mode';
+import { ResumenIndicador } from './ResumenIndicador';
 import { efecto, siguienteParte } from '../domain/guia';
 import { formatoValor } from './presentacion';
 import { formatos, medicionAsignada } from '../domain/acceso';
@@ -81,7 +83,7 @@ export function MiTrabajo({ ir, cambiarMes, vista, datos, indicadores, mes, esAd
       .catch((e) => { if (vigente) setAviso(e.message); })
       .finally(() => { if (vigente) setListo(true); });
     if (esAdmin) void getUserRows().then((lista) => {
-      if (vigente) setCuentas(lista.filter((u) => u.active));
+      if (vigente) setCuentas(lista.filter((u) => u.active && (!DEMO_MODE || /^(henry|johann|teddy|jeferson)@/.test(u.email))));
     }).catch(() => { if (vigente) setAviso('No se pudieron consultar las cuentas.'); });
     return () => { vigente = false; };
   }, [esAdmin, user]);
@@ -122,6 +124,8 @@ export function MiTrabajo({ ir, cambiarMes, vista, datos, indicadores, mes, esAd
   const primero = encargos[0];
   const vencidos = alertas.filter((a) => a.dias < 0).length;
   const revisiones = [
+    { titulo: 'En meta', lista: indicadores.filter(i => i.semaforo === 'verde') },
+    { titulo: 'Atención', lista: indicadores.filter(i => i.semaforo === 'amarillo') },
     { titulo: 'Fuera de meta', lista: indicadores.filter((i) => i.semaforo === 'rojo') },
     { titulo: 'Sin datos', lista: indicadores.filter((i) => i.valor === null && corresponde(i.frecuencia, mes)) },
     { titulo: 'Metas provisionales', lista: indicadores.filter((i) => i.metaProvisional) },
@@ -162,17 +166,20 @@ export function MiTrabajo({ ir, cambiarMes, vista, datos, indicadores, mes, esAd
   const anteriores = datos.mediciones?.filter(m => String(m.periodo) < mes && propias.some(i => i.cod === m.indicador))
     .sort((a,b) => String(b.periodo).localeCompare(String(a.periodo))) ?? [];
   const actual = confirmacion?.fila;
+  const resultadoVisible = indicadores.find(i => i.cod === actual?.indicador);
   const resultados = [...faltantes, ...aparte, ...completas, ...mediciones.filter((i) => !propias.includes(i))]
     .filter((i) => normalizar(i.cod + ' ' + i.nombre).includes(normalizar(busqueda.trim())));
   return (
     <section aria-label="Mi trabajo">
       {vista === 'equipo' && esAdmin && <div className="rounded-xl border border-line bg-paper p-4">
       {esAdmin && <>
-        <div className="mb-2 grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <h2 className="mb-1 text-lg font-semibold">Cumplimiento de {monthLabel(mes)}</h2>
+        <p className="mb-3 text-sm text-ink-soft">Elija un estado para ver resultados y metas. Las metas provisionales son referencias de prueba. Sin datos indica que aún falta información del período.</p>
+        <div className="mb-2 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
           {revisiones.map(({ titulo, lista }) => (
             <button type="button" key={titulo} aria-pressed={revision === titulo} onClick={() => setRevision(revision === titulo ? '' : titulo)}
               className={`rounded-lg border p-3 text-left text-sm ${revision === titulo ? 'border-ink bg-ink text-paper' : 'border-line bg-canvas hover:border-gold'}`}>
-              <span className="block text-xl font-semibold">{lista.length}</span>{titulo}
+              <span className={'block text-xl font-semibold ' + (revision === titulo ? '' : titulo === 'En meta' ? 'text-ok' : titulo === 'Fuera de meta' ? 'text-peligro' : titulo === 'Atención' ? 'text-alerta' : '')}>{lista.length}</span>{titulo}
             </button>
           ))}
         </div>
@@ -181,7 +188,7 @@ export function MiTrabajo({ ir, cambiarMes, vista, datos, indicadores, mes, esAd
           {!grupo.lista.length && <p className="text-sm">Sin indicadores en esta categoría.</p>}
           {grupo.lista.map((i) => (
             <div key={i.cod} className="flex flex-wrap items-center justify-between gap-2 border-t border-line py-2 text-sm">
-              <div>{i.cod} · {i.nombre}<p className="text-xs text-ink-soft">{i.responsable} · {i.frecuencia} · {formato(i)}</p></div>
+              <div className="min-w-0 flex-1"><ResumenIndicador indicador={i}/><p className="text-xs text-ink-soft">{i.responsable} · {i.detalle}</p></div>
               {revision === 'Metas provisionales' ?
                 <button className={boton} onClick={() => abrir('metas', datos.metas.find((m) => m.indicador === i.cod))}>Revisar meta</button>
                 : revision === 'Sin datos' && i.origen === 'manual' ?
@@ -197,7 +204,7 @@ export function MiTrabajo({ ir, cambiarMes, vista, datos, indicadores, mes, esAd
           <h3 className="mb-1 font-semibold">Seguimiento por responsable</h3>
           <button className="text-sm underline" type="button" onClick={recargar}>Actualizar datos</button>
         </div>
-        <p className="mb-3 text-xs text-ink-soft">Mediciones programadas para {monthLabel(mes)}, entregas del mes y compromisos abiertos de cualquier fecha.</p>
+        <p className="mb-3 text-xs text-ink-soft">El resumen cuenta mediciones manuales programadas. Abra cada nombre para ver los resultados y los encargos. El costo de anuncios se comparte entre Henry y Jeferson y se registra una sola vez.</p>
         <div className="grid items-start gap-3 lg:grid-cols-2">
           {cuentas.filter((c) => c.role === 'admin' || c.id === user.id || (asignados[c.id] && asignados[c.id] !== 'general') ||
             alertas.some((a) => a.fila.responsable_id === c.id)).map((cuenta) => {
@@ -208,6 +215,11 @@ export function MiTrabajo({ ir, cambiarMes, vista, datos, indicadores, mes, esAd
             const faltan = medidas.filter((i) => i.valor === null);
             const registradas = manuales.filter((i) => i.valor !== null &&
               (cargo === 'gerencia' ? i.responsable.includes(encargado) : medicionAsignada(cargo, i.cod)));
+            const evaluables = medidas.filter(i => i.meta && i.valor !== null);
+            const automaticas = indicadores.filter(i => i.origen === 'auto' && (
+              cargo === 'gerencia' ? i.responsable.includes(encargado) :
+              cargo === 'marketing' ? i.responsable.includes('Jeferson') :
+              cargo === 'calidad' && i.responsable.includes('Johann')));
             const terminadas = datos.seguimiento.filter((f) => f.responsable_id === cuenta.id && Number(f.avance_pct) === 100 &&
               String(f.periodo || f.fecha_limite).startsWith(mes));
             const tareas = alertas.filter((a) => a.fila.responsable_id === cuenta.id);
@@ -218,11 +230,33 @@ export function MiTrabajo({ ir, cambiarMes, vista, datos, indicadores, mes, esAd
               <details key={cuenta.id} className="rounded-xl border border-line p-3 text-sm">
                 <summary className="cursor-pointer">
                   <strong>{cuenta.fullName.replace(/^DEMO - /, '')}</strong> · {areas[cargo]}
+                  {!!medidas.length && <span className="my-2 flex flex-wrap gap-2 text-xs font-semibold">
+                    <span className="rounded bg-ok-bg px-2 py-1 text-ok">{evaluables.filter(i => i.semaforo === 'verde').length} en meta</span>
+                    {evaluables.some(i => i.semaforo === 'amarillo') && <span className="rounded bg-alerta-bg px-2 py-1 text-alerta">{evaluables.filter(i => i.semaforo === 'amarillo').length} en atención</span>}
+                    {evaluables.some(i => i.semaforo === 'rojo') && <span className="rounded bg-peligro-bg px-2 py-1 text-peligro">{evaluables.filter(i => i.semaforo === 'rojo').length} fuera de meta</span>}
+                    {!!faltan.length && <span className="rounded bg-canvas px-2 py-1">{faltan.length} por registrar</span>}
+                    {!!medidas.filter(i => !i.meta && i.valor !== null).length && <span>Hay resultados sin meta</span>}
+                  </span>}
                   <span className="mt-1 block text-xs text-ink-soft">
                     {medidas.length > 0 && `${medidas.length - faltan.length}/${medidas.length} mediciones · `}
-                    {partes.length} {partes.length === 1 ? 'entrega sin registrar' : 'entregas sin registrar'} · {tareas.length} {tareas.length === 1 ? 'compromiso abierto' : 'compromisos abiertos'}
+                    {!!partes.length && <>{partes.length} {partes.length === 1 ? 'entrega sin registrar' : 'entregas sin registrar'} · </>}{tareas.length} {tareas.length === 1 ? 'compromiso abierto' : 'compromisos abiertos'}
                   </span>
                 </summary>
+                {registradas.map(i => <div className="mt-2 border-t border-line py-2" key={i.cod}>
+                  <ResumenIndicador indicador={i}/>
+                  <div className="mt-1 flex flex-wrap gap-3">
+                    <button className="text-xs underline" onClick={() => medir(i)}>Ver o corregir</button>
+                    {tareas.some(a => a.fila.indicador === i.cod && a.fila.tipo === 'accion' && a.fila.periodo === mes)
+                      ? <span className="text-xs font-semibold">Corrección en curso</span>
+                      : (i.semaforo === 'rojo' || i.semaforo === 'amarillo') && <button className="text-xs font-semibold underline" onClick={() => abrir('seguimiento', {
+                      tipo:'accion', indicador:i.cod, periodo:mes, responsable_id:cuenta.id, responsable:cuenta.fullName,
+                      titulo:'Revisar ' + i.nombre, notas: monthLabel(mes) + ' · ' + formato(i),
+                    })}>Asignar corrección</button>}
+                  </div>
+                </div>)}
+                {!!automaticas.length && <details className="my-3"><summary className="cursor-pointer">Resultados automáticos · {automaticas.length}</summary>
+                  {automaticas.map(i => <div key={i.cod} className="border-t border-line py-2"><ResumenIndicador indicador={i}/><p className="text-xs text-ink-soft">{i.detalle}</p></div>)}
+                </details>}
                 {faltan.map((i) => (
                   <div className="mt-2 border-t border-line pt-2" key={i.cod}>
                     <p>Falta registrar · {i.nombre}</p>
@@ -239,13 +273,9 @@ export function MiTrabajo({ ir, cambiarMes, vista, datos, indicadores, mes, esAd
                   <button type="button" className="mt-2 block w-full border-t border-line py-2 text-left" key={a.tabla + a.fila.id}
                     onClick={() => abrir(a.tabla, a.fila)}>
                     <span className={a.dias < 0 ? 'text-peligro' : 'text-ink-soft'}>{a.fecha} · </span>
-                    {String(a.fila.titulo ?? a.fila.descripcion)} ↗
+                    {String(a.fila.titulo ?? a.fila.descripcion)} {a.tabla === 'seguimiento' && '· ' + String(a.fila.avance_pct ?? 0) + ' %'} ↗
                   </button>
                 ))}
-                {!!registradas.length && <details className="my-3">
-                  <summary className="cursor-pointer">Mediciones registradas · {registradas.length}</summary>
-                  {listaMediciones(registradas)}
-                </details>}
                 {!!terminadas.length && <details className="my-3">
                   <summary className="cursor-pointer">Actividades completadas con plazo o periodo este mes · {terminadas.length}</summary>
                   {terminadas.map((f) => <button key={f.id} type="button" className="block py-2 text-left underline"
@@ -293,13 +323,16 @@ export function MiTrabajo({ ir, cambiarMes, vista, datos, indicadores, mes, esAd
         {aviso && <p role="status">{aviso}</p>}
         {confirmacion && actual && <div role="status" className="mb-4 rounded-xl border border-line bg-ok-bg p-4 text-sm">
           <strong className="text-ok">Guardado · {TABLAS[confirmacion.tabla].titulo}</strong>
+          {confirmacion.tabla === 'mediciones' && resultadoVisible?.valor === Number(actual.valor) && resultadoVisible?.semaforo === 'rojo' &&
+            <p className="text-peligro">El dato se guardó y está fuera de meta. Revise la fuente y acuerde con Gerencia cómo corregir el resultado.</p>}
           <p className="mt-1">{efecto[confirmacion.tabla] ?? 'Puede consultarlo en Registros.'}</p>
           <div className="mt-2 flex flex-wrap gap-3">
             <button className="font-semibold underline" onClick={() => abrir(confirmacion.tabla, actual)}>Ver o corregir</button>
             {confirmacion.tabla === 'reuniones' && <button className={boton} onClick={() => abrir('acuerdos',{reunion_id:actual.id})}>Añadir acuerdo a esta reunión</button>}
             {confirmacion.tabla === 'seguimiento' && <button className={boton} onClick={() => ir('avisos')}>Ver pendientes</button>}
+            {confirmacion.tabla === 'partes' && !datos.entregas.some(e => e.caso_id === actual.caso_id && e.parte_numero === actual.numero) && <button className={boton} onClick={() => abrir('entregas',{caso_id:actual.caso_id,parte_numero:actual.numero,ronda:1,fecha_comprometida:actual.fecha_comprometida})}>Registrar primer envío</button>}
             {confirmacion.tabla === 'casos' && <button className={boton} onClick={() => ir('equipo')}>Ver equipo</button>}
-            {confirmacion.tabla === 'mediciones' && <span>{String(actual.periodo)} · {String(actual.valor)} {indicadores.find(i => i.cod === actual.indicador)?.unidad}</span>}
+            {confirmacion.tabla === 'mediciones' && indicadores.filter(i => i.cod === actual.indicador && i.valor === Number(actual.valor)).map(i => <ResumenIndicador indicador={i} key={i.cod}/> )}
             <button className="ml-auto underline" onClick={() => setConfirmacion(null)}>Listo</button>
           </div>
         </div>}
@@ -378,7 +411,9 @@ export function MiTrabajo({ ir, cambiarMes, vista, datos, indicadores, mes, esAd
               const ultimo = envios.find((e) => e.ronda === ronda);
               return (
                 <div key={parte.id} className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2">
-                  <span>{String(parte.nombre)} · {String(parte.fecha_comprometida ?? 'Sin plazo')}</span>
+                  <span>{String(parte.nombre)} · {String(parte.fecha_comprometida ?? 'Sin plazo')}
+                    <small className="block text-ink-soft">{ultimo ? 'Ronda ' + ronda + ' · ' + (ultimo.resultado === 'aceptada' ? 'Aceptada' : ultimo.resultado === 'con_observaciones' ? 'Corregir · ' + String(ultimo.observaciones ?? '') : 'Esperando respuesta') : 'Sin enviar'}</small>
+                  </span>
                   <button className={boton} onClick={() => ultimo && ultimo.resultado !== 'con_observaciones'
                     ? abrir('entregas', ultimo)
                     : abrir('entregas', { caso_id: caso.id, parte_numero: parte.numero, ronda: ronda + 1,
@@ -397,7 +432,7 @@ export function MiTrabajo({ ir, cambiarMes, vista, datos, indicadores, mes, esAd
             <h2 className="text-lg font-semibold">2. Revise sus indicadores</h2>
             <p className="mb-3 text-ink-soft">{monthLabel(mes)} · {rol === 'investigacion' ? 'Solo sus casos asignados' : areas[rol]}</p>
             {automaticos.map(i => <div key={i.cod} className="border-t border-line py-3">
-              <div className="flex justify-between gap-2"><strong>{i.nombre}</strong><b className={COLOR[i.semaforo].texto}>{i.valor === null ? 'Sin datos' : formato(i)}</b></div>
+              <ResumenIndicador indicador={i}/>
               <p className="mt-1 text-xs text-ink-soft">Automático · {i.valor !== null ? i.detalle : ({
                 'E.03.I01':'Registre una consulta con su canal.', 'M.01.I01':'Actualice la reunión y el resultado del contacto.',
                 'M.02.I03':'Registre el primer envío con su plazo.', 'M.02.I05':'Añada los reportes de sus entregas.',
@@ -433,7 +468,7 @@ export function MiTrabajo({ ir, cambiarMes, vista, datos, indicadores, mes, esAd
         <summary className="cursor-pointer font-medium">Mediciones del equipo · {manuales.filter((i) => i.valor !== null).length} de {manuales.length} con dato</summary>
         {listaMediciones(manuales)}
       </details>}
-      {formulario && <RegistroTabla tabla={formulario.tabla} filas={datos[formulario.tabla] ?? []} casos={rol === 'investigacion' && !esAdmin ? misCasos : datos.casos}
+      {formulario && <RegistroTabla confirmacionEnPagina={vista === 'registro'} tabla={formulario.tabla} filas={datos[formulario.tabla] ?? []} casos={rol === 'investigacion' && !esAdmin ? misCasos : datos.casos}
         reuniones={datos.reuniones} esAdmin={esAdmin} abrirCon={formulario.valores} alCerrarFormulario={() => setFormulario(null)} onCambio={(fila) => {
           if (fila) {
             setConfirmacion({ tabla: formulario.tabla, fila });

@@ -20,6 +20,7 @@ interface Props {
   casos: Registro[];
   reuniones: Registro[];
   esAdmin: boolean;
+  confirmacionEnPagina?: boolean;
   onCambio: (guardado?: Registro) => void;
   /** Abre el formulario de un registro nuevo con estos valores (p. ej. el indicador elegido en el tablero). */
   proceso?: string;
@@ -61,7 +62,7 @@ function mostrar(c: Campo, v: unknown, casos: Registro[], reuniones: Registro[])
   const s = String(v); return s.length > 60 ? `${s.slice(0, 57)}…` : s;
 }
 
-export function RegistroTabla({ tabla, filas, casos, reuniones, esAdmin, onCambio, proceso, alCerrarFormulario, abrirCon, onAbierto }: Props) {
+export function RegistroTabla({ confirmacionEnPagina, tabla, filas, casos, reuniones, esAdmin, onCambio, proceso, alCerrarFormulario, abrirCon, onAbierto }: Props) {
   const { user } = useAuth();
   const def = useMemo(() => {
     const base = TABLAS[tabla];
@@ -156,7 +157,7 @@ export function RegistroTabla({ tabla, filas, casos, reuniones, esAdmin, onCambi
     setGuardando(true);
     try {
       const guardado = await guardar(user, tabla, r);
-      avisos.ok('Registro guardado');
+      if (!confirmacionEnPagina) avisos.ok('Registro guardado');
       cerrar();
       onCambio(guardado);
     }

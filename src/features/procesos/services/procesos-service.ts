@@ -1,3 +1,7 @@
+import cierre from './cierre-demo.json';
+import { revisar } from '../domain/revision';
+import { calcularIndicadores } from '../domain/indicadores';
+import { CIERRE_DEMO } from '../../../lib/demo-mode';
 import type { AuthUser } from '../../auth/types';
 import { acceso } from './perfiles';
 import { permite } from '../domain/acceso';
@@ -22,7 +26,19 @@ const TODAS: NombreTabla[] = ['contactos', 'casos', 'partes', 'entregas', 'encue
 // ---------------------------------------------------------------- memoria (modo demo)
 let memoria: Record<NombreTabla, Registro[]> | null = null;
 function mem(): Record<NombreTabla, Registro[]> {
-  if (!memoria) memoria = DEMO_MODE ? datosDemo() : Object.fromEntries(TODAS.map((t) => [t, []])) as unknown as Record<NombreTabla, Registro[]>;
+  if (!memoria) {
+    memoria = DEMO_MODE ? datosDemo() : Object.fromEntries(TODAS.map((t) => [t, []])) as unknown as Record<NombreTabla, Registro[]>;
+    if (CIERRE_DEMO) {
+      for (const [nombre, filas] of Object.entries(cierre.cambios)) {
+        const tabla = nombre as NombreTabla;
+        memoria[tabla] = [...structuredClone(filas), ...memoria[tabla].filter(f => !filas.some(r => r.id === f.id))];
+      }
+      const periodo = '2026-12';
+      const indicadores = calcularIndicadores(memoria, periodo, '2026-12-15');
+      actas.push({ id:'demo-diciembre', periodo, autor:'Henry · Demo', creada_en:'2026-12-15T15:00:00Z',
+        decisiones:cierre.decisiones, filas:structuredClone(revisar(indicadores, memoria.seguimiento, periodo)) });
+    }
+  }
   return memoria;
 }
 /** Solo para pruebas. */
