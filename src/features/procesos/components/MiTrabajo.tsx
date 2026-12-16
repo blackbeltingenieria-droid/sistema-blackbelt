@@ -24,7 +24,7 @@ type Acceso = [keyof typeof accesos, string];
 
 const perfiles: Record<Perfil, { titular: string; acciones: Acceso[] }> = {
   general: { titular: '', acciones: [] },
-  gerencia: { titular: 'henry', acciones: [['seguimiento', 'Objetivo'], ['casos', 'Caso'], ['reuniones', 'Reunión'], ['acuerdos', 'Acuerdo']] },
+  gerencia: { titular: 'henry', acciones: [['seguimiento', 'Plan de trabajo'], ['casos', 'Caso'], ['reuniones', 'Reunión'], ['acuerdos', 'Acuerdo']] },
   calidad: { titular: 'johann', acciones: [['reuniones', 'Reunión'], ['acuerdos', 'Acuerdo'], ['muestreos', 'Muestreo'], ['no_conformidades', 'No conformidad'], ['encuestas', 'Encuesta'], ['reclamos', 'Reclamo']] },
   investigacion: { titular: 'teddy', acciones: [['seguimiento', 'Actividad de alianzas']] },
   marketing: { titular: 'jeferson', acciones: [['contactos', 'Contacto'], ['seguimiento', 'Actividad de marca y marketing']] },
@@ -41,13 +41,13 @@ const accesos = {
   entregas: [Send, 'Registrar entrega', 'Guardar un envío o una corrección'],
   contactos: [UserPlus, 'Contacto', 'Registrar una nueva consulta comercial'],
   casos: [FileText, 'Caso', 'Abrir un expediente y asignar investigador'],
-  seguimiento: [Target, 'Objetivo', 'Definir una meta de trabajo y su plazo'],
+  seguimiento: [Target, 'Plan de trabajo', 'Asignar una tarea con fecha límite'],
 } as const;
 
 const recorrido: Record<Perfil, string> = {
   investigacion: 'Abra un caso, añada una parte y registre cada envío. Para un aliado, cree una actividad con plazo.',
   marketing: 'Registre cada consulta una vez. Actualice su resultado en la misma ficha y al cierre revise el costo por contrato.',
-  gerencia: 'Defina un objetivo o asigne un caso. En Equipo verá qué falta registrar y en Indicadores podrá comparar resultados y metas.',
+  gerencia: 'En Objetivos puede definir metas semanales y mensuales. Aquí puede asignar un caso. En Equipo verá qué falta registrar y en Indicadores podrá comparar resultados y metas.',
   calidad: 'Registre una reunión, asigne sus acuerdos y documente los hallazgos de calidad.',
   general: 'Abra sus pendientes y actualice cada encargo. Si necesita registrar actividades de un área, solicite el perfil a Gerencia.',
 };
@@ -457,7 +457,7 @@ export function MiTrabajo({ ir, cambiarMes, vista, datos, indicadores, mes, esAd
                   </button>;
                 })}
               </details>}
-              {rol === 'investigacion' && !programadas.length && <p>La evaluación de aliados se registra en junio y diciembre. Cambie el mes para revisar esos cierres.</p>}
+
               {(esAdmin || rol === 'calidad') && <button className={boton} onClick={() => setMedirAhora(true)}><Gauge size={16}/> Buscar otros indicadores</button>}
             </div>
           </aside>}

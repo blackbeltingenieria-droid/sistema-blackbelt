@@ -17,6 +17,9 @@ import { currentMonth } from '../../lib/format';
 import { useAuth } from '../auth/hooks/useAuth';
 import { calcularIndicadores, mesesConDatos, resumenPorProceso, type Indicador } from './domain/indicadores';
 import { TABLAS, type NombreTabla, type Registro } from './domain/tablas';
+import { NOMBRES } from './domain/mapa';
+import { Metas, ResumenMetas } from './components/Metas';
+import { Target } from 'lucide-react';
 import { MiTrabajo } from './components/MiTrabajo';
 import { pendientes } from './domain/avisos';
 import { Recordatorios } from './components/Recordatorios';
@@ -53,12 +56,7 @@ const secciones = [
   { id: 'historial', texto: 'Historial', icono: History },
 ];
 
-const NOMBRES: Record<string, string> = {
-  'E.01': 'Planeamiento y acuerdos', 'E.02': 'Gestión de calidad', 'E.03': 'Marketing', 'E.04': 'Alianzas',
-  'M.01': 'Comercial', 'M.02': 'Investigación', 'M.03': 'Entrega de proyectos', 'M.04': 'ZIGO',
-  'M.05': 'Apoyo a aliados', 'M.06': 'Acompañamiento', 'M.07': 'Satisfacción del cliente', 'M.08': 'Programas de formación',
-  'S.01': 'Finanzas y cobranza', 'S.02': 'Especialistas', 'S.03': 'Expedientes', 'S.04': 'Contratos', 'S.05': 'Herramientas',
-};
+
 const GRUPO_PROCESO: Record<string, string> = { E: 'Estratégicos', M: 'Misionales', S: 'De soporte' };
 const ESTADOS = {
   verde: { icono: CircleCheck, barra: 'bg-ok' }, amarillo: { icono: CircleAlert, barra: 'bg-alerta' },
@@ -278,7 +276,7 @@ function EspacioProcesos() {
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const esAdmin = datos?.gerente === true;
-  const [pestana, setPestana] = useState(CIERRE_DEMO && user?.role === 'admin' ? 'equipo' : 'registro');
+  const [pestana, setPestana] = useState(DEMO_MODE && new URLSearchParams(location.search).get('vista') === 'objetivos' ? 'objetivos' : CIERRE_DEMO && user?.role === 'admin' ? 'equipo' : 'registro');
   const [soloAlertas, setSoloAlertas] = useState(false);
   const [mes, setMes] = useState(CIERRE_DEMO ? '2026-12' : currentMonth());
 
@@ -293,12 +291,13 @@ function EspacioProcesos() {
   const meses = useMemo(() => (datos ? [...new Set([...mesesConDatos(datos, currentMonth()), ...mesesHasta(currentMonth(), 13), mes])].sort().reverse() : [currentMonth()]), [datos, mes]);
   const indicadores = useMemo(() => (datos ? calcularIndicadores(datos, mes, todayIso()) : []), [datos, mes]);
   const avisos = datos ? pendientes(datos, todayIso()).filter((a) => esAdmin || a.fila.responsable_id === user?.id) : [];
-  const opciones = esAdmin ? secciones : secciones.slice(0, 3);
+  const opciones = esAdmin ? [...secciones] : secciones.slice(0, 3);
+  if (DEMO_MODE) opciones.splice(1, 0, { id: 'objetivos', texto: 'Objetivos', icono: Target });
   const vista = opciones.find((opcion) => opcion.id === pestana)?.id ?? 'registro';
   return (
     <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-7" data-testid="procesos">
       <PageHeader title="Procesos y calidad" subtitle={DEMO_MODE ? 'Demo local · Los cambios se restablecen al recargar.' : undefined}
-        actions={vista !== 'avisos' && (vista !== 'archivos' || !esAdmin) && <MonthSelect id="procesos-mes" label="Mes de seguimiento" value={mes} months={meses} onChange={setMes} className="flex items-center gap-2 [&>label]:sr-only" />} />
+        actions={vista !== 'objetivos' && vista !== 'avisos' && (vista !== 'archivos' || !esAdmin) && <MonthSelect id="procesos-mes" label="Mes de seguimiento" value={mes} months={meses} onChange={setMes} className="flex items-center gap-2 [&>label]:sr-only" />} />
       {error && <ErrorBanner message={error} onRetry={() => void cargar()} />}
       {aviso && <Card className="mb-4"><p className="bb-body text-sm text-ink-soft">{aviso}</p></Card>}
       {!datos && !error && !aviso && <Cargando />}
@@ -314,6 +313,9 @@ function EspacioProcesos() {
               </button>
             ))}
           </nav>
+          {DEMO_MODE && user && (vista === 'objetivos'
+            ? <Metas usuario={user.id} gerente={esAdmin} />
+            : ['registro','equipo','tablero','avisos'].includes(vista) && <ResumenMetas usuario={user.id} gerente={esAdmin} abrir={() => setPestana('objetivos')} />)}
           {['registro', 'archivos', 'equipo'].includes(vista) && (
             <MiTrabajo ir={setPestana} cambiarMes={setMes} key={vista + mes + user?.id} vista={vista} datos={datos} indicadores={indicadores} mes={mes} esAdmin={esAdmin} recargar={() => void cargar()} />
           )}

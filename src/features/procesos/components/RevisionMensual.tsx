@@ -93,7 +93,7 @@ export function RevisionMensual({ datos, indicadores, mes, usuario, esAdmin, rec
       </div>
       <p className="my-3 text-xs text-ink-soft">
         {filtro === 'Sin acción' ? 'Indicadores rojos o amarillos sin acción correctiva vinculada a este mes.' :
-          filtro === 'Falta medir' ? 'Incluye mediciones mensuales y cierres trimestrales o semestrales. Los registros por evento se consultan en Todos.' :
+          filtro === 'Falta medir' ? 'Incluye mediciones mensuales. Los registros por evento se consultan en Todos.' :
           'El avance de una acción se registra por separado del resultado del indicador.'}
       </p>
       <div className="max-h-[55vh] overflow-y-auto">

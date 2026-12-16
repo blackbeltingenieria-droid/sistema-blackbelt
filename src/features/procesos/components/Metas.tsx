@@ -1,0 +1,205 @@
+import { useState, type FormEvent } from 'react';
+import { Modal } from '../../../components/ui/kit';
+import { todayIso } from '../../../lib/autofill';
+import { NOMBRES } from '../domain/mapa';
+import { estado, periodo, registrarAvance, siguienteCodigo, validarObjetivo, type Frecuencia, type Objetivo, type Proceso } from '../domain/objetivos';
+import { objetivos, procesos, personas, nombre } from '../services/plan-demo';
+
+type Perfil = { usuario:number; gerente:boolean };
+const boton = 'rounded-lg border border-line px-3 py-2 text-sm font-medium hover:border-gold';
+const principal = boton + ' bg-ink text-paper';
+const campo = 'bb-input mt-1 w-full';
+const caja = 'rounded-xl border border-line bg-paper p-4';
+const fecha = (v:string) => v.split('-').reverse().join('/');
+const rango = (p:{inicio:string;fin:string}) => fecha(p.inicio)+' – '+fecha(p.fin);
+const opciones = personas.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>);
+const visibles = ({usuario,gerente}:Perfil) => objetivos.filter(o=>gerente || o.responsable===usuario);
+
+export function ResumenMetas(props:Perfil & {abrir:()=>void}) {
+  const hoy = todayIso();
+  const actuales = visibles(props).filter(o=>o.inicio<=hoy && o.fin>=hoy);
+  const faltan = actuales.filter(o=>!o.avances.length).length;
+  return <button onClick={props.abrir} className="mb-4 flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-paper px-4 py-3 text-left text-sm hover:border-gold">
+    <span><strong>{props.gerente?'Objetivos del equipo':'Mis objetivos'}</strong> · Semana y mes actuales · {faltan} sin registrar</span>
+    <span className="font-medium">{props.gerente?'Ver metas y configurar procesos':'Actualizar avance'} →</span>
+  </button>;
+}
+
+export function Metas({usuario,gerente}:Perfil) {
+  const hoy = todayIso();
+  const [frecuencia,frecuenciaEn] = useState<Frecuencia>('Semana');
+  const [base,fechaEn] = useState(hoy);
+  const actual = periodo(base,frecuencia);
+  const [persona,filtrarPersona] = useState(0);
+  const [codigo,filtrarProceso] = useState('');
+  const [filtro,filtrar] = useState('');
+  const [directorio,mostrar] = useState(false);
+  const [proceso,configurar] = useState<Proceso|null>(null);
+  const [meta,definir] = useState<Objetivo|null>(null);
+  const [avance,actualizar] = useState<Objetivo|null>(null);
+  const [error,fallo] = useState('');
+  const [mensaje,avisar] = useState('');
+  const [tipo,tipoEn] = useState('E');
+  const acceso = visibles({usuario,gerente});
+  const disponibles = procesos.filter(p=>gerente || acceso.some(o=>o.proceso===p.codigo));
+  const activos = disponibles.filter(p=>!p.archivado);
+  const sinMetas = activos.filter(p=>!listaProceso(p.codigo));
+  const lista = acceso.filter(o=>o.frecuencia===frecuencia && o.inicio===actual.inicio &&
+    (!persona || o.responsable===persona) && (!codigo || codigo===o.proceso));
+  function grupo(o:Objetivo) {
+    if (!o.avances.length) return 'Sin dato';
+    return estado(o,hoy)==='En meta'?'En meta':'Meta no alcanzada';
+  }
+  const filas = lista.filter(o=>!filtro || grupo(o)===filtro);
+  const cerrar = () => { configurar(null); definir(null); actualizar(null); fallo(''); };
+  function nuevo(p:Proceso) {
+    definir({id:0, nombre:'', indicador:'', proceso:p.codigo, frecuencia, ...actual,
+      responsable:persona || p.responsable || usuario, unidad:'unidades', meta:1, menor:false,avances:[]});
+  }
+  function guardar(e:FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const dato = (k:string)=>String(form.get(k)??'').trim();
+    if (avance) {
+      try {
+        const actualizado = registrarAvance(avance,{fecha:hoy,autor:nombre(usuario),valor:Number(dato('valor')),nota:dato('nota')},usuario,gerente);
+        objetivos[objetivos.indexOf(avance)] = actualizado;
+        avisar(avance.indicador+' · '+dato('valor')+' '+avance.unidad+' · '+estado(actualizado,hoy)+'. Avance guardado.');
+        filtrar('');
+      } catch(err) { return fallo((err as Error).message); }
+    } else if (gerente && proceso) {
+      const p = {...proceso, codigo:proceso.codigo || siguienteCodigo(tipo,procesos), nombre:dato('nombre'), descripcion:dato('descripcion'), responsable:Number(dato('responsable'))};
+      if (!p.nombre || procesos.some(x=>x.codigo!==p.codigo && x.nombre.toLowerCase()===p.nombre.toLowerCase())) return fallo('Indique un nombre único para el proceso.');
+      if (proceso.codigo) procesos[procesos.indexOf(proceso)] = p;
+      else procesos.unshift(p);
+      NOMBRES[p.codigo]=p.nombre;
+      avisar(p.codigo+' · '+p.nombre+' guardado. Use «Crear objetivo» para asignar la primera meta.');
+    } else if (gerente && meta) {
+      const o = {...meta, nombre:dato('nombre'), indicador:dato('indicador'), unidad:dato('unidad'), meta:Number(dato('meta')), menor:dato('sentido')==='max', responsable:Number(dato('responsable'))};
+      const problema = validarObjetivo(o,objetivos);
+      if (problema) return fallo(problema);
+      if (o.id) objetivos[objetivos.findIndex(x=>x.id===o.id)] = o;
+      else objetivos.unshift({...o,id:objetivos.length+1});
+      frecuenciaEn(o.frecuencia); fechaEn(o.inicio); filtrarProceso(o.proceso); filtrarPersona(0); filtrar(''); mostrar(false);
+      avisar('Objetivo asignado a '+nombre(o.responsable)+'. El filtro muestra el proceso elegido.');
+    }
+    cerrar();
+  }
+
+  return <section className="space-y-4 text-sm">
+    <header className="flex flex-wrap items-center justify-between gap-3">
+      <div><h2 className="bb-display text-2xl font-semibold">{directorio?'Configurar procesos':gerente?'Objetivos del equipo':'Mis objetivos'}</h2>
+        <p className="text-ink-soft">{directorio?'El responsable se propone para las nuevas metas. Las asignaciones anteriores se conservan.':'Elija el período y registre el total alcanzado hasta hoy.'}</p></div>
+      {gerente && <div className="flex flex-wrap gap-2">
+        <button className={boton} onClick={()=>{mostrar(!directorio);avisar('')}}>{directorio?'Volver a objetivos':'Configurar procesos'}</button>
+        {directorio ? <button className={principal} onClick={()=>{tipoEn('E');configurar({codigo:'',nombre:'',descripcion:'',responsable:usuario,archivado:false})}}>Nuevo proceso</button>
+        : <button className={principal} onClick={()=>nuevo(activos.find(p=>p.codigo===codigo)??activos[0])}>Nuevo objetivo</button>}
+      </div>}
+    </header>
+    {mensaje && <p className="rounded-lg bg-canvas p-3" role="status">{mensaje}</p>}
+    {gerente && sinMetas.length > 0 && <details className="rounded-lg border border-line px-4 py-3">
+      <summary className="cursor-pointer font-medium">Cobertura general · {activos.length-sinMetas.length} de {activos.length} procesos con objetivos · {sinMetas.length} sin objetivo {frecuencia==='Semana'?'semanal':'mensual'}</summary>
+      <p className="my-2 text-ink-soft">Todos los procesos activos del {rango(actual)}, sin aplicar filtros. Elija un proceso para definir su meta.</p>
+      <div className="flex flex-wrap gap-2">{sinMetas.map(p=><button key={p.codigo} className={boton} onClick={()=>nuevo(p)}>+ {p.codigo} · {p.nombre}</button>)}</div>
+    </details>}
+    {directorio && gerente ? <div className="grid gap-3 lg:grid-cols-2">{procesos.map(p=><article className={caja} key={p.codigo}>
+      <h3 className="text-base font-semibold">{p.codigo} · {p.nombre}{p.archivado?' · Archivado':''}</h3>
+      <p className="mb-3 text-ink-soft">{nombre(p.responsable)} · {listaProceso(p.codigo)} objetivos en el período</p>
+      <p className="mb-2">{p.descripcion}</p>
+      <div className="flex flex-wrap gap-2">
+        {!p.archivado && <button className={boton} onClick={()=>nuevo(p)}>Crear objetivo</button>}
+        <button className={boton} onClick={()=>configurar(p)}>Editar proceso</button>
+        {!originales.has(p.codigo) && <button className={boton} onClick={()=>{
+          p.archivado=!p.archivado; avisar(p.nombre+(p.archivado?' archivado. Se conservan los objetivos ya asignados.':' reactivado.'));
+        }}>{p.archivado?'Reactivar':'Archivar'}</button>}
+      </div>
+    </article>)}</div> : <>
+      <div className="flex flex-wrap items-center gap-2">
+        {(['Semana','Mes'] as const).map(f=><button key={f} aria-pressed={frecuencia===f} className={frecuencia===f?principal:boton} onClick={()=>{frecuenciaEn(f);fechaEn(hoy);filtrar('');avisar('')}}>{f}</button>)}
+        <button aria-label="Período anterior" className={boton} onClick={()=>mover(-1)}>←</button>
+        <span className="font-medium">{rango(actual)}</span>
+        <button aria-label="Período siguiente" className={boton} onClick={()=>mover(1)}>→</button>
+        {!(actual.inicio<=hoy && hoy<=actual.fin) && <button className={boton} onClick={()=>mover(0)}>Hoy</button>}
+        {gerente && <select aria-label="Filtrar responsable" className={boton} value={persona} onChange={e=>{filtrarPersona(+e.target.value);filtrar('')}}><option value="">Todo el equipo</option>{opciones}</select>}
+        <select aria-label="Filtrar proceso" className={boton+' max-w-full'} value={codigo} onChange={e=>{filtrarProceso(e.target.value);filtrar('')}}><option value="">Todos los procesos</option>
+          {disponibles.map(p=><option key={p.codigo} value={p.codigo}>{p.codigo} · {p.nombre}</option>)}</select>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{['','En meta','Meta no alcanzada','Sin dato'].map(g=>
+        <button key={g} aria-pressed={g===filtro} className={caja+' text-left '+(g===filtro?'ring-2 ring-gold':'')} onClick={()=>filtrar(g===filtro?'':g)}>
+          <strong className="block text-2xl">{g?lista.filter(o=>grupo(o)===g).length:lista.length}</strong>{g||'Total'}
+        </button>)}</div>
+      <p className="text-ink-soft">{lista.length>0 && <strong>{Math.round(100*lista.filter(o=>grupo(o)==='En meta').length/lista.length)} % en meta · </strong>}
+        Las semanas y los meses se registran por separado. {gerente && frecuencia==='Mes' && 'Para el cierre general, abra Registrar → Cumplimiento de objetivos → Usar estas cantidades y guarde.'}</p>
+      {!filas.length && <p className={caja}>{filtro||persona||codigo?<button className="underline" onClick={()=>{filtrar('');filtrarPersona(0);filtrarProceso('')}}>Sin coincidencias. Quitar filtros</button>:gerente?'No hay metas. Cree un objetivo o copie uno del período anterior.':'Aún no tiene objetivos asignados para este período.'}</p>}
+      <div className="grid gap-3 lg:grid-cols-2">{filas.map(o=>{
+        const ultimo=o.avances[0], situacion=estado(o,hoy);
+        const procesoActual=procesos.find(p=>p.codigo===o.proceso);
+        return <article className={caja+' min-w-0 break-words'} key={o.id}>
+          <div className="flex flex-wrap justify-between gap-1 text-ink-soft"><span>{o.proceso} · {NOMBRES[o.proceso]} · {nombre(o.responsable)}</span>
+            <strong className={situacion==='En meta'?'text-ok':hoy>o.fin?'text-peligro':'text-ink'}>{situacion}</strong></div>
+          <h3 className="mt-3 text-lg font-semibold">{o.nombre}</h3>
+          <p>{o.indicador} · {o.menor?'Máximo':'Mínimo'} {o.meta} {o.unidad}</p>
+          <p className="my-3 text-base font-medium">{ultimo?'Actual · '+ultimo.valor+' '+o.unidad:'Sin avance registrado'}
+            {ultimo && grupo(o)!=='En meta' && ' · '+(o.menor?'Exceso de ':'Faltan ')+Number(Math.abs(o.meta-ultimo.valor).toFixed(6))}</p>
+          {!o.menor && <progress aria-label="Avance" className="mb-3 w-full accent-ink" max={o.meta} value={ultimo?.valor??0}/>}
+          <div className="flex flex-wrap gap-2">
+            {hoy>=o.inicio && <button className={principal} onClick={()=>actualizar(o)}>{ultimo?'Actualizar avance':'Registrar avance'}</button>}
+            {gerente && !procesoActual?.archivado && <>
+              {!ultimo && <button className={boton} onClick={()=>definir(o)}>Editar meta</button>}
+              <button className={boton} onClick={()=>definir({...o,id:0,...periodo(o.inicio,frecuencia,1),avances:[]})}>{frecuencia==='Mes'?'Copiar al mes siguiente':'Copiar a la semana siguiente'}</button>
+            </>}
+          </div>
+          {ultimo && <details className="mt-3"><summary className="cursor-pointer">Historial de avances ({o.avances.length})</summary>
+            {o.avances.map((a,i)=><p key={i} className="mt-2 border-t border-line pt-2">{fecha(a.fecha)} · {a.autor} · {a.valor} {o.unidad} {a.nota}</p>)}</details>}
+        </article>
+      })}</div>
+    </>}
+    <Modal abierto={!!(proceso||meta||avance)} titulo={proceso?proceso.codigo?'Editar proceso':'Nuevo proceso':meta?meta.id?'Editar meta':'Nuevo objetivo':'Registrar avance'} onCerrar={cerrar} ancho="max-w-xl">
+      <form onSubmit={guardar} className="grid gap-3 text-sm sm:grid-cols-2 [&>*]:min-w-0">
+        {proceso && <>
+          {!proceso.codigo && <label className="sm:col-span-2">Tipo de proceso<select className={campo} value={tipo} onChange={e=>tipoEn(e.target.value)}>
+            <option value="E">Estratégico</option><option value="M">Misional</option><option value="S">Soporte</option></select></label>}
+          <label>Nombre del proceso<input required name="nombre" className={campo} defaultValue={proceso.nombre}/></label>
+          <label>Responsable del proceso<select required className={campo} name="responsable" defaultValue={proceso.responsable||''}><option value="">Seleccione</option>{opciones}</select></label>
+          <label className="sm:col-span-2">Qué hace el proceso<textarea className={campo} name="descripcion" defaultValue={proceso.descripcion}/></label>
+        </>}
+        {meta && <>
+          <label>Proceso<select className={campo} value={meta.proceso} onChange={e=>{
+            const p=activos.find(x=>x.codigo===e.target.value)!;
+            definir({...meta,proceso:p.codigo,responsable:p.responsable||usuario});
+          }}>{activos.map(p=><option key={p.codigo} value={p.codigo}>{p.codigo} · {p.nombre}</option>)}</select></label>
+          <label>Responsable<select name="responsable" className={campo} value={meta.responsable} onChange={e=>definir({...meta,responsable:+e.target.value})}>{opciones}</select></label>
+          <label className="sm:col-span-2">¿Qué se quiere conseguir?<input className={campo} required name="nombre" placeholder="Ej. Ampliar la red de aliados" defaultValue={meta.nombre}/></label>
+          <label className="sm:col-span-2">Indicador que va a medir<input className={campo} required name="indicador" placeholder="Ej. Convenios firmados" defaultValue={meta.indicador}/></label>
+          <label>Frecuencia<select className={campo} value={meta.frecuencia} onChange={e=>{
+            const f=e.target.value as Frecuencia;
+            definir({...meta,frecuencia:f,...periodo(meta.inicio<=hoy && hoy<=meta.fin?hoy:meta.inicio,f)});
+          }}><option value="Semana">Semanal</option><option value="Mes">Mensual</option></select></label>
+          <label>Fecha dentro del período<input type="date" required className={campo} value={meta.inicio} onChange={e=>{if(e.target.value) definir({...meta,...periodo(e.target.value,meta.frecuencia)})}}/></label>
+          <p className="sm:col-span-2">Período completo · {rango(meta)}</p>
+          <label>Se cumple con<select name="sentido" className={campo} defaultValue={meta.menor?'max':'min'}><option value="min">Al menos</option><option value="max">Como máximo</option></select></label>
+          <label>Meta<input className={campo} required name="meta" type="number" min="0" step="any" defaultValue={meta.meta}/></label>
+          <label className="sm:col-span-2">Unidad de medida<input required name="unidad" className={campo} defaultValue={meta.unidad} placeholder="Ej. convenios, % o S/"/></label>
+          <p className="sm:col-span-2">La meta queda fija tras el primer avance. Para repetirla, copie el objetivo al siguiente período.</p>
+        </>}
+        {avance && <>
+          <p className="sm:col-span-2"><strong>{avance.indicador} · {avance.menor?'Máximo':'Mínimo'} {avance.meta} {avance.unidad}</strong><br/>{rango(avance)} · {nombre(avance.responsable)}</p>
+          <label className="sm:col-span-2">Total alcanzado en el período ({avance.unidad})<input required type="number" min="0" step="any" name="valor" className={campo} defaultValue={avance.avances[0]?.valor}/></label>
+          <p className="sm:col-span-2">{procesos.find(p=>p.codigo===avance.proceso)?.descripcion}</p>
+          <p className="sm:col-span-2">Si llevaba 3 y completó 2 más, escriba 5. El valor anterior se conserva en el historial.</p>
+          <label className="sm:col-span-2">Nota o enlace de evidencia (opcional)<textarea name="nota" className={campo}/></label>
+        </>}
+        {error && <p role="alert" className="text-peligro sm:col-span-2">{error}</p>}
+        <button className={principal+' sm:col-span-2'} type="submit">{avance?'Guardar avance':meta?'Guardar objetivo':'Guardar proceso'}</button>
+      </form>
+    </Modal>
+  </section>;
+
+  function mover(n:number) {
+    fechaEn(n?periodo(base,frecuencia,n).inicio:hoy); filtrar(''); avisar('');
+  }
+  function listaProceso(c:string) {
+    return acceso.filter(o=>o.proceso===c && o.inicio===actual.inicio && o.frecuencia===frecuencia).length;
+  }
+}
+const originales = new Set(Object.keys(NOMBRES));

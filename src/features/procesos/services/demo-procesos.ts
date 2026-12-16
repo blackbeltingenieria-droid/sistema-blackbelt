@@ -87,8 +87,8 @@ export function datosDemo(): Record<NombreTabla, Registro[]> {
         responsable: 'Teddy', responsable_id: cuenta('teddy'), inicio: '2026-12-10', fecha_limite: '2026-12-16', avance_pct: 30 },
       { id: 5, tipo: 'actividad', titulo: 'Conciliar inversión y contratos de campañas', indicador: 'E.03.I02',
         responsable: 'Jeferson', responsable_id: cuenta('jeferson'), inicio: '2026-12-10', fecha_limite: '2026-12-13', avance_pct: 50 },
-      { id: 1, tipo: 'objetivo', titulo: 'Revisar el plan trimestral', responsable_id: cuenta('henry'), indicador: 'E.01.I01', responsable: 'Henry',
-        inicio: '2026-10-01', fecha_limite: '2026-12-31', avance_pct: 80, notas: 'Validar los objetivos con cada responsable.' },
+      { id: 1, tipo: 'objetivo', titulo: 'Revisar el plan mensual', responsable_id: cuenta('henry'), indicador: 'E.01.I01', responsable: 'Henry',
+        inicio: '2026-12-01', fecha_limite: '2026-12-31', avance_pct: 80, notas: 'Validar los objetivos con cada responsable.' },
       { id: 2, tipo: 'actividad', titulo: 'Distribuir el acta de diciembre', indicador: 'E.01.I02', responsable: 'Johann',
         inicio: '2026-12-02', fecha_limite: '2026-12-05', avance_pct: 100, evidencia: 'Acta de demostración 12' },
     ],
@@ -106,7 +106,7 @@ export function datosDemo(): Record<NombreTabla, Registro[]> {
       { id: 1, fecha: '2026-11-10', caso_id: 3, descripcion: 'Demora en la entrega de la parte 2', plazo_dias: 3, fecha_respuesta: '2026-11-11', respuesta: 'Se reprogramó con nueva fecha' }],
     lecciones: [{ id: 1, fecha: '2026-12-01', caso_id: 1, proceso: 'M.02', leccion: 'Pedir la guía de la universidad antes de la parte 1 evita rehacer el formato.' }],
     reuniones: [
-      { id: 2, fecha: '2026-10-02', tipo: 'mensual', asistentes: 'Henry, Johann', notas: 'Plan del trimestre' },
+      { id: 2, fecha: '2026-10-02', tipo: 'mensual', asistentes: 'Henry, Johann', notas: 'Plan del mes' },
       { id: 3, fecha: '2026-11-02', tipo: 'mensual', asistentes: 'Henry, Johann', notas: 'Seguimiento de objetivos' },
       { id: 1, fecha: '2026-12-02', tipo: 'mensual', asistentes: 'Henry, Johann, Teddy', notas: 'Revisión del primer tablero' }],
     acuerdos: [

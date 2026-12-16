@@ -144,7 +144,7 @@ describe('indicadores de registro manual', () => {
     expect(i.metaProvisional).toBe(false);
     expect(ind(d, 'S.01.I02', '2026-11').semaforo).toBe('verde');
     expect(ind(d, 'S.01.I02', '2026-10').semaforo).toBe('sin_datos');
-    expect(ind(d, 'E.01.I01').detalle).toBe('Trimestral: se registra al cierre del periodo');
+    expect(ind(d, 'E.01.I01').detalle).toBe('Sin registro este mes');
   });
   it('una meta sin aprobar se marca provisional y su sentido manda', () => {
     const d = vacio();

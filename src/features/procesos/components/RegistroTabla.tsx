@@ -1,3 +1,4 @@
+import { cierreMensual } from '../services/plan-demo';
 import { cantidades, efecto, resultado } from '../domain/guia';
 import { useAuth } from '../../auth/hooks/useAuth';
 // features/procesos/components/RegistroTabla.tsx
@@ -189,6 +190,7 @@ export function RegistroTabla({ confirmacionEnPagina, tabla, filas, casos, reuni
     if (tabla === 'metas' && k === 'indicador' && e?.verde === '') { const cat = CATALOGO_POR_COD.get(String(v)); if (cat) sig.sentido = cat.sentido; }
     return sig;
   });
+  const cierre = tabla === 'mediciones' && esAdmin && editando?.indicador === 'E.01.I01' ? cierreMensual(String(editando.periodo)) : null;
   const elegido = editando?.indicador ? CATALOGO_POR_COD.get(String(editando.indicador)) : undefined;
 
   const ayuda = tabla === 'contactos' ? 'Guarde la consulta inicial. Podrá añadir la respuesta y la reunión después.'
@@ -301,6 +303,13 @@ export function RegistroTabla({ confirmacionEnPagina, tabla, filas, casos, reuni
         </div>}>
         {editando && (
           <form className="grid sm:grid-cols-2 gap-3 [&>*]:min-w-0" onSubmit={(e) => { e.preventDefault(); void enviar(); }}>
+            {cierre && cierre.denominador > 0 && <div className="sm:col-span-2 rounded-lg bg-canvas p-3 text-sm">
+              {cierre.numerador} de {cierre.denominador} objetivos mensuales en meta · {cierre.pendientes} sin dato. No incluye semanas.
+              <button type="button" className="block underline" onClick={() => {
+                const r = { ...editando, numerador:cierre.numerador, denominador:cierre.denominador };
+                setEditando({ ...r, valor:resultado(r) });
+              }}>Usar estas cantidades</button>
+            </div>}
             <p className="sm:col-span-2 text-sm text-ink-soft">{tabla === 'mediciones' && elegido ? <>
                 <strong className="block text-ink">{elegido.frecuencia} · {elegido.fuente}</strong>
                 {calculable ? 'Complete las dos cantidades para calcular el resultado o escriba directamente el valor si ya lo conoce.' : elegido.formula}
