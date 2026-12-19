@@ -1,4 +1,4 @@
-import { consolidar } from './acumulado';
+import { consolidar } from './acumulado.js';
 import type { Objetivo } from './objetivos';
 
 // Un límite máximo es una condición de cumplimiento, no una cantidad acumulable.

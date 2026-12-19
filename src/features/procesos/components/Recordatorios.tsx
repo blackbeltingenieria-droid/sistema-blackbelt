@@ -49,7 +49,7 @@ export function Recordatorios({ datos, esAdmin, recargar }: { datos: Datos; esAd
         </summary>
         <div className="border-t border-line p-4">
           {esAdmin && <div className="mb-3 text-sm">
-            {correo.automatico?'Resumen diario programado a las 8 a. m. de Perú para las cuentas habilitadas. Incluye los pendientes que vencen mañana, hoy o vencieron ayer.':'El correo automático al equipo está desactivado.'}
+            {correo.automatico?'Resumen diario programado a las 8 a. m. de Perú para las cuentas habilitadas. Incluye los pendientes que vencen mañana, hoy o vencieron ayer. Cada lunes, Gerencia recibe además el informe de cumplimiento del equipo.':'El correo automático al equipo está desactivado.'}
             {correo.prueba && user?.id===2 && <button className="ml-2 underline" disabled={!!estadoPrueba} onClick={async()=>{
               resultado('Enviando…');
               resultado(await enviarCorreo({prueba:true})?'Resend aceptó la prueba de hoy. Revise su bandeja.':'No se confirmó el envío. Revise la configuración.');
