@@ -1,3 +1,4 @@
+import { enviarCorreo, useCorreo } from '../services/correo';
 import { useState } from 'react';
 import { Modal } from '../../../components/ui/kit';
 import { todayIso } from '../../../lib/autofill';
@@ -15,6 +16,16 @@ export function SeguimientoMeta({o,usuario,gerente,semanas}:Props) {
   const [accion, elegir] = useState<Accion | null>(null);
   const [guardando,bloquear] = useState(false);
   const [error, fallo] = useState('');
+  const correo=useCorreo(gerente);
+  const [resultado, informar]=useState('');
+  const [reintento, reintentar]=useState<number|null>(null);
+  async function notificar(mensajeId:number) {
+    bloquear(true);
+    const ok=await enviarCorreo({mensajeId});
+    informar(ok?'Resend aceptó el correo.':'El aviso interno se guardó. No se confirmó el envío del correo.');
+    reintentar(ok?null:mensajeId);
+    bloquear(false);
+  }
   const historial = useSeguimiento().filter(m=>m.objetivo===o.id && (gerente || m.destinatario===usuario));
   const hoy = todayIso();
   const responsable = nombre(o.responsable);
@@ -37,6 +48,7 @@ export function SeguimientoMeta({o,usuario,gerente,semanas}:Props) {
       </details>
       {gerente && acciones.map(a=><button key={a} className={boton} onClick={()=>elegir(a)}>{a}</button>)}
     </div>
+    {resultado && <p role="status" className="mt-2">{resultado} {reintento && <button className="underline" disabled={guardando} onClick={()=>void notificar(reintento)}>Reintentar solo el correo</button>}</p>}
     {historial.map(m=><div key={m.id} className="mt-2 rounded-lg bg-canvas p-3">
       <strong>{m.autor} · {m.tipo}</strong> · {fecha(m.fecha)}
       <p className="whitespace-pre-wrap">{m.texto}</p>
@@ -55,8 +67,11 @@ export function SeguimientoMeta({o,usuario,gerente,semanas}:Props) {
         if (!texto) return fallo('Escriba un mensaje.');
         if (guardando) return;
         bloquear(true);
-        try { await enviar(o,gerente,nombre(usuario),accion,texto,String(datos.get('plazo')??''));
+        try { const id=await enviar(o,gerente,nombre(usuario),accion,texto,String(datos.get('plazo')??''));
           cerrar();
+          informar('');
+          reintentar(null);
+          if (id && datos.has('correo')) await notificar(id);
         } catch(err) { fallo((err as Error).message); } finally { bloquear(false); }
       }}>
         <p><strong>Para {responsable}</strong> · {o.nombre} · {fecha(o.inicio)} – {fecha(o.fin)}</p>
@@ -64,7 +79,9 @@ export function SeguimientoMeta({o,usuario,gerente,semanas}:Props) {
           defaultValue={comentario?'':solicitud?'Por favor, actualice el avance e indique si necesita apoyo.':'Recuerde registrar el avance de este objetivo.'}/></label>
         {!comentario && <label>Fecha límite<input className="bb-input mt-1 w-full" type="date" required
           name="plazo" min={hoy} defaultValue={o.fin<hoy?hoy:o.fin}/></label>}
-        <p className="text-sm text-ink-soft">El aviso aparecerá ahora en Objetivos y Pendientes de {responsable}. Este aviso es interno y no envía correos.</p>
+        <p className="text-sm text-ink-soft">El aviso aparecerá ahora en Objetivos y Pendientes de {responsable}.</p>
+        {!comentario && (correo.activo ? <label><input type="checkbox" name="correo"/> Enviar también por correo a {responsable}</label> :
+          <p className="text-sm text-ink-soft">Solo aviso interno. El correo al equipo está desactivado.</p>)}
         {error && <p role="alert">{error}</p>}
         <button disabled={guardando} className={boton+' bg-ink text-paper'}>Enviar a {responsable}</button>
       </form>}

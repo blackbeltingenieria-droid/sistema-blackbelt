@@ -278,7 +278,7 @@ function EspacioProcesos() {
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const esAdmin = datos?.gerente === true;
-  const [pestana, setPestana] = useState(new URLSearchParams(location.search).get('vista') === 'objetivos' ? 'objetivos' : CIERRE_DEMO && user?.role === 'admin' ? 'equipo' : 'registro');
+  const [pestana, setPestana] = useState(new URLSearchParams(location.search).get('vista') === 'avisos' ? 'avisos' : new URLSearchParams(location.search).get('vista') === 'objetivos' ? 'objetivos' : CIERRE_DEMO && user?.role === 'admin' ? 'equipo' : 'registro');
   const [soloAlertas, setSoloAlertas] = useState(false);
   const [mes, setMes] = useState(CIERRE_DEMO ? '2026-12' : currentMonth());
 
