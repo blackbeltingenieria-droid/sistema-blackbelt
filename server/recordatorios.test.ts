@@ -1,5 +1,5 @@
 import {afterEach,expect,it,vi} from 'vitest';
-import { agrupar, enviar } from './recordatorios';
+import { agrupar, enviar, equipo } from './recordatorios';
 import { ejemplo,plantilla } from './correo';
 import handler from '../api/recordatorios';
 import type {Objetivo} from '../src/features/procesos/domain/objetivos';
@@ -38,4 +38,14 @@ it('la prueba ignora destinatarios externos y la tarea requiere autorización',a
   await handler({method:'POST',headers:{authorization:'Bearer mock'},body:{prueba:true,to:'otro@example.org'}} as never,res as never);
   expect(res.statusCode).toBe(200);
   expect(JSON.parse(fetch.mock.calls[0][1].body).to).toEqual(['solo@example.org']);
+});
+
+it('limita el resumen a las cuentas seleccionadas y descarta configuraciones inválidas',()=>{
+  vi.stubEnv('RECORDATORIOS_EQUIPO','1,2,3,4');
+  expect([...equipo()]).toEqual([1,2,3,4]);
+  expect(equipo().has(5)).toBe(false);
+  vi.stubEnv('RECORDATORIOS_EQUIPO','1,*');
+  expect(equipo().size).toBe(0);
+  vi.stubEnv('RECORDATORIOS_EQUIPO','');
+  expect(equipo().size).toBe(0);
 });

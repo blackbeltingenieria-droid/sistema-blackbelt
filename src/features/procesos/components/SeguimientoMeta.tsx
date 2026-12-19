@@ -81,7 +81,7 @@ export function SeguimientoMeta({o,usuario,gerente,semanas}:Props) {
           name="plazo" min={hoy} defaultValue={o.fin<hoy?hoy:o.fin}/></label>}
         <p className="text-sm text-ink-soft">El aviso aparecerá ahora en Objetivos y Pendientes de {responsable}.</p>
         {!comentario && (correo.activo ? <label><input type="checkbox" name="correo"/> Enviar también por correo a {responsable}</label> :
-          <p className="text-sm text-ink-soft">Solo aviso interno. El correo al equipo está desactivado.</p>)}
+          <p className="text-sm text-ink-soft">Este aviso se muestra en el sistema y no genera un correo inmediato.</p>)}
         {error && <p role="alert">{error}</p>}
         <button disabled={guardando} className={boton+' bg-ink text-paper'}>Enviar a {responsable}</button>
       </form>}
