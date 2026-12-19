@@ -278,7 +278,7 @@ function EspacioProcesos() {
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const esAdmin = datos?.gerente === true;
-  const [pestana, setPestana] = useState(DEMO_MODE && new URLSearchParams(location.search).get('vista') === 'objetivos' ? 'objetivos' : CIERRE_DEMO && user?.role === 'admin' ? 'equipo' : 'registro');
+  const [pestana, setPestana] = useState(new URLSearchParams(location.search).get('vista') === 'objetivos' ? 'objetivos' : CIERRE_DEMO && user?.role === 'admin' ? 'equipo' : 'registro');
   const [soloAlertas, setSoloAlertas] = useState(false);
   const [mes, setMes] = useState(CIERRE_DEMO ? '2026-12' : currentMonth());
 
@@ -286,9 +286,21 @@ function EspacioProcesos() {
   const cargar = useCallback(async () => {
     setError(null); setAviso(null);
     try { if (user) setDatos(await cargarDatos(user)); }
-    catch (e) { if (e instanceof ProcesosNoDisponible) setAviso(e.message); else setError((e as Error).message); }
+    catch (e) { if (e instanceof DOMException && e.name==='AbortError') return; if (e instanceof ProcesosNoDisponible) setAviso(e.message); else setError((e as Error).message); }
   }, [user]);
-  useEffect(() => { void cargar(); }, [cargar]);
+  useEffect(() => {
+    void cargar();
+    if (DEMO_MODE) return;
+    const refrescar = () => {
+      if (document.visibilityState === 'visible' && !document.querySelector('[role="dialog"]')) void cargar();
+    };
+    const intervalo = window.setInterval(refrescar, 60000);
+    document.addEventListener('visibilitychange', refrescar);
+    return () => {
+      window.clearInterval(intervalo);
+      document.removeEventListener('visibilitychange', refrescar);
+    };
+  }, [cargar]);
 
   const meses = useMemo(() => (datos ? [...new Set([...mesesConDatos(datos, currentMonth()), ...mesesHasta(currentMonth(), 13), mes])].sort().reverse() : [currentMonth()]), [datos, mes]);
   const indicadores = useMemo(() => (datos ? calcularIndicadores(datos, mes, todayIso()) : []), [datos, mes]);
@@ -296,7 +308,7 @@ function EspacioProcesos() {
   const mensajes = useSeguimiento();
   const totalAvisos = avisos.length + mensajes.filter(m=>!m.atendido && m.destinatario===user?.id).length;
   const opciones = esAdmin ? [...secciones] : secciones.slice(0, 3);
-  if (DEMO_MODE) opciones.splice(1, 0, { id: 'objetivos', texto: 'Objetivos', icono: Target });
+  opciones.splice(1, 0, { id: 'objetivos', texto: 'Objetivos', icono: Target });
   const vista = opciones.find((opcion) => opcion.id === pestana)?.id ?? 'registro';
   return (
     <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-7" data-testid="procesos">
@@ -316,8 +328,9 @@ function EspacioProcesos() {
                 {id === 'avisos' && totalAvisos > 0 && <span className="rounded-full bg-alerta-bg px-1.5 text-xs text-alerta">{totalAvisos}</span>}
               </button>
             ))}
+            {!DEMO_MODE && vista==='objetivos' && <button className="ml-auto text-sm underline" onClick={()=>void cargar()}>Actualizar datos</button>}
           </nav>
-          {DEMO_MODE && user && (vista === 'objetivos'
+          {user && (vista === 'objetivos'
             ? <Metas usuario={user.id} gerente={esAdmin} indicadores={indicadores} alCambiar={plan=>setDatos(prev=>prev && {...prev,plan})} />
             : ['registro','equipo','tablero','avisos'].includes(vista) && <ResumenMetas usuario={user.id} gerente={esAdmin} abrir={() => setPestana('objetivos')} />)}
           {esAdmin && ['registro','equipo','tablero'].includes(vista) &&

@@ -187,7 +187,7 @@ export function calcularIndicadores(d: Datos, mes: string, hoy: string): Indicad
 
   // E.01.I01 se alimenta del plan cuando está habilitado el seguimiento de objetivos.
   const general = CATALOGO_POR_COD.get('E.01.I01')!;
-  if (d.plan || general.origen === 'auto') {
+  {
     const r = resumenMensual(d.plan ?? [], mes);
     const detalle = !r.total ? 'Sin objetivos mensuales' : r.avance === null ? 'Sin avances registrados' :
       r.cumplidos + ' de ' + r.total + ' objetivos cumplidos · Avance promedio ' + r.avance + ' % · ' + r.sinDato + ' sin dato';
@@ -195,7 +195,7 @@ export function calcularIndicadores(d: Datos, mes: string, hoy: string): Indicad
   }
   const medidas = new Map((d.mediciones ?? []).filter((m) => m.periodo === mes).map((m) => [String(m.indicador), m]));
   for (const cat of CATALOGO.filter((c) => c.origen === 'manual')) {
-    if (d.plan && cat.cod === general.cod) continue;
+
     const m = medidas.get(cat.cod);
     const valor = m ? num(m.valor) : null;
     const n = m ? num(m.numerador) : null, den = m ? num(m.denominador) : null;

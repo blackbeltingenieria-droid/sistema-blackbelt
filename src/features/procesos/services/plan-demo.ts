@@ -1,3 +1,6 @@
+import { isSupabaseConfigured } from '../../../lib/supabase';
+import { leerPlan } from './plan-remoto';
+import { publicar } from './seguimiento-demo';
 import { todayIso } from '../../../lib/autofill';
 import { demoUsers } from '../../demo/demo-data';
 import { NOMBRES } from '../domain/mapa';
@@ -8,6 +11,7 @@ export const personas = (demoUsers ?? []).filter(u => /^(henry|johann|teddy|jefe
 export const nombre = (id: number) => personas.find(p => p.id === id)?.nombre ?? 'Sin asignar';
 const cuenta = (n: string) => personas.find(p => p.nombre === n)?.id ?? 0;
 const encargados: Record<string,string> = { 'E.01':'Henry','E.02':'Johann','E.03':'Jeferson','E.04':'Teddy','M.02':'Teddy' };
+const base = {...NOMBRES};
 export const procesos: Proceso[] = Object.entries(NOMBRES).map(([codigo,nombre]) => ({
   codigo, nombre, responsable: cuenta(encargados[codigo]), descripcion: '', archivado: false,
 }));
@@ -78,4 +82,26 @@ if (demoUsers) {
       }
     }
   }
+}
+
+let carga = 0;
+export async function cargarPlan(usuario:number) {
+  if (!isSupabaseConfigured()) return;
+  const turno = ++carga;
+  const plan = await leerPlan();
+  if (turno !== carga) throw new DOMException('Solicitud reemplazada','AbortError');
+  if (!plan.personas.some(p=>p.id===usuario)) throw Error('La sesión cambió. Vuelva a iniciar sesión.');
+  personas.splice(0,personas.length,...plan.personas);
+  objetivos.splice(0,objetivos.length,...plan.objetivos);
+  for (const codigo of Object.keys(NOMBRES)) delete NOMBRES[codigo];
+  Object.assign(NOMBRES,base);
+  const mapa = new Map<string,Proceso>(Object.entries(base).map(([codigo,nombre])=>[
+    codigo,{codigo,nombre,responsable:0,descripcion:'',archivado:false},
+  ]));
+  for (const p of plan.procesos) {
+    mapa.set(p.codigo,p);
+    NOMBRES[p.codigo]=p.nombre;
+  }
+  procesos.splice(0,procesos.length,...mapa.values());
+  publicar(plan.mensajes);
 }

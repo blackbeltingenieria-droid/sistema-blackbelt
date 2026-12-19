@@ -1,3 +1,4 @@
+import { persistir } from '../services/plan-remoto';
 import { BalanceObjetivos } from './BalanceObjetivos';
 import { resumenMensual } from '../domain/avance';
 import { CATALOGO, CATALOGO_POR_COD } from '../domain/catalogo';
@@ -21,7 +22,7 @@ const campo = 'bb-input mt-1 w-full';
 const caja = 'rounded-xl border border-line bg-paper p-4';
 const fecha = (v:string) => v.split('-').reverse().join('/');
 const rango = (p:{inicio:string;fin:string}) => fecha(p.inicio)+' – '+fecha(p.fin);
-const opciones = personas.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>);
+
 const visibles = ({usuario,gerente}:Perfil) => consolidar(objetivos).filter(o=>gerente || o.responsable===usuario);
 
 export function ResumenMetas(props:Perfil & {abrir:()=>void}) {
@@ -41,6 +42,7 @@ export function ResumenMetas(props:Perfil & {abrir:()=>void}) {
 }
 
 export function Metas({usuario,gerente,indicadores,alCambiar}:Perfil & { indicadores:Indicador[]; alCambiar:(plan:Objetivo[])=>void }) {
+  const opciones = personas.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>);
   const hoy = todayIso();
   const [frecuencia,frecuenciaEn] = useState<Frecuencia>('Semana');
   const [base,fechaEn] = useState(hoy);
@@ -61,7 +63,7 @@ export function Metas({usuario,gerente,indicadores,alCambiar}:Perfil & { indicad
     const ficha = catalogo.find(i=>i.cod===codigo);
     const ref = indicadores.find(i=>i.cod===codigo);
     const directo = ficha && codigo!=='E.01.I01';
-    const titular = personas.find(p=>p.nombre===ficha?.responsable.split(' (')[0]);
+    const titular = personas.find(p=>p.nombre.split(' ')[0]===ficha?.responsable.split(' (')[0]);
     definir({...meta, codigoIndicador:codigo, indicador:directo?ficha.nombre:'',
       unidad:directo?ficha.unidad:'unidades', menor:directo ? (ref?.sentido ?? ficha.sentido)==='menor' : false,
       responsable:titular?.id || procesos.find(p=>p.codigo===meta.proceso)?.responsable || usuario,
@@ -99,13 +101,23 @@ export function Metas({usuario,gerente,indicadores,alCambiar}:Perfil & { indicad
     definir({id:0, codigoIndicador:CATALOGO.some(i=>i.proceso===p.codigo)?'':'otro', nombre:'', indicador:'', proceso:p.codigo, frecuencia, ...actual,
       responsable:persona || p.responsable || usuario, unidad:'unidades', meta:1, menor:false,avances:[]});
   }
-  function guardar(e:FormEvent<HTMLFormElement>) {
+  const [guardando,guardarEstado] = useState(false);
+  async function guardar(e:FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (guardando) return;
+    guardarEstado(true);
+    try { await guardarCambios(e); }
+    catch (err) { fallo((err as Error).message); }
+    finally { guardarEstado(false); }
+  }
+  async function guardarCambios(e:FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const dato = (k:string)=>String(form.get(k)??'').trim();
     if (avance) {
       try {
         const actualizado = registrarAvance(avance,{fecha:hoy,autor:nombre(usuario),valor:Number(dato('valor')),nota:dato('nota')},usuario,gerente);
+        await persistir('avance',{id:avance.id,version:avance.avances.length,valor:actualizado.avances[0].valor,nota:dato('nota')});
         objetivos[objetivos.findIndex(o=>o.id===avance.id)] = actualizado;
         notificarAvance(actualizado,objetivos,usuario);
         avisar(avance.indicador+' · '+dato('valor')+' '+avance.unidad+' · '+estado(actualizado,hoy)+'. Avance guardado.');
@@ -114,7 +126,8 @@ export function Metas({usuario,gerente,indicadores,alCambiar}:Perfil & { indicad
     } else if (gerente && proceso) {
       const p = {...proceso, codigo:proceso.codigo || siguienteCodigo(tipo,procesos), nombre:dato('nombre'), descripcion:dato('descripcion'), responsable:Number(dato('responsable'))};
       if (!p.nombre || procesos.some(x=>x.codigo!==p.codigo && x.nombre.toLowerCase()===p.nombre.toLowerCase())) return fallo('Indique un nombre único para el proceso.');
-      if (proceso.codigo) procesos[procesos.indexOf(proceso)] = p;
+      await persistir('proceso',{...p,crear:!proceso.codigo});
+      if (proceso.codigo) procesos[procesos.findIndex(x=>x.codigo===p.codigo)] = p;
       else procesos.unshift(p);
       NOMBRES[p.codigo]=p.nombre;
       avisar(p.codigo+' · '+p.nombre+' guardado. Use «Crear objetivo» para asignar la primera meta.');
@@ -123,8 +136,9 @@ export function Metas({usuario,gerente,indicadores,alCambiar}:Perfil & { indicad
       if (general && o.indicador.toLowerCase()===seleccionado?.nombre.toLowerCase()) return fallo('Especifique un resultado concreto para evitar contar el indicador general dentro de sí mismo.');
       const problema = validarObjetivo(o,objetivos);
       if (problema) return fallo(problema);
+      const id = await persistir('objetivo',o);
       if (o.id) objetivos[objetivos.findIndex(x=>x.id===o.id)] = o;
-      else objetivos.unshift({...o,id:objetivos.length+1});
+      else objetivos.unshift({...o,id:id ?? objetivos.length+1});
       frecuenciaEn(o.frecuencia); fechaEn(o.inicio); filtrarProceso(o.proceso); filtrarPersona(0); filtrar(''); mostrar(false);
       avisar('Objetivo asignado a '+nombre(o.responsable)+'. El filtro muestra el proceso elegido.');
     }
@@ -163,7 +177,11 @@ export function Metas({usuario,gerente,indicadores,alCambiar}:Perfil & { indicad
       <div className="flex flex-wrap gap-2">
         {!p.archivado && <button className={boton} onClick={()=>nuevo(p)}>Crear objetivo</button>}
         <button className={boton} onClick={()=>configurar(p)}>Editar proceso</button>
-        {!originales.has(p.codigo) && <button className={boton} onClick={()=>{
+        {!originales.has(p.codigo) && <button className={boton} disabled={guardando} onClick={async()=>{
+          guardarEstado(true);
+          try { await persistir('proceso',{...p,archivado:!p.archivado}); }
+          catch (err) { avisar((err as Error).message); return; }
+          finally { guardarEstado(false); }
           p.archivado=!p.archivado; avisar(p.nombre+(p.archivado?' archivado. Se conservan los objetivos ya asignados.':' reactivado.'));
         }}>{p.archivado?'Reactivar':'Archivar'}</button>}
       </div>
@@ -232,7 +250,7 @@ export function Metas({usuario,gerente,indicadores,alCambiar}:Perfil & { indicad
         </article>
       })}</div>
     </>}
-    <Modal abierto={!!(proceso||meta||avance)} titulo={proceso?proceso.codigo?'Editar proceso':'Nuevo proceso':meta?meta.id?'Editar meta':'Nuevo objetivo':'Registrar avance'} onCerrar={cerrar} ancho="max-w-xl">
+    <Modal abierto={!!(proceso||meta||avance)} titulo={proceso?proceso.codigo?'Editar proceso':'Nuevo proceso':meta?meta.id?'Editar meta':'Nuevo objetivo':'Registrar avance'} onCerrar={()=>{if (!guardando) cerrar()}} ancho="max-w-xl">
       <form onSubmit={guardar} className="grid gap-3 text-sm sm:grid-cols-2 [&>*]:min-w-0">
         {proceso && <>
           {!proceso.codigo && <label className="sm:col-span-2">Tipo de proceso<select className={campo} value={tipo} onChange={e=>tipoEn(e.target.value)}>
@@ -292,7 +310,7 @@ export function Metas({usuario,gerente,indicadores,alCambiar}:Perfil & { indicad
           <label className="sm:col-span-2">Nota o enlace de evidencia (opcional)<textarea name="nota" className={campo}/></label>
         </>}
         {error && <p role="alert" className="text-peligro sm:col-span-2">{error}</p>}
-        <button className={principal+' sm:col-span-2'} type="submit">{avance?'Guardar avance':meta?'Guardar objetivo':'Guardar proceso'}</button>
+        <button className={principal+' sm:col-span-2'} type="submit" disabled={guardando}>{guardando?'Guardando…':avance?'Guardar avance':meta?'Guardar objetivo':'Guardar proceso'}</button>
       </form>
     </Modal>
   </section>;

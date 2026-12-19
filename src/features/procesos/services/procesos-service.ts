@@ -1,4 +1,4 @@
-import { objetivos } from './plan-demo';
+import { cargarPlan, objetivos } from './plan-demo';
 import cierre from './cierre-demo.json';
 import { revisar } from '../domain/revision';
 import { calcularIndicadores } from '../domain/indicadores';
@@ -67,7 +67,7 @@ async function listar(tabla: NombreTabla, actor: Awaited<ReturnType<typeof acces
     return data;
   }
   if (!isSupabaseConfigured()) {
-    const filas = mem()[tabla].filter((f) => !(DEMO_MODE && tabla === 'mediciones' && f.indicador === 'E.01.I01') && permite(actor, tabla, f, mem().casos));
+    const filas = mem()[tabla].filter((f) => !(tabla === 'mediciones' && f.indicador === 'E.01.I01') && permite(actor, tabla, f, mem().casos));
     const { key, asc } = def.orden;
     return filas.sort((a, b) => (String(a[key] ?? '') < String(b[key] ?? '') ? (asc ? -1 : 1) : (asc ? 1 : -1)));
   }
@@ -128,8 +128,8 @@ export async function eliminar(user: AuthUser, tabla: NombreTabla, registro: Reg
 
 export async function cargarDatos(user: AuthUser): Promise<Datos & { gerente: boolean; reuniones: Registro[]; lecciones: Registro[]; seguimiento: Registro[] }> {
   const actor = await acceso(user);
-  const filas = await Promise.all(TODAS.map((t) => listar(t, actor)));
-  return { gerente: actor.gerente, plan:DEMO_MODE && actor.gerente ? [...objetivos] : undefined, ...Object.fromEntries(TODAS.map((t, i) => [t, filas[i]])) } as unknown as Datos & { gerente: boolean; reuniones: Registro[]; lecciones: Registro[]; seguimiento: Registro[] };
+  const [filas] = await Promise.all([Promise.all(TODAS.map((t) => listar(t, actor))), cargarPlan(user.id)]);
+  return { gerente: actor.gerente, plan:actor.gerente ? [...objetivos] : undefined, ...Object.fromEntries(TODAS.map((t, i) => [t, filas[i]])) } as unknown as Datos & { gerente: boolean; reuniones: Registro[]; lecciones: Registro[]; seguimiento: Registro[] };
 }
 
 const actas: Acta[] = [];

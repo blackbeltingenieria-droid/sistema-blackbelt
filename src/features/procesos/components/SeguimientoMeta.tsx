@@ -13,6 +13,7 @@ const evidencia = (nota:string) => /^https?:\/\/\S+$/i.test(nota)
 type Props = { o:Objetivo; usuario:number; gerente:boolean; semanas:Objetivo[] };
 export function SeguimientoMeta({o,usuario,gerente,semanas}:Props) {
   const [accion, elegir] = useState<Accion | null>(null);
+  const [guardando,bloquear] = useState(false);
   const [error, fallo] = useState('');
   const historial = useSeguimiento().filter(m=>m.objetivo===o.id && (gerente || m.destinatario===usuario));
   const hoy = todayIso();
@@ -43,25 +44,29 @@ export function SeguimientoMeta({o,usuario,gerente,semanas}:Props) {
       {m.atendido ? <span className="text-ok">Atendido el {fecha(m.atendido)}</span> :
         <span>{m.tipo==='Añadir comentario'?'Por leer':'Pendiente de actualización'}</span>}
       {!m.atendido && m.tipo==='Añadir comentario' && m.destinatario===usuario &&
-        <button className="ml-2 underline" onClick={()=>atender(m.id,usuario)}>Marcar como leído</button>}
+        <button className="ml-2 underline" onClick={()=>atender(m.id,usuario).catch(err=>fallo(err.message))}>Marcar como leído</button>}
     </div>)}
+    {!accion && error && <p role="alert">{error}</p>}
     <Modal abierto={!!accion} titulo={accion ?? ''} onCerrar={cerrar} ancho="max-w-xl">
-      {accion && <form key={accion} className="grid gap-3" onSubmit={e=>{
+      {accion && <form key={accion} className="grid gap-3" onSubmit={async e=>{
         e.preventDefault();
         const datos = new FormData(e.currentTarget);
         const texto = String(datos.get('texto')??'').trim();
         if (!texto) return fallo('Escriba un mensaje.');
-        enviar(o,gerente,nombre(usuario),accion,texto,String(datos.get('plazo')??''));
-        cerrar();
+        if (guardando) return;
+        bloquear(true);
+        try { await enviar(o,gerente,nombre(usuario),accion,texto,String(datos.get('plazo')??''));
+          cerrar();
+        } catch(err) { fallo((err as Error).message); } finally { bloquear(false); }
       }}>
         <p><strong>Para {responsable}</strong> · {o.nombre} · {fecha(o.inicio)} – {fecha(o.fin)}</p>
         <label>Mensaje<textarea className="bb-input mt-1 w-full" required name="texto" rows={3}
           defaultValue={comentario?'':solicitud?'Por favor, actualice el avance e indique si necesita apoyo.':'Recuerde registrar el avance de este objetivo.'}/></label>
         {!comentario && <label>Fecha límite<input className="bb-input mt-1 w-full" type="date" required
           name="plazo" min={hoy} defaultValue={o.fin<hoy?hoy:o.fin}/></label>}
-        <p className="text-sm text-ink-soft">El aviso aparecerá ahora en Objetivos y Pendientes de {responsable}. La demo no envía correos.</p>
+        <p className="text-sm text-ink-soft">El aviso aparecerá ahora en Objetivos y Pendientes de {responsable}. Este aviso es interno y no envía correos.</p>
         {error && <p role="alert">{error}</p>}
-        <button className={boton+' bg-ink text-paper'}>Enviar a {responsable}</button>
+        <button disabled={guardando} className={boton+' bg-ink text-paper'}>Enviar a {responsable}</button>
       </form>}
     </Modal>
   </div>;

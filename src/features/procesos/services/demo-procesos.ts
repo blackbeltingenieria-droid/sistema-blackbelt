@@ -15,7 +15,7 @@ const UMBRALES: Record<string, [number, number]> = {
   'M.01.I04': [1300, 1100], 'M.01.I05': [3, 10],
   'M.02.I01': [70, 50], 'M.02.I02': [1, 2], 'M.02.I03': [95, 80],
   'M.02.I04': [95, 85], 'M.02.I05': [100, 85], 'M.02.I06': [60, 40],
-  'M.03.I01': [90, 75], 'M.04.I01': [95, 80], 'M.05.I01': [3, 2],
+  'M.03.I01': [90, 75], 'M.05.I01': [3, 2],
   'M.06.I01': [90, 75], 'M.07.I01': [4.5, 4], 'M.07.I02': [80, 60],
   'M.07.I03': [100, 80], 'M.08.I01': [20, 15],
   'S.01.I01': [40, 30], 'S.01.I02': [90, 75], 'S.02.I01': [100, 85],
@@ -73,7 +73,6 @@ export function datosDemo(): Record<NombreTabla, Registro[]> {
   const comentarios: Record<string, string> = {
     'M.02.I06': 'Se muestra solo la participación del servicio SV-01.',
     'M.08.I01': 'Programa piloto de calidad. Satisfacción de 4,6 sobre 5.',
-    'M.04.I01': 'Dos hitos requieren reprogramación.',
     'E.02.I02': 'Piloto de revisión de expedientes.',
   };
   const cuenta = (nombre: string) => demoUsers?.find((u) => u.email === nombre + '@demo.blackbelt.local')?.id;
@@ -122,7 +121,7 @@ export function datosDemo(): Record<NombreTabla, Registro[]> {
       ['E.01.I01', { '09': 60 }], ['E.01.I03', { '12': 100 }],
       ['E.02.I02', { '11': 70, '12': 90 }], ['E.04.I01', { '06': 80 }],
       ['M.02.I06', { '10': 50, '11': 50, '12': 100 }],
-      ['M.03.I01', { '11': 80, '12': 100 }], ['M.04.I01', { '10': 90, '11': 80, '12': 70 }],
+      ['M.03.I01', { '11': 80, '12': 100 }],
       ['M.05.I01', { '12': 2 }], ['M.06.I01', { '12': 80 }],
       ['M.08.I01', { '12': 24 }], ['S.02.I01', { '11': 50, '12': 100 }],
       ['S.01.I02', { '10': 70, '11': 78, '12': 85 }], ['M.01.I04', { '10': 1200, '11': 1350, '12': 1280 }],

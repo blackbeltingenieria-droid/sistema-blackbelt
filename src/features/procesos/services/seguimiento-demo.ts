@@ -1,3 +1,4 @@
+import { persistir } from './plan-remoto';
 import { useSyncExternalStore } from 'react';
 import { todayIso } from '../../../lib/autofill';
 import type { Objetivo } from '../domain/objetivos';
@@ -5,7 +6,7 @@ import { vinculadas } from '../domain/acumulado';
 
 export const acciones = ['Solicitar actualización','Enviar recordatorio','Añadir comentario'] as const;
 export type Accion = typeof acciones[number];
-type Mensaje = {
+export type Mensaje = {
   id:number; objetivo:number; destinatario:number; autor:string; tipo:Accion;
   texto:string; fecha:string; plazo:string; atendido?:string;
 };
@@ -20,18 +21,20 @@ export function useSeguimiento() {
   return useSyncExternalStore(suscribir, () => mensajes);
 }
 
-function publicar(lista: Mensaje[]) {
+export function publicar(lista: Mensaje[]) {
   mensajes = lista;
   oyentes.forEach(fn => fn());
 }
 
-export function enviar(o: Objetivo, gerente:boolean, autor:string, tipo:Accion, texto:string, plazo:string) {
+export async function enviar(o: Objetivo, gerente:boolean, autor:string, tipo:Accion, texto:string, plazo:string) {
   if (!gerente || !texto.trim()) throw Error('Se requiere un mensaje de gerencia.');
-  publicar([{id:mensajes.length+1,objetivo:o.id,destinatario:o.responsable,autor,tipo,
+  const id = await persistir('mensaje',{id:o.id,tipo,texto,plazo});
+  publicar([{id:id ?? mensajes.length+1,objetivo:o.id,destinatario:o.responsable,autor,tipo,
     texto:texto.trim(),fecha:todayIso(),plazo},...mensajes]);
 }
 
-export function atender(id:number, usuario:number) {
+export async function atender(id:number, usuario:number) {
+  await persistir('leido',{id});
   publicar(mensajes.map(m => m.id === id && usuario === m.destinatario ? {...m, atendido:todayIso()} : m));
 }
 

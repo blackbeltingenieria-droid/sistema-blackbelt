@@ -144,7 +144,7 @@ describe('indicadores de registro manual', () => {
     expect(i.metaProvisional).toBe(false);
     expect(ind(d, 'S.01.I02', '2026-11').semaforo).toBe('verde');
     expect(ind(d, 'S.01.I02', '2026-10').semaforo).toBe('sin_datos');
-    expect(ind(d, 'E.01.I01').detalle).toBe('Sin registro este mes');
+    expect(ind(d, 'E.01.I01').detalle).toBe('Sin objetivos mensuales');
   });
   it('una meta sin aprobar se marca provisional y su sentido manda', () => {
     const d = vacio();
@@ -155,7 +155,7 @@ describe('indicadores de registro manual', () => {
     expect(i.semaforo).toBe('rojo');
     expect(i.meta).toEqual({ verde: 0, amarillo: 2 });
   });
-  it('el tablero trae los 36 indicadores del catálogo', () => {
+  it('el tablero trae los 35 indicadores del catálogo', () => {
     expect(calcularIndicadores(vacio(), '2026-12', '2026-12-31')).toHaveLength(CATALOGO.length);
   });
   it('meses con datos incluye los periodos registrados', () => {
@@ -232,7 +232,7 @@ it('E.01.I01 usa el cumplimiento automático para el semáforo y descarta la cop
     avances:[{valor,autor:'Johann',nota:'',fecha:'2026-12-14'}],
   }));
   const filas = calcularIndicadores(d,'2026-12','2026-12-15');
-  expect(filas).toHaveLength(36);
+  expect(filas).toHaveLength(35);
   expect(filas.filter(i=>i.cod==='E.01.I01')).toMatchObject([{
     valor:50, origen:'auto', numerador:1, denominador:2, semaforo:'rojo', resumen:{avance:90,cumplimiento:50},
   }]);
