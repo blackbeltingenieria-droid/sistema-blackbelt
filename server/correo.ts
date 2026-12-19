@@ -1,8 +1,8 @@
 import type { Objetivo } from '../src/features/procesos/domain/objetivos.js';
 
 
-const limpio = (s:string) => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-const fecha = (s:string) => s.split('-').reverse().join('/');
+export const limpio = (s:string) => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+export const fecha = (s:string) => s.split('-').reverse().join('/');
 export type Ficha = {titulo:string; detalle:string; limite:string; porcentaje?:number};
 export function ficha(o:Objetivo, limite=o.fin):Ficha {
   const valor=o.avances[0]?.valor;

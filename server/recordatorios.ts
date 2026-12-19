@@ -1,3 +1,4 @@
+import { destinatarios, esLunes, informe, type Cuenta } from './informe.js';
 import postgres from 'postgres';
 import { consolidar } from '../src/features/procesos/domain/acumulado.js';
 import { estado, type Objetivo } from '../src/features/procesos/domain/objetivos.js';
@@ -74,7 +75,40 @@ export async function resumenDiario(hoy:string) {
   } finally { await sql.end(); }
 }
 
+export async function informeGerencial(hoy:string) {
+  if (!esLunes(hoy) || !equipo().size) return;
+  const sql=postgres(env.POSTGRES_URL!,{max:1,prepare:false,ssl:'require',connect_timeout:8});
+  try {
+    const ids=[...equipo()];
+    const cuentas=await sql<Cuenta[]>`
+      select u.id::int as id,u.full_name as nombre,u.email,r.code='admin' as admin
+      from public.users u join public.roles r on r.id=u.role_id
+      where u.active and u.id in ${sql(ids)} order by u.id`;
+    const gerencia=destinatarios(cuentas);
+    if (!gerencia.length) return;
+    const metas=await sql<{meta:Objetivo}[]>`
+      select to_jsonb(o) || jsonb_build_object('avances',coalesce((
+        select jsonb_build_array(jsonb_build_object('valor',a.valor,'fecha',a.fecha))
+        from procesos.avances_plan a where a.objetivo=o.id order by a.id desc limit 1
+      ),'[]'::jsonb)) as meta from procesos.objetivos o
+      where o.inicio<=${hoy}::date and o.responsable in ${sql(ids)}`;
+    const correo=informe(hoy,metas.map(m=>m.meta),cuentas);
+    let fallos=0;
+    for (const persona of gerencia) {
+      try { await enviar(persona.email,correo,'gerencia-'+hoy+'-'+persona.id); }
+      catch { fallos++; }
+      await new Promise(resolve=>setTimeout(resolve,550));
+    }
+    if (fallos) throw Error('Informe gerencial pendiente');
+  } finally { await sql.end(); }
+}
+
 export async function diario(hoy:string) {
+  try { await personales(hoy); }
+  finally { await informeGerencial(hoy); }
+}
+
+async function personales(hoy:string) {
   let fallos=0;
   for (const {uid,nombre,email,fichas} of await resumenDiario(hoy)) {
     try {
