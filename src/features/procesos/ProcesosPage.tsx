@@ -5,7 +5,7 @@ import { useSeguimiento } from './services/seguimiento-demo';
 // como registros, el avance manual de los indicadores que no se calculan solos, y el tablero con semáforo,
 // los incumplidos y el historial que se llevan a la reunión mensual (E.01).
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, CircleCheck, CircleDashed, CircleAlert, CircleX, Gauge, Bell, ClipboardList, Users, FolderOpen, ExternalLink, History, LayoutDashboard, PencilLine, Zap } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
 import { Cargando } from '../../components/ui/Cargando';
@@ -48,6 +48,7 @@ const PESTANAS: { id: string; texto: string; tablas: NombreTabla[] }[] = [
   { id: 'metas', texto: 'Metas', tablas: ['metas'] },
 ];
 
+const PanelAreas=DEMO_MODE?lazy(()=>import('./areas/PanelAreas')):null;
 const secciones = [
   { id: 'registro', texto: 'Registrar', icono: PencilLine },
   { id: 'archivos', texto: 'Registros', icono: FolderOpen },
@@ -278,7 +279,7 @@ function EspacioProcesos() {
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const esAdmin = datos?.gerente === true;
-  const [pestana, setPestana] = useState(new URLSearchParams(location.search).get('vista') === 'avisos' ? 'avisos' : new URLSearchParams(location.search).get('vista') === 'objetivos' ? 'objetivos' : CIERRE_DEMO && user?.role === 'admin' ? 'equipo' : 'registro');
+  const [pestana, setPestana] = useState(new URLSearchParams(location.search).get('vista') === 'avisos' ? 'avisos' : new URLSearchParams(location.search).get('vista') === 'objetivos' ? 'objetivos' : DEMO_MODE && (CIERRE_DEMO || new URLSearchParams(location.search).get('vista')==='areas') ? 'areas' : 'registro');
   const [soloAlertas, setSoloAlertas] = useState(false);
   const [mes, setMes] = useState(CIERRE_DEMO ? '2026-12' : currentMonth());
 
@@ -309,15 +310,19 @@ function EspacioProcesos() {
   const totalAvisos = avisos.length + mensajes.filter(m=>!m.atendido && m.destinatario===user?.id).length;
   const opciones = esAdmin ? [...secciones] : secciones.slice(0, 3);
   opciones.splice(1, 0, { id: 'objetivos', texto: 'Objetivos', icono: Target });
+  if(DEMO_MODE) opciones.unshift({id:'areas', texto:'Áreas y costos', icono:LayoutDashboard});
   const vista = opciones.find((opcion) => opcion.id === pestana)?.id ?? 'registro';
   return (
     <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-7" data-testid="procesos">
       <PageHeader title="Procesos y calidad" subtitle={DEMO_MODE ? 'Demo local · Los cambios se restablecen al recargar.' : undefined}
-        actions={vista !== 'objetivos' && vista !== 'avisos' && (vista !== 'archivos' || !esAdmin) && <MonthSelect id="procesos-mes" label="Mes de seguimiento" value={mes} months={meses} onChange={setMes} className="flex items-center gap-2 [&>label]:sr-only" />} />
+        actions={vista !== 'areas' && vista !== 'objetivos' && vista !== 'avisos' && (vista !== 'archivos' || !esAdmin) && <MonthSelect id="procesos-mes" label="Mes de seguimiento" value={mes} months={meses} onChange={setMes} className="flex items-center gap-2 [&>label]:sr-only" />} />
       {error && <ErrorBanner message={error} onRetry={() => void cargar()} />}
       {aviso && <Card className="mb-4"><p className="bb-body text-sm text-ink-soft">{aviso}</p></Card>}
       {!datos && !error && !aviso && <Cargando />}
-      {datos && (
+      {datos && vista==='areas' && PanelAreas && user && <Suspense fallback={<Cargando/>}>
+        <PanelAreas persona={user.email.split('@')[0].replace(/^./,s=>s.toUpperCase())} gerente={esAdmin} mes={mes} meses={meses} cambiarMes={setMes} ir={setPestana} indicadores={indicadores} seguimiento={datos.seguimiento}/>
+      </Suspense>}
+      {datos && vista!=='areas' && (
         <>
           <nav aria-label="Secciones de procesos" className="mb-6 flex flex-wrap gap-1 border-b border-line pb-2">
             {opciones.map(({ id, texto, icono: Icono }) => (
