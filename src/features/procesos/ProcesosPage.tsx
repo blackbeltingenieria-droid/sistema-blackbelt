@@ -317,7 +317,7 @@ function EspacioProcesos() {
             ))}
           </nav>
           {DEMO_MODE && user && (vista === 'objetivos'
-            ? <Metas usuario={user.id} gerente={esAdmin} />
+            ? <Metas usuario={user.id} gerente={esAdmin} indicadores={indicadores} />
             : ['registro','equipo','tablero','avisos'].includes(vista) && <ResumenMetas usuario={user.id} gerente={esAdmin} abrir={() => setPestana('objetivos')} />)}
           {['registro', 'archivos', 'equipo'].includes(vista) && (
             <MiTrabajo ir={setPestana} cambiarMes={setMes} key={vista + mes + user?.id} vista={vista} datos={datos} indicadores={indicadores} mes={mes} esAdmin={esAdmin} recargar={() => void cargar()} />

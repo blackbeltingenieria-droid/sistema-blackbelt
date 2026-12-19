@@ -1,3 +1,5 @@
+import { CATALOGO, CATALOGO_POR_COD } from '../domain/catalogo';
+import type { Indicador } from '../domain/indicadores';
 import { consolidar, semanasDe, vinculadas, sumable } from '../domain/acumulado';
 import { notificarAvance, useSeguimiento } from '../services/seguimiento-demo';
 import { SeguimientoMeta } from './SeguimientoMeta';
@@ -36,7 +38,7 @@ export function ResumenMetas(props:Perfil & {abrir:()=>void}) {
   </button></>;
 }
 
-export function Metas({usuario,gerente}:Perfil) {
+export function Metas({usuario,gerente,indicadores}:Perfil & { indicadores:Indicador[] }) {
   const hoy = todayIso();
   const [frecuencia,frecuenciaEn] = useState<Frecuencia>('Semana');
   const [base,fechaEn] = useState(hoy);
@@ -47,6 +49,23 @@ export function Metas({usuario,gerente}:Perfil) {
   const [directorio,mostrar] = useState(false);
   const [proceso,configurar] = useState<Proceso|null>(null);
   const [meta,definir] = useState<Objetivo|null>(null);
+  const catalogo = CATALOGO.filter(i=>i.proceso===meta?.proceso);
+  const seleccionado = catalogo.find(i=>i.cod===meta?.codigoIndicador);
+  const general = seleccionado?.cod==='E.01.I01';
+  const fijo = !!seleccionado && !general;
+  const referencia = indicadores.find(i=>i.cod===seleccionado?.cod);
+  function escoger(codigo:string) {
+    if (!meta) return;
+    const ficha = catalogo.find(i=>i.cod===codigo);
+    const ref = indicadores.find(i=>i.cod===codigo);
+    const directo = ficha && codigo!=='E.01.I01';
+    const titular = personas.find(p=>p.nombre===ficha?.responsable.split(' (')[0]);
+    definir({...meta, codigoIndicador:codigo, indicador:directo?ficha.nombre:'',
+      unidad:directo?ficha.unidad:'unidades', menor:directo ? (ref?.sentido ?? ficha.sentido)==='menor' : false,
+      responsable:titular?.id || procesos.find(p=>p.codigo===meta.proceso)?.responsable || usuario,
+      meta:directo ? ref?.meta?.verde ?? 1 : 1, noSumar:false });
+    fallo('');
+  }
   const [avance,actualizar] = useState<Objetivo|null>(null);
   const [error,fallo] = useState('');
   const [mensaje,avisar] = useState('');
@@ -75,7 +94,7 @@ export function Metas({usuario,gerente}:Perfil) {
   const filas = lista.filter(o=>coincide(o,filtro));
   const cerrar = () => { configurar(null); definir(null); actualizar(null); fallo(''); };
   function nuevo(p:Proceso) {
-    definir({id:0, nombre:'', indicador:'', proceso:p.codigo, frecuencia, ...actual,
+    definir({id:0, codigoIndicador:CATALOGO.some(i=>i.proceso===p.codigo)?'':'otro', nombre:'', indicador:'', proceso:p.codigo, frecuencia, ...actual,
       responsable:persona || p.responsable || usuario, unidad:'unidades', meta:1, menor:false,avances:[]});
   }
   function guardar(e:FormEvent<HTMLFormElement>) {
@@ -99,6 +118,7 @@ export function Metas({usuario,gerente}:Perfil) {
       avisar(p.codigo+' · '+p.nombre+' guardado. Use «Crear objetivo» para asignar la primera meta.');
     } else if (gerente && meta) {
       const o = {...meta, noSumar:form.has('noSumar'), nombre:dato('nombre'), indicador:dato('indicador'), unidad:dato('unidad'), meta:Number(dato('meta')), menor:dato('sentido')==='max', responsable:Number(dato('responsable'))};
+      if (general && o.indicador.toLowerCase()===seleccionado?.nombre.toLowerCase()) return fallo('Especifique un resultado concreto para evitar contar el indicador general dentro de sí mismo.');
       const problema = validarObjetivo(o,objetivos);
       if (problema) return fallo(problema);
       if (o.id) objetivos[objetivos.findIndex(x=>x.id===o.id)] = o;
@@ -174,6 +194,7 @@ export function Metas({usuario,gerente}:Perfil) {
           <div className="flex flex-wrap justify-between gap-1 text-ink-soft"><span>{o.proceso} · {NOMBRES[o.proceso]} · {nombre(o.responsable)}</span>
             <strong className={situacion==='En meta'?'text-ok':hoy>o.fin?'text-peligro':'text-ink'}>{situacion}</strong></div>
           <h3 className="mt-3 text-lg font-semibold">{o.nombre}</h3>
+          {o.codigoIndicador && CATALOGO_POR_COD.has(o.codigoIndicador) && <p className="text-xs text-ink-soft">{o.codigoIndicador}{o.codigoIndicador==='E.01.I01'?' · Cumplimiento de objetivos':''}</p>}
           <p>{o.indicador} · {o.menor?'Máximo':'Mínimo'} {o.meta} {o.unidad}</p>
           <p className="my-3 text-base font-medium">{ultimo?'Actual · '+ultimo.valor+' '+o.unidad:'Sin avance registrado'}
             {ultimo && grupo(o)!=='En meta' && ' · '+(o.menor?'Exceso de ':'Faltan ')+Number(Math.abs(o.meta-ultimo.valor).toFixed(6))}</p>
@@ -219,21 +240,43 @@ export function Metas({usuario,gerente}:Perfil) {
         {meta && <>
           <label>Proceso<select className={campo} value={meta.proceso} onChange={e=>{
             const p=activos.find(x=>x.codigo===e.target.value)!;
-            definir({...meta,proceso:p.codigo,responsable:p.responsable||usuario});
+            definir({...meta,proceso:p.codigo,responsable:p.responsable||usuario,
+              codigoIndicador:CATALOGO.some(i=>i.proceso===p.codigo)?'':'otro',
+              indicador:'',unidad:'unidades',menor:false,meta:1,noSumar:false});
+            fallo('');
           }}>{activos.map(p=><option key={p.codigo} value={p.codigo}>{p.codigo} · {p.nombre}</option>)}</select></label>
+          <label className="sm:col-span-2">Indicador del proceso
+            <select className={campo} required value={meta.codigoIndicador ?? 'otro'} onChange={e=>escoger(e.target.value)}>
+              <option value="" disabled>Seleccione un indicador</option>
+              {catalogo.map(i=><option key={i.cod} value={i.cod}>{i.cod} · {i.nombre}</option>)}
+              <option value="otro">Otro · Definir una medida específica</option>
+            </select>
+          </label>
+          {seleccionado && <div className="rounded-lg bg-canvas p-3 sm:col-span-2">
+            <strong>{seleccionado.nombre} · {seleccionado.frecuencia}</strong>
+            <p>{seleccionado.formula}</p>
+            {general ? <p className="mt-1">Este porcentaje resume todos los objetivos del mes. Registre aquí la cantidad que debe lograr el responsable, por ejemplo, fichas completadas.</p>
+              : <p className="mt-1 text-ink-soft">Fuente · {seleccionado.fuente}. {referencia?.meta && (referencia.metaProvisional?'Meta provisional':'Meta de referencia')+' · '+referencia.meta.verde+' '+seleccionado.unidad+'.'} El avance de este objetivo se registra por separado del indicador oficial.</p>}
+          </div>}
+          {!catalogo.length && <p className="sm:col-span-2">Este proceso aún no tiene indicadores en el catálogo. Defina una medida para el objetivo.</p>}
           <label>Responsable<select name="responsable" className={campo} value={meta.responsable} onChange={e=>definir({...meta,responsable:+e.target.value})}>{opciones}</select></label>
           <label className="sm:col-span-2">¿Qué se quiere conseguir?<input className={campo} required name="nombre" placeholder="Ej. Ampliar la red de aliados" defaultValue={meta.nombre}/></label>
-          <label className="sm:col-span-2">Indicador que va a medir<input className={campo} required name="indicador" placeholder="Ej. Convenios firmados" defaultValue={meta.indicador}/></label>
+          {fijo ? <input type="hidden" name="indicador" value={meta.indicador}/> :
+            meta.codigoIndicador!=='' && <label className="sm:col-span-2">{general?'Resultado que se contará':'Indicador que va a medir'}
+              <input key={meta.proceso+meta.codigoIndicador} className={campo} required name="indicador" placeholder={general?'Ej. Fichas completadas':'Ej. Convenios firmados'} defaultValue={meta.indicador}/>
+            </label>}
           <label>Frecuencia<select className={campo} value={meta.frecuencia} onChange={e=>{
             const f=e.target.value as Frecuencia;
             definir({...meta,frecuencia:f,...periodo(meta.inicio<=hoy && hoy<=meta.fin?hoy:meta.inicio,f)});
           }}><option value="Semana">Semanal</option><option value="Mes">Mensual</option></select></label>
           <label>Fecha dentro del período<input type="date" required className={campo} value={meta.inicio} onChange={e=>{if(e.target.value) definir({...meta,...periodo(e.target.value,meta.frecuencia)})}}/></label>
           <p className="sm:col-span-2">Período completo · {rango(meta)}</p>
-          <label>Se cumple con<select name="sentido" className={campo} defaultValue={meta.menor?'max':'min'}><option value="min">Al menos</option><option value="max">Como máximo</option></select></label>
+          <div key={meta.proceso+meta.codigoIndicador} className="contents">
+          <label>Se cumple con<select name="sentido" className={campo} defaultValue={meta.menor?'max':'min'}>{(!fijo || !meta.menor) && <option value="min">Al menos</option>}{(!fijo || meta.menor) && <option value="max">Como máximo</option>}</select></label>
           <label>Meta<input className={campo} required name="meta" type="number" min="0" step="any" defaultValue={meta.meta}/></label>
-          <label className="sm:col-span-2">Unidad de medida<input required name="unidad" className={campo} defaultValue={meta.unidad} placeholder="Ej. convenios, % o S/"/></label>
+          <label className="sm:col-span-2">Unidad de medida<input required name="unidad" readOnly={fijo} className={campo} defaultValue={meta.unidad} placeholder="Ej. convenios, % o S/"/></label>
           <label className="sm:col-span-2"><input type="checkbox" name="noSumar" defaultChecked={meta.noSumar}/> Usar registro independiente para valores que no se suman, como saldos o promedios.</label>
+          </div>
           <p className="sm:col-span-2 text-xs">Revise la meta sugerida antes de guardar. La suma automática usa la última cifra de cada semana. Los porcentajes y límites máximos se registran por separado.</p>
           <p className="sm:col-span-2">La meta queda fija tras el primer avance. Para repetirla, copie el objetivo al siguiente período.</p>
         </>}
