@@ -1,3 +1,5 @@
+import { AvanceEquipo } from './AvanceEquipo';
+import { fraccion, porcentaje } from '../domain/avance';
 import { useState, type FormEvent } from 'react';
 import { Modal } from '../../../components/ui/kit';
 import { todayIso } from '../../../lib/autofill';
@@ -124,15 +126,18 @@ export function Metas({usuario,gerente}:Perfil) {
         <select aria-label="Filtrar proceso" className={boton+' max-w-full'} value={codigo} onChange={e=>{filtrarProceso(e.target.value);filtrar('')}}><option value="">Todos los procesos</option>
           {disponibles.map(p=><option key={p.codigo} value={p.codigo}>{p.codigo} · {p.nombre}</option>)}</select>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{['','En meta','Meta no alcanzada','Sin dato'].map(g=>
-        <button key={g} aria-pressed={g===filtro} className={caja+' text-left '+(g===filtro?'ring-2 ring-gold':'')} onClick={()=>filtrar(g===filtro?'':g)}>
-          <strong className="block text-2xl">{g?lista.filter(o=>grupo(o)===g).length:lista.length}</strong>{g||'Total'}
-        </button>)}</div>
-      <p className="text-ink-soft">{lista.length>0 && <strong>{Math.round(100*lista.filter(o=>grupo(o)==='En meta').length/lista.length)} % en meta · </strong>}
-        Las semanas y los meses se registran por separado. {gerente && frecuencia==='Mes' && 'Para el cierre general, abra Registrar → Cumplimiento de objetivos → Usar estas cantidades y guarde.'}</p>
+      {gerente && <AvanceEquipo lista={lista} persona={persona} futuro={actual.inicio>hoy}
+        elegir={id=>{filtrarPersona(id);filtrar('');avisar('')}} />}
+      <div className="flex flex-wrap items-center gap-2" aria-label="Filtrar detalle por estado">
+        {['','En meta','Meta no alcanzada','Sin dato'].map(g=>
+          <button key={g} aria-pressed={g===filtro} className={g===filtro?principal:boton} onClick={()=>filtrar(g===filtro?'':g)}>
+            {g||'Todos'} ({g?lista.filter(o=>grupo(o)===g).length:lista.length})
+          </button>)}
+      </div>
+      <p className="text-xs text-ink-soft">Las semanas y los meses se registran por separado. {gerente && frecuencia==='Mes' && 'Para el cierre general, abra Registrar → Cumplimiento de objetivos → Usar estas cantidades y guarde.'}</p>
       {!filas.length && <p className={caja}>{filtro||persona||codigo?<button className="underline" onClick={()=>{filtrar('');filtrarPersona(0);filtrarProceso('')}}>Sin coincidencias. Quitar filtros</button>:gerente?'No hay metas. Cree un objetivo o copie uno del período anterior.':'Aún no tiene objetivos asignados para este período.'}</p>}
       <div className="grid gap-3 lg:grid-cols-2">{filas.map(o=>{
-        const ultimo=o.avances[0], situacion=estado(o,hoy);
+        const ultimo=o.avances[0], situacion=estado(o,hoy), avanceObjetivo=fraccion(o);
         const procesoActual=procesos.find(p=>p.codigo===o.proceso);
         return <article className={caja+' min-w-0 break-words'} key={o.id}>
           <div className="flex flex-wrap justify-between gap-1 text-ink-soft"><span>{o.proceso} · {NOMBRES[o.proceso]} · {nombre(o.responsable)}</span>
@@ -141,7 +146,10 @@ export function Metas({usuario,gerente}:Perfil) {
           <p>{o.indicador} · {o.menor?'Máximo':'Mínimo'} {o.meta} {o.unidad}</p>
           <p className="my-3 text-base font-medium">{ultimo?'Actual · '+ultimo.valor+' '+o.unidad:'Sin avance registrado'}
             {ultimo && grupo(o)!=='En meta' && ' · '+(o.menor?'Exceso de ':'Faltan ')+Number(Math.abs(o.meta-ultimo.valor).toFixed(6))}</p>
-          {!o.menor && <progress aria-label="Avance" className="mb-3 w-full accent-ink" max={o.meta} value={ultimo?.valor??0}/>}
+          {!o.menor && avanceObjetivo !== null && <div className="mb-3 flex items-center gap-3">
+            <progress aria-label="Avance" className="h-2 min-w-0 flex-1 accent-ink" max={1} value={avanceObjetivo}/>
+            <strong>{porcentaje(avanceObjetivo)} %</strong>
+          </div>}
           <div className="flex flex-wrap gap-2">
             {hoy>=o.inicio && <button className={principal} onClick={()=>actualizar(o)}>{ultimo?'Actualizar avance':'Registrar avance'}</button>}
             {gerente && !procesoActual?.archivado && <>

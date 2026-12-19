@@ -47,6 +47,7 @@ try {
    await clic('Objetivos');
    if(['Teddy','Jeferson'].includes(persona)){
      assert.equal(await boton('Configurar procesos').count(),0);
+     assert.equal(await p.getByRole('region',{name:'Avance por responsable'}).count(),0);
      assert.equal(await tarjeta('Alinear al equipo').count(),0);
    }
    await clic(/^(Actualizar|Registrar) avance$/,tarjeta(titulo));
@@ -56,6 +57,13 @@ try {
  }
  assert.match(await tarjeta('Renovar convenios').innerText(),/En meta/);
  assert.match(await tarjeta('Difundir la marca').innerText(),/Por alcanzar/);
+ const resumen=p.getByRole('region',{name:'Avance por responsable'});
+ await clic(/^Jeferson/,resumen);
+ assert.match(await resumen.innerText(),/67 %/);
+ assert.match(await resumen.innerText(),/0 de 1 objetivo cumplido/);
+ assert.equal(await tarjeta('Renovar convenios').count(),0);
+ await clic('Ver todo el equipo');
+ assert.match(await resumen.innerText(),/1 de 2 objetivos cumplidos/);
  await clic('Mes');
  await clic('Actualizar avance',tarjeta('Alinear al equipo'));
  await campo('valor').fill('20');
