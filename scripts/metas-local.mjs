@@ -28,6 +28,11 @@ try {
  await p.goto('http://localhost:5173/procesos',{timeout:25000});
  await clic(/DEMO - Henry/);
  await clic('Objetivos');
+ await clic('Mes');
+ const inicial=await p.getByRole('region',{name:'Resultados mensuales de la organización'}).innerText();
+ assert.match(inicial,/78[.,]6 %/);
+ assert.match(inicial,/43[.,]8 %/);
+ console.log(inicial);
  const equipo=p.getByRole('region',{name:'Avance por responsable'});
  for (const [periodo,datos] of [['Mes',[[94,3],[75,1],[85,2],[61,1]]],['Semana',[[85,2],[65,2],[45,1],[75,1]]]]) {
    await clic(periodo);
@@ -117,10 +122,15 @@ try {
  await clic('Mes');
  assert.match(await tarjeta('Alinear al equipo').innerText(),/Actual · 20 acuerdos/);
  await clic('Registrar');
- await clic(/Cumplimiento de objetivos/,p.locator('aside').filter({hasText:'Revise sus indicadores'}));
- await clic('Usar estas cantidades');
- assert.equal(await p.inputValue('#mediciones-valor'),'50');
- await guardar();
+ const balance=p.getByRole('region',{name:'Resultados mensuales de la organización'});
+ for (const vista of ['Registrar','Equipo','Indicadores','Revisión mensual']) {
+   await clic(vista);
+   const texto=await balance.innerText();
+   assert.match(texto,/8 de 16 objetivos cumplidos/);
+   assert.match(texto,/50 %/);
+   assert.match(texto,/Avance promedio/);
+ }
+ assert.equal(await boton(/^Cumplimiento de objetivos .*Editar/).count(),0);
  await clic('Objetivos');
  await clic('Nuevo objetivo');
  const dialogo=p.getByRole('dialog');

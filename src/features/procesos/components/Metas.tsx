@@ -1,3 +1,5 @@
+import { BalanceObjetivos } from './BalanceObjetivos';
+import { resumenMensual } from '../domain/avance';
 import { CATALOGO, CATALOGO_POR_COD } from '../domain/catalogo';
 import type { Indicador } from '../domain/indicadores';
 import { consolidar, semanasDe, vinculadas, sumable } from '../domain/acumulado';
@@ -38,7 +40,7 @@ export function ResumenMetas(props:Perfil & {abrir:()=>void}) {
   </button></>;
 }
 
-export function Metas({usuario,gerente,indicadores}:Perfil & { indicadores:Indicador[] }) {
+export function Metas({usuario,gerente,indicadores,alCambiar}:Perfil & { indicadores:Indicador[]; alCambiar:(plan:Objetivo[])=>void }) {
   const hoy = todayIso();
   const [frecuencia,frecuenciaEn] = useState<Frecuencia>('Semana');
   const [base,fechaEn] = useState(hoy);
@@ -126,6 +128,7 @@ export function Metas({usuario,gerente,indicadores}:Perfil & { indicadores:Indic
       frecuenciaEn(o.frecuencia); fechaEn(o.inicio); filtrarProceso(o.proceso); filtrarPersona(0); filtrar(''); mostrar(false);
       avisar('Objetivo asignado a '+nombre(o.responsable)+'. El filtro muestra el proceso elegido.');
     }
+    if (gerente && (avance || meta)) alCambiar([...objetivos]);
     cerrar();
   }
 
@@ -175,6 +178,7 @@ export function Metas({usuario,gerente,indicadores}:Perfil & { indicadores:Indic
         <select aria-label="Filtrar proceso" className={boton+' max-w-full'} value={codigo} onChange={e=>{filtrarProceso(e.target.value);filtrar('')}}><option value="">Todos los procesos</option>
           {disponibles.map(p=><option key={p.codigo} value={p.codigo}>{p.codigo} · {p.nombre}</option>)}</select>
       </div>
+      {gerente && frecuencia==='Mes' && <BalanceObjetivos mes={actual.inicio.slice(0,7)} resumen={resumenMensual(objetivos,actual.inicio.slice(0,7))}/>}
       {gerente && <AvanceEquipo lista={lista} persona={persona} futuro={actual.inicio>hoy}
         elegir={id=>{filtrarPersona(id);filtrar('');avisar('')}} />}
       <div className="flex flex-wrap items-center gap-2" aria-label="Filtrar detalle por estado">
@@ -183,7 +187,7 @@ export function Metas({usuario,gerente,indicadores}:Perfil & { indicadores:Indic
             {g||'Todos'} ({g?lista.filter(o=>coincide(o,g)).length:lista.length})
           </button>)}
       </div>
-      <p className="text-xs text-ink-soft">Los totales semanales se suman al mes del lunes de cada semana si coinciden el proceso, el responsable, el indicador y la unidad. {gerente && frecuencia==='Mes' && 'Para el cierre general, abra Registrar → Cumplimiento de objetivos → Usar estas cantidades y guarde.'}</p>
+      <p className="text-xs text-ink-soft">Los totales semanales se suman al mes del lunes de cada semana si coinciden el proceso, el responsable, el indicador y la unidad. {gerente && frecuencia==='Mes' && 'Los filtros solo cambian el detalle. E.01.I01 se actualiza con todas las metas mensuales.'}</p>
       {!filas.length && <p className={caja}>{filtro||persona||codigo?<button className="underline" onClick={()=>{filtrar('');filtrarPersona(0);filtrarProceso('')}}>Sin coincidencias. Quitar filtros</button>:gerente?'No hay metas. Cree un objetivo o copie uno del período anterior.':'Aún no tiene objetivos asignados para este período.'}</p>}
       <div className="grid gap-3 lg:grid-cols-2">{filas.map(o=>{
         const ultimo=o.avances[0], situacion=estado(o,hoy), avanceObjetivo=fraccion(o);

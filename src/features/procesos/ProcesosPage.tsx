@@ -1,3 +1,4 @@
+import { BalanceObjetivos } from './components/BalanceObjetivos';
 import { useSeguimiento } from './services/seguimiento-demo';
 // features/procesos/ProcesosPage.tsx
 // Página «Procesos y calidad»: los formatos del portafolio de procesos (procesos.blackbeltcorp.com)
@@ -317,8 +318,10 @@ function EspacioProcesos() {
             ))}
           </nav>
           {DEMO_MODE && user && (vista === 'objetivos'
-            ? <Metas usuario={user.id} gerente={esAdmin} indicadores={indicadores} />
+            ? <Metas usuario={user.id} gerente={esAdmin} indicadores={indicadores} alCambiar={plan=>setDatos(prev=>prev && {...prev,plan})} />
             : ['registro','equipo','tablero','avisos'].includes(vista) && <ResumenMetas usuario={user.id} gerente={esAdmin} abrir={() => setPestana('objetivos')} />)}
+          {esAdmin && ['registro','equipo','tablero'].includes(vista) &&
+            <BalanceObjetivos mes={mes} resumen={indicadores.find(i=>i.cod==='E.01.I01')?.resumen}/>}
           {['registro', 'archivos', 'equipo'].includes(vista) && (
             <MiTrabajo ir={setPestana} cambiarMes={setMes} key={vista + mes + user?.id} vista={vista} datos={datos} indicadores={indicadores} mes={mes} esAdmin={esAdmin} recargar={() => void cargar()} />
           )}

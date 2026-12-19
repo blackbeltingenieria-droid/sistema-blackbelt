@@ -1,8 +1,7 @@
-import { consolidar } from '../domain/acumulado';
 import { todayIso } from '../../../lib/autofill';
 import { demoUsers } from '../../demo/demo-data';
 import { NOMBRES } from '../domain/mapa';
-import { estado, periodo, type Objetivo, type Proceso } from '../domain/objetivos';
+import { periodo, type Objetivo, type Proceso } from '../domain/objetivos';
 
 export const personas = (demoUsers ?? []).filter(u => /^(henry|johann|teddy|jeferson)@/.test(u.email))
   .map(u => ({ id: u.id, nombre: u.email[0].toUpperCase() + u.email.split('@')[0].slice(1) }));
@@ -79,10 +78,4 @@ if (demoUsers) {
       }
     }
   }
-}
-
-export function cierreMensual(mes: string) {
-  const lista = consolidar(objetivos).filter(o => o.frecuencia === 'Mes' && o.inicio.slice(0,7) === mes);
-  return { numerador:lista.filter(o => estado(o,todayIso()) === 'En meta').length, denominador:lista.length,
-    pendientes:lista.filter(o => !o.avances.length).length };
 }

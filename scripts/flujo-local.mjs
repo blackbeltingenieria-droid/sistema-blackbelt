@@ -39,7 +39,7 @@ try{
  await p.getByText(/Demo local · Sin conexión/).first().waitFor();
  await clic('Caso');await llenar('casos',{codigo:'INV-024',cliente:'Proyecto Horizonte',fecha_contrato:'2026-12-10',fecha_inicio:'2026-12-11'});
  await p.selectOption('#casos-responsable','Teddy');await asignar('Teddy');await guardar();
- await medir(/Cumplimiento de objetivos/,'4','5');
+ assert.match(await p.getByRole('region',{name:'Resultados mensuales de la organización'}).innerText(),/7 de 16 objetivos cumplidos/);
  await perfil('Johann');
  await clic('Reunión');await llenar('reuniones',{asistentes:'Henry, Johann, Teddy y Jeferson',notas:'Verificar la campaña de diciembre'});await guardar();
  await clic(/Añadir acuerdo a esta/);
@@ -64,12 +64,13 @@ try{
 
  const ficha=nombre=>p.locator('details').filter({has:p.locator('summary strong').filter({hasText:nombre})}).first()
  for(const [nom,indicador,resultado,estado] of [
- ['Henry','Cumplimiento de objetivos','80 %','Atención'],
+ ['Henry','Cumplimiento de objetivos','43.8 %','Fuera de meta'],
  ['Johann','Expedientes completos','90 %','En meta'],
  ['Teddy','Conformidad de trabajos con aliados','90 %','En meta'],
  ['Jeferson','Costo de captación por Ads','S/ 150','Fuera de meta']]){
  const area=ficha(nom)
  await area.locator('summary').first().click()
+ if(nom==='Henry') await area.getByText(/Resultados automáticos/).click();
  const fila=area.locator('strong').filter({hasText:indicador}).first().locator('../..')
  const texto=await fila.innerText()
  console.log(nom,texto)

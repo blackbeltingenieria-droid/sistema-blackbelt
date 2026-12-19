@@ -1,3 +1,4 @@
+import { BalanceObjetivos } from './BalanceObjetivos';
 import { useEffect, useState } from 'react';
 import { monthLabel } from '../../../lib/format';
 import type { AuthUser } from '../../auth/types';
@@ -79,6 +80,7 @@ export function RevisionMensual({ datos, indicadores, mes, usuario, esAdmin, rec
           {actas.map((a, posicion) => <option key={a.id} value={a.id}>Acta {actas.length - posicion} · {new Date(a.creada_en).toLocaleString('es-PE')}</option>)}
         </select>
       </div>
+      <BalanceObjetivos mes={mes} resumen={filas.find(i=>i.cod==='E.01.I01')?.resumen} historico={!!acta}/>
       <p className="my-3 text-sm">
         {filas.filter((i) => i.semaforo === 'verde').length} de {evaluables.length} evaluables en meta · {filas.filter((i) => i.metaProvisional).length} metas provisionales
       </p>

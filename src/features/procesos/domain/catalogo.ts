@@ -1,3 +1,4 @@
+import { DEMO_MODE } from '../../../lib/demo-mode';
 // features/procesos/domain/catalogo.ts
 // Catálogo de los 36 indicadores del portafolio de procesos (procesos.blackbeltcorp.com, datos.js v0.12).
 // origen 'auto': el sistema los calcula con los formatos (domain/indicadores.ts).
@@ -26,7 +27,7 @@ const d = (cod: string, nombre: string, unidad: string, frecuencia: string, resp
   ({ cod, proceso: cod.slice(0, 4), nombre, unidad, frecuencia, responsable, formula, fuente, sentido, origen });
 
 export const CATALOGO: DefIndicador[] = [
-  d('E.01.I01', 'Cumplimiento de objetivos', '%', 'Mensual', 'Henry', 'Objetivos cumplidos ÷ objetivos planificados × 100', 'Plan mensual y actas de revisión', 'manual'),
+  d('E.01.I01', 'Cumplimiento de objetivos', '%', 'Mensual', 'Henry', 'Objetivos cumplidos ÷ objetivos planificados × 100', DEMO_MODE ? 'Objetivos mensuales del equipo' : 'Plan mensual y actas de revisión', DEMO_MODE ? 'auto' : 'manual'),
   d('E.01.I02', 'Cumplimiento de acuerdos', '%', 'Mensual', 'Johann', 'Acuerdos cumplidos en la fecha ÷ acuerdos con fecha vencida × 100', 'FO-E01-01 Acta de reunión', 'auto'),
   d('E.01.I03', 'Reuniones de calidad y planeamiento realizadas', '%', 'Mensual', 'Johann', 'Reuniones realizadas ÷ reuniones programadas × 100', 'Actas', 'manual'),
   d('E.02.I01', 'Procesos estandarizados aprobados', '%', 'Mensual', 'Johann', 'Procesos con documentación aprobada por Henry ÷ 17 procesos del mapa × 100', 'Portafolio de procesos', 'manual'),

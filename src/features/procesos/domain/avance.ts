@@ -1,3 +1,4 @@
+import { consolidar } from './acumulado';
 import type { Objetivo } from './objetivos';
 
 // Un límite máximo es una condición de cumplimiento, no una cantidad acumulable.
@@ -20,4 +21,15 @@ export function resumenAvance(lista: Objetivo[]) {
   const suma = valores.reduce<number>((s, v) => s + (v ?? 0), 0);
   const avance = total === sinDato ? null : porcentaje(suma / total);
   return { total, cumplidos, sinDato, avance };
+}
+
+/** Un objetivo mensual equivale a un voto. Las semanas solo aportan cantidades. */
+export function resumenMensual(plan: Objetivo[], mes: string) {
+  const delMes = plan.filter(o => o.inicio.slice(0,7) === mes);
+  const lista = consolidar(delMes).filter(o => o.frecuencia === 'Mes');
+  const { cumplidos, total, sinDato } = resumenAvance(lista);
+  const suma = lista.reduce((s,o) => s + (fraccion(o) ?? 0), 0);
+  const tasa = (valor:number) => !total || sinDato === total ? null :
+    valor === total ? 100 : Math.min(99.9, Math.round(valor * 1000 / total) / 10);
+  return { total, cumplidos, sinDato, avance:tasa(suma), cumplimiento:tasa(cumplidos) };
 }

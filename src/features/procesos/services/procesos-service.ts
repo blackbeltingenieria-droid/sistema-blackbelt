@@ -1,3 +1,4 @@
+import { objetivos } from './plan-demo';
 import cierre from './cierre-demo.json';
 import { revisar } from '../domain/revision';
 import { calcularIndicadores } from '../domain/indicadores';
@@ -34,7 +35,7 @@ function mem(): Record<NombreTabla, Registro[]> {
         memoria[tabla] = [...structuredClone(filas), ...memoria[tabla].filter(f => !filas.some(r => r.id === f.id))];
       }
       const periodo = '2026-12';
-      const indicadores = calcularIndicadores(memoria, periodo, '2026-12-15');
+      const indicadores = calcularIndicadores({...memoria, plan:objetivos}, periodo, '2026-12-15');
       actas.push({ id:'demo-diciembre', periodo, autor:'Henry · Demo', creada_en:'2026-12-15T15:00:00Z',
         decisiones:cierre.decisiones, filas:structuredClone(revisar(indicadores, memoria.seguimiento, periodo)) });
     }
@@ -66,7 +67,7 @@ async function listar(tabla: NombreTabla, actor: Awaited<ReturnType<typeof acces
     return data;
   }
   if (!isSupabaseConfigured()) {
-    const filas = mem()[tabla].filter((f) => permite(actor, tabla, f, mem().casos));
+    const filas = mem()[tabla].filter((f) => !(DEMO_MODE && tabla === 'mediciones' && f.indicador === 'E.01.I01') && permite(actor, tabla, f, mem().casos));
     const { key, asc } = def.orden;
     return filas.sort((a, b) => (String(a[key] ?? '') < String(b[key] ?? '') ? (asc ? -1 : 1) : (asc ? 1 : -1)));
   }
@@ -76,6 +77,7 @@ async function listar(tabla: NombreTabla, actor: Awaited<ReturnType<typeof acces
 }
 
 export async function guardar(user: AuthUser, tabla: NombreTabla, registro: Registro): Promise<Registro> {
+  if (DEMO_MODE && tabla === 'mediciones' && registro.indicador === 'E.01.I01') throw Error('El cumplimiento se calcula desde Objetivos.');
   const actor = await acceso(user);
   if (!isSupabaseConfigured()) {
     const original = registro.id == null ? undefined : mem()[tabla].find((f) => f.id === registro.id);
@@ -127,7 +129,7 @@ export async function eliminar(user: AuthUser, tabla: NombreTabla, registro: Reg
 export async function cargarDatos(user: AuthUser): Promise<Datos & { gerente: boolean; reuniones: Registro[]; lecciones: Registro[]; seguimiento: Registro[] }> {
   const actor = await acceso(user);
   const filas = await Promise.all(TODAS.map((t) => listar(t, actor)));
-  return { gerente: actor.gerente, ...Object.fromEntries(TODAS.map((t, i) => [t, filas[i]])) } as unknown as Datos & { gerente: boolean; reuniones: Registro[]; lecciones: Registro[]; seguimiento: Registro[] };
+  return { gerente: actor.gerente, plan:DEMO_MODE && actor.gerente ? [...objetivos] : undefined, ...Object.fromEntries(TODAS.map((t, i) => [t, filas[i]])) } as unknown as Datos & { gerente: boolean; reuniones: Registro[]; lecciones: Registro[]; seguimiento: Registro[] };
 }
 
 const actas: Acta[] = [];

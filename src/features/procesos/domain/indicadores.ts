@@ -1,3 +1,5 @@
+import { resumenMensual } from './avance';
+import type { Objetivo } from './objetivos';
 // features/procesos/domain/indicadores.ts
 // Cálculo de los indicadores del portafolio de procesos a partir de los registros (formatos).
 // Funciones puras: las usan la página y las pruebas. Los códigos coinciden con las fichas de indicador
@@ -7,6 +9,7 @@ import { CATALOGO, CATALOGO_POR_COD, type Sentido } from './catalogo';
 import type { Registro } from './tablas';
 
 export interface Datos {
+  plan?: Objetivo[];
   contactos: Registro[]; casos: Registro[]; partes: Registro[]; entregas: Registro[]; encuestas: Registro[];
   muestreos: Registro[]; no_conformidades: Registro[]; reclamos: Registro[]; acuerdos: Registro[]; metas: Registro[];
   /** Valores registrados a mano (indicadores de origen 'manual'). Opcional para no romper llamadas antiguas. */
@@ -16,6 +19,7 @@ export interface Datos {
 export type Semaforo = 'verde' | 'amarillo' | 'rojo' | 'sin_meta' | 'sin_datos';
 
 export interface Indicador {
+  resumen?: ReturnType<typeof resumenMensual>;
   cod: string;
   nombre: string;
   proceso: string;
@@ -69,14 +73,16 @@ export function calcularIndicadores(d: Datos, mes: string, hoy: string): Indicad
     numerador: number, denominador: number, detalle: string, sentido: Sentido = 'mayor', origen: 'auto' | 'manual' = 'auto') => {
     const meta = metas.get(cod);
     const cat = CATALOGO_POR_COD.get(cod);
-    out.push({
+    const indicador: Indicador = {
       cod, nombre, proceso, unidad, valor, numerador, denominador, detalle,
       sentido: meta?.sentido === 'menor' || meta?.sentido === 'mayor' ? meta.sentido : sentido,
       semaforo: semaforo(valor, meta),
       responsable: cat?.responsable ?? 'Por definir', frecuencia: cat?.frecuencia ?? 'Mensual', origen,
       metaProvisional: !!meta && meta.estado !== 'aprobada',
       meta: meta ? { verde: Number(meta.verde), amarillo: Number(meta.amarillo) } : null,
-    });
+    };
+    out.push(indicador);
+    return indicador;
   };
 
   // ---------- M.01 Gestión comercial
@@ -179,9 +185,17 @@ export function calcularIndicadores(d: Datos, mes: string, hoy: string): Indicad
   add('E.02.I05', 'Reclamos atendidos en plazo', 'E.02', '%', pct(enPlazo, reclamosMes.length), enPlazo, reclamosMes.length,
     `${enPlazo} de ${reclamosMes.length} reclamos`);
 
-  // ---------- Indicadores de registro manual (pestaña «Registrar avance»)
+  // E.01.I01 se alimenta del plan cuando está habilitado el seguimiento de objetivos.
+  const general = CATALOGO_POR_COD.get('E.01.I01')!;
+  if (d.plan || general.origen === 'auto') {
+    const r = resumenMensual(d.plan ?? [], mes);
+    const detalle = !r.total ? 'Sin objetivos mensuales' : r.avance === null ? 'Sin avances registrados' :
+      r.cumplidos + ' de ' + r.total + ' objetivos cumplidos · Avance promedio ' + r.avance + ' % · ' + r.sinDato + ' sin dato';
+    add(general.cod, general.nombre, general.proceso, general.unidad, r.cumplimiento, r.cumplidos, r.total, detalle).resumen = r;
+  }
   const medidas = new Map((d.mediciones ?? []).filter((m) => m.periodo === mes).map((m) => [String(m.indicador), m]));
   for (const cat of CATALOGO.filter((c) => c.origen === 'manual')) {
+    if (d.plan && cat.cod === general.cod) continue;
     const m = medidas.get(cat.cod);
     const valor = m ? num(m.valor) : null;
     const n = m ? num(m.numerador) : null, den = m ? num(m.denominador) : null;
@@ -243,6 +257,7 @@ export function incumplidos(indicadores: Indicador[]): Indicador[] {
 /** Meses (AAAA-MM) con algún registro, del más reciente al más antiguo; incluye siempre el mes actual. */
 export function mesesConDatos(d: Datos, mesActual: string): string[] {
   const s = new Set<string>([mesActual]);
+  for (const o of d.plan ?? []) if (o.frecuencia === 'Mes') s.add(o.inicio.slice(0,7));
   const campos: [Registro[], string[]][] = [
     [d.contactos, ['fecha_contacto', 'fecha_meet']], [d.casos, ['fecha_contrato', 'fecha_inicio', 'fecha_cierre']],
     [d.entregas, ['fecha_envio']], [d.encuestas, ['fecha_envio', 'fecha_respuesta']], [d.muestreos, ['fecha']],

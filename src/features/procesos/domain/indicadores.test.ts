@@ -221,3 +221,19 @@ it('calcula el costo de captación en soles por contrato y exige contratos váli
   expect(validar(TABLAS.mediciones, registro)).toBeNull();
   expect(validar(TABLAS.mediciones, { ...registro, denominador: 0 })).toBeTruthy();
 });
+
+it('E.01.I01 usa el cumplimiento automático para el semáforo y descarta la copia manual',()=>{
+  const d = vacio();
+  d.mediciones = [{indicador:'E.01.I01',periodo:'2026-12',valor:100}];
+  d.metas = [{indicador:'E.01.I01',sentido:'mayor',verde:90,amarillo:75}];
+  d.plan = [5,4].map((valor,id)=>({
+    id, responsable:id, nombre:'Plan', proceso:'E.01', indicador:'Fichas', unidad:'fichas',
+    meta:5, menor:false, frecuencia:'Mes',inicio:'2026-12-01',fin:'2026-12-31',
+    avances:[{valor,autor:'Johann',nota:'',fecha:'2026-12-14'}],
+  }));
+  const filas = calcularIndicadores(d,'2026-12','2026-12-15');
+  expect(filas).toHaveLength(36);
+  expect(filas.filter(i=>i.cod==='E.01.I01')).toMatchObject([{
+    valor:50, origen:'auto', numerador:1, denominador:2, semaforo:'rojo', resumen:{avance:90,cumplimiento:50},
+  }]);
+});
