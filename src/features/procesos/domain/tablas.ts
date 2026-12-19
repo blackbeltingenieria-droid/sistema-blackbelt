@@ -256,7 +256,7 @@ export const TABLAS: Record<NombreTabla, DefTabla> = {
     orden: { key: 'periodo', asc: false },
     campos: [
       { key: 'indicador', label: 'Indicador', tipo: 'opcion', requerido: true, enLista: true, opciones: MANUALES.map(opcionIndicador) },
-      { key: 'periodo', label: 'Mes', tipo: 'mes', requerido: true, enLista: true, ayuda: 'Trimestrales y semestrales: el mes de cierre del periodo.' },
+      { key: 'periodo', label: 'Mes', tipo: 'mes', requerido: true, enLista: true, ayuda: 'Seleccione el mes que corresponde a los resultados.' },
       { key: 'valor', label: 'Valor', tipo: 'numero', requerido: true, enLista: true },
       { key: 'numerador', label: 'Numerador', tipo: 'numero', min: 0, ayuda: 'Opcional: p. ej. hitos cobrados a tiempo.' },
       { key: 'denominador', label: 'Denominador', tipo: 'numero', min: 0, ayuda: 'Opcional: p. ej. hitos vencidos.' },

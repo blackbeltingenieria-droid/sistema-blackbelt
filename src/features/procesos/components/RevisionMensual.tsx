@@ -1,3 +1,4 @@
+import { BalanceObjetivos } from './BalanceObjetivos';
 import { useEffect, useState } from 'react';
 import { monthLabel } from '../../../lib/format';
 import type { AuthUser } from '../../auth/types';
@@ -79,6 +80,7 @@ export function RevisionMensual({ datos, indicadores, mes, usuario, esAdmin, rec
           {actas.map((a, posicion) => <option key={a.id} value={a.id}>Acta {actas.length - posicion} · {new Date(a.creada_en).toLocaleString('es-PE')}</option>)}
         </select>
       </div>
+      <BalanceObjetivos mes={mes} resumen={filas.find(i=>i.cod==='E.01.I01')?.resumen} historico={!!acta}/>
       <p className="my-3 text-sm">
         {filas.filter((i) => i.semaforo === 'verde').length} de {evaluables.length} evaluables en meta · {filas.filter((i) => i.metaProvisional).length} metas provisionales
       </p>
@@ -93,7 +95,7 @@ export function RevisionMensual({ datos, indicadores, mes, usuario, esAdmin, rec
       </div>
       <p className="my-3 text-xs text-ink-soft">
         {filtro === 'Sin acción' ? 'Indicadores rojos o amarillos sin acción correctiva vinculada a este mes.' :
-          filtro === 'Falta medir' ? 'Incluye mediciones mensuales y cierres trimestrales o semestrales. Los registros por evento se consultan en Todos.' :
+          filtro === 'Falta medir' ? 'Incluye mediciones mensuales. Los registros por evento se consultan en Todos.' :
           'El avance de una acción se registra por separado del resultado del indicador.'}
       </p>
       <div className="max-h-[55vh] overflow-y-auto">

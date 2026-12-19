@@ -1,3 +1,5 @@
+import { BalanceObjetivos } from './components/BalanceObjetivos';
+import { useSeguimiento } from './services/seguimiento-demo';
 // features/procesos/ProcesosPage.tsx
 // Página «Procesos y calidad»: los formatos del portafolio de procesos (procesos.blackbeltcorp.com)
 // como registros, el avance manual de los indicadores que no se calculan solos, y el tablero con semáforo,
@@ -10,13 +12,16 @@ import { Cargando } from '../../components/ui/Cargando';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
 import { MonthSelect } from '../../components/ui/MonthSelect';
 import { PageHeader } from '../../components/ui/PageHeader';
-import { DEMO_MODE } from '../../lib/demo-mode';
+import { CIERRE_DEMO, DEMO_MODE } from '../../lib/demo-mode';
 import { todayIso } from '../../lib/autofill';
 import { currentMonth } from '../../lib/format';
 
 import { useAuth } from '../auth/hooks/useAuth';
 import { calcularIndicadores, mesesConDatos, resumenPorProceso, type Indicador } from './domain/indicadores';
 import { TABLAS, type NombreTabla, type Registro } from './domain/tablas';
+import { NOMBRES } from './domain/mapa';
+import { Metas, ResumenMetas } from './components/Metas';
+import { Target } from 'lucide-react';
 import { MiTrabajo } from './components/MiTrabajo';
 import { pendientes } from './domain/avisos';
 import { Recordatorios } from './components/Recordatorios';
@@ -53,12 +58,7 @@ const secciones = [
   { id: 'historial', texto: 'Historial', icono: History },
 ];
 
-const NOMBRES: Record<string, string> = {
-  'E.01': 'Planeamiento y acuerdos', 'E.02': 'Gestión de calidad', 'E.03': 'Marketing', 'E.04': 'Alianzas',
-  'M.01': 'Comercial', 'M.02': 'Investigación', 'M.03': 'Entrega de proyectos', 'M.04': 'ZIGO',
-  'M.05': 'Apoyo a aliados', 'M.06': 'Acompañamiento', 'M.07': 'Satisfacción del cliente', 'M.08': 'Programas de formación',
-  'S.01': 'Finanzas y cobranza', 'S.02': 'Especialistas', 'S.03': 'Expedientes', 'S.04': 'Contratos', 'S.05': 'Herramientas',
-};
+
 const GRUPO_PROCESO: Record<string, string> = { E: 'Estratégicos', M: 'Misionales', S: 'De soporte' };
 const ESTADOS = {
   verde: { icono: CircleCheck, barra: 'bg-ok' }, amarillo: { icono: CircleAlert, barra: 'bg-alerta' },
@@ -278,27 +278,42 @@ function EspacioProcesos() {
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const esAdmin = datos?.gerente === true;
-  const [pestana, setPestana] = useState('registro');
+  const [pestana, setPestana] = useState(new URLSearchParams(location.search).get('vista') === 'objetivos' ? 'objetivos' : CIERRE_DEMO && user?.role === 'admin' ? 'equipo' : 'registro');
   const [soloAlertas, setSoloAlertas] = useState(false);
-  const [mes, setMes] = useState(currentMonth());
+  const [mes, setMes] = useState(CIERRE_DEMO ? '2026-12' : currentMonth());
 
 
   const cargar = useCallback(async () => {
     setError(null); setAviso(null);
     try { if (user) setDatos(await cargarDatos(user)); }
-    catch (e) { if (e instanceof ProcesosNoDisponible) setAviso(e.message); else setError((e as Error).message); }
+    catch (e) { if (e instanceof DOMException && e.name==='AbortError') return; if (e instanceof ProcesosNoDisponible) setAviso(e.message); else setError((e as Error).message); }
   }, [user]);
-  useEffect(() => { void cargar(); }, [cargar]);
+  useEffect(() => {
+    void cargar();
+    if (DEMO_MODE) return;
+    const refrescar = () => {
+      if (document.visibilityState === 'visible' && !document.querySelector('[role="dialog"]')) void cargar();
+    };
+    const intervalo = window.setInterval(refrescar, 60000);
+    document.addEventListener('visibilitychange', refrescar);
+    return () => {
+      window.clearInterval(intervalo);
+      document.removeEventListener('visibilitychange', refrescar);
+    };
+  }, [cargar]);
 
   const meses = useMemo(() => (datos ? [...new Set([...mesesConDatos(datos, currentMonth()), ...mesesHasta(currentMonth(), 13), mes])].sort().reverse() : [currentMonth()]), [datos, mes]);
   const indicadores = useMemo(() => (datos ? calcularIndicadores(datos, mes, todayIso()) : []), [datos, mes]);
   const avisos = datos ? pendientes(datos, todayIso()).filter((a) => esAdmin || a.fila.responsable_id === user?.id) : [];
-  const opciones = esAdmin ? secciones : secciones.slice(0, 3);
+  const mensajes = useSeguimiento();
+  const totalAvisos = avisos.length + mensajes.filter(m=>!m.atendido && m.destinatario===user?.id).length;
+  const opciones = esAdmin ? [...secciones] : secciones.slice(0, 3);
+  opciones.splice(1, 0, { id: 'objetivos', texto: 'Objetivos', icono: Target });
   const vista = opciones.find((opcion) => opcion.id === pestana)?.id ?? 'registro';
   return (
     <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-7" data-testid="procesos">
       <PageHeader title="Procesos y calidad" subtitle={DEMO_MODE ? 'Demo local · Los cambios se restablecen al recargar.' : undefined}
-        actions={vista !== 'avisos' && (vista !== 'archivos' || !esAdmin) && <MonthSelect id="procesos-mes" label="Mes de seguimiento" value={mes} months={meses} onChange={setMes} className="flex items-center gap-2 [&>label]:sr-only" />} />
+        actions={vista !== 'objetivos' && vista !== 'avisos' && (vista !== 'archivos' || !esAdmin) && <MonthSelect id="procesos-mes" label="Mes de seguimiento" value={mes} months={meses} onChange={setMes} className="flex items-center gap-2 [&>label]:sr-only" />} />
       {error && <ErrorBanner message={error} onRetry={() => void cargar()} />}
       {aviso && <Card className="mb-4"><p className="bb-body text-sm text-ink-soft">{aviso}</p></Card>}
       {!datos && !error && !aviso && <Cargando />}
@@ -310,10 +325,16 @@ function EspacioProcesos() {
                 onClick={() => setPestana(id)}
                 className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm sm:px-3 ${vista === id ? 'bg-ink font-medium text-paper' : 'text-ink-soft hover:bg-paper hover:text-ink'}`}>
                 <Icono size={16} aria-hidden />{texto}
-                {id === 'avisos' && avisos.length > 0 && <span className="rounded-full bg-alerta-bg px-1.5 text-xs text-alerta">{avisos.length}</span>}
+                {id === 'avisos' && totalAvisos > 0 && <span className="rounded-full bg-alerta-bg px-1.5 text-xs text-alerta">{totalAvisos}</span>}
               </button>
             ))}
+            {!DEMO_MODE && vista==='objetivos' && <button className="ml-auto text-sm underline" onClick={()=>void cargar()}>Actualizar datos</button>}
           </nav>
+          {user && (vista === 'objetivos'
+            ? <Metas usuario={user.id} gerente={esAdmin} indicadores={indicadores} alCambiar={plan=>setDatos(prev=>prev && {...prev,plan})} />
+            : ['registro','equipo','tablero','avisos'].includes(vista) && <ResumenMetas usuario={user.id} gerente={esAdmin} abrir={() => setPestana('objetivos')} />)}
+          {esAdmin && ['registro','equipo','tablero'].includes(vista) &&
+            <BalanceObjetivos mes={mes} resumen={indicadores.find(i=>i.cod==='E.01.I01')?.resumen}/>}
           {['registro', 'archivos', 'equipo'].includes(vista) && (
             <MiTrabajo ir={setPestana} cambiarMes={setMes} key={vista + mes + user?.id} vista={vista} datos={datos} indicadores={indicadores} mes={mes} esAdmin={esAdmin} recargar={() => void cargar()} />
           )}

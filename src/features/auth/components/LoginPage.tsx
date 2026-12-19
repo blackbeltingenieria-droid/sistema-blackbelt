@@ -1,5 +1,6 @@
 // features/auth/components/LoginPage.tsx — Entrar al sistema.
 // Web: correo y contraseña. Local sin Supabase: "¿Quién eres?" (elige un usuario).
+import { DEMO_MODE } from '../../../lib/demo-mode';
 import { type FormEvent, useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { ROLE_CODE } from '../../../types/database';
@@ -18,13 +19,13 @@ export function LoginPage() {
 
         {passwordLogin ? <PasswordForm onSubmit={signInWithPassword} /> : (<>
         <h2 className="bb-display font-semibold text-ink text-lg mb-1">¿Quién eres?</h2>
-        <p className="bb-body text-sm text-ink-soft mb-4">Elige tu usuario para entrar. Cada rol ve solo lo que le corresponde.</p>
+        <p className="bb-body text-sm text-ink-soft mb-4">{DEMO_MODE ? 'Demostración local · Elija un perfil sin contraseña. Los cambios se borran al recargar.' : 'Elija su usuario para entrar.'}</p>
 
         {loading && <p className="bb-body text-sm text-ink-soft">Cargando usuarios…</p>}
         {error && <p role="alert" className="bb-body text-sm text-rust">{error}</p>}
 
         <ul className="space-y-2">
-          {users.map((u) => (
+          {users.filter(u => !DEMO_MODE || /^(henry|johann|teddy|jeferson)@/.test(u.email)).map((u) => (
             <li key={u.id}>
               <button
                 type="button"

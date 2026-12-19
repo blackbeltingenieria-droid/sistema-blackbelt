@@ -17,8 +17,10 @@ import { canAccess } from '../features/auth/access';
 import { RequireRole } from '../features/auth/components/RequireRole';
 import { useAuth } from '../features/auth/hooks/useAuth';
 
+import { CIERRE_DEMO, DEMO_MODE } from '../lib/demo-mode';
+
 function Shell() {
-  const { user, signOut, passwordLogin } = useAuth();
+  const { user, users, signIn, signOut, passwordLogin } = useAuth();
   const [changingPassword, setChangingPassword] = useState(false);
   const account = passwordLogin ? { signOutLabel: 'Salir', onChangePassword: () => setChangingPassword(true) } : {};
   const items = NAV_ITEMS.filter((i) => canAccess(user?.role, i.to));
@@ -34,7 +36,18 @@ function Shell() {
       <Sidebar items={items} userName={user?.fullName ?? ''} roleLabel={roleLabel} onSignOut={signOut} {...account} />
       {/* En mobile se reserva el alto de la barra inferior (4rem) + zona segura del dispositivo */}
       <div className="lg:pl-[240px] pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
-        <Outlet />
+        {DEMO_MODE && pathname === '/procesos' && <div className="flex flex-wrap items-center gap-3 bg-gold px-4 py-2 text-sm text-ink">
+          <strong>{CIERRE_DEMO ? 'Simulación de cierre · Diciembre 2026' : 'Demo local · Sin conexión a producción'}</strong>
+          <select aria-label="Probar como" value={user?.id} onChange={e => signIn(Number(e.target.value))} className="rounded-lg bg-paper px-3 py-2">
+            {users.filter(u => /^(henry|johann|teddy|jeferson)@/.test(u.email)).map(u => <option key={u.id} value={u.id}>{u.fullName}</option>)}
+          </select>
+          <a className="font-semibold underline" href={CIERRE_DEMO ? '/procesos' : '/procesos?simulacion=cierre'}
+            onClick={e => { if (!window.confirm('Al cambiar de ejemplo se descartarán sus cambios temporales. ¿Desea continuar?')) e.preventDefault(); }}>
+            {CIERRE_DEMO ? 'Practicar desde el inicio' : 'Ver cierre simulado'}
+          </a>
+          <button className="underline" onClick={() => { if (window.confirm('¿Descartar los cambios de la demostración y recuperar los ejemplos?')) window.location.reload(); }}>Restablecer ejemplos</button>
+        </div>}
+        <Outlet key={DEMO_MODE ? user?.id : undefined} />
       </div>
       <MobileNav items={items} userName={user?.fullName ?? ''} onSignOut={signOut} {...(passwordLogin ? { signOutLabel: 'Salir', onChangePassword: account.onChangePassword } : {})} />
       {changingPassword && user && <ChangePasswordModal email={user.email} onClose={() => setChangingPassword(false)} />}

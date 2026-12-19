@@ -1,5 +1,5 @@
 // features/procesos/domain/catalogo.ts
-// Catálogo de los 36 indicadores del portafolio de procesos (procesos.blackbeltcorp.com, datos.js v0.12).
+// Catálogo de los 35 indicadores del portafolio de procesos (procesos.blackbeltcorp.com, datos.js v0.12).
 // origen 'auto': el sistema los calcula con los formatos (domain/indicadores.ts).
 // origen 'manual': se registra su valor cada periodo en la pestaña «Registrar avance» (tabla mediciones).
 // Si el portafolio cambia, actualizar esta lista con los mismos códigos.
@@ -26,17 +26,17 @@ const d = (cod: string, nombre: string, unidad: string, frecuencia: string, resp
   ({ cod, proceso: cod.slice(0, 4), nombre, unidad, frecuencia, responsable, formula, fuente, sentido, origen });
 
 export const CATALOGO: DefIndicador[] = [
-  d('E.01.I01', 'Cumplimiento de objetivos', '%', 'Trimestral', 'Henry', 'Objetivos cumplidos ÷ objetivos planificados × 100', 'Plan anual y actas de revisión', 'manual'),
+  d('E.01.I01', 'Cumplimiento de objetivos', '%', 'Mensual', 'Henry', 'Objetivos cumplidos ÷ objetivos planificados × 100', 'Objetivos mensuales del equipo', 'auto'),
   d('E.01.I02', 'Cumplimiento de acuerdos', '%', 'Mensual', 'Johann', 'Acuerdos cumplidos en la fecha ÷ acuerdos con fecha vencida × 100', 'FO-E01-01 Acta de reunión', 'auto'),
-  d('E.01.I03', 'Reuniones de calidad y planeamiento realizadas', '%', 'Trimestral', 'Johann', 'Reuniones mensuales realizadas ÷ reuniones programadas × 100', 'Actas', 'manual'),
-  d('E.02.I01', 'Procesos estandarizados aprobados', '%', 'Mensual', 'Johann', 'Procesos con documentación aprobada por Henry ÷ 17 procesos del mapa × 100', 'Portafolio de procesos', 'manual'),
+  d('E.01.I03', 'Reuniones de calidad y planeamiento realizadas', '%', 'Mensual', 'Johann', 'Reuniones realizadas ÷ reuniones programadas × 100', 'Actas', 'manual'),
+  d('E.02.I01', 'Procesos estandarizados aprobados', '%', 'Mensual', 'Johann', 'Procesos con documentación aprobada por Henry ÷ 16 procesos del mapa × 100', 'Portafolio de procesos', 'manual'),
   d('E.02.I02', 'Aplicación de documentos en piloto', '%', 'Por piloto', 'Johann', 'Registros llenados en los casos piloto ÷ registros exigidos × 100', 'Expedientes de casos piloto', 'manual'),
   d('E.02.I03', 'Acciones correctivas cerradas a tiempo', '%', 'Mensual', 'Johann', 'Acciones cerradas y verificadas en la fecha ÷ acciones con fecha vencida × 100', 'FO-E02-02', 'auto'),
   d('E.02.I04', 'Avances conformes en el muestreo', '%', 'Mensual', 'Johann', 'Avances revisados sin hallazgos ÷ avances revisados × 100', 'FO-E02-01', 'auto'),
   d('E.02.I05', 'Reclamos atendidos en plazo', '%', 'Mensual', 'Johann', 'Reclamos respondidos en el plazo ÷ reclamos recibidos × 100', 'FO-E02-03', 'auto'),
   d('E.03.I01', 'Contactos por canal', 'n.º', 'Mensual', 'Jeferson', 'N.° de contactos nuevos por canal (referido, redes, Facebook Ads)', 'FO-M01-01 Registro de contactos', 'auto'),
   d('E.03.I02', 'Costo de captación por Ads', 'S/', 'Mensual', 'Jeferson y Henry', 'Inversión en Facebook Ads ÷ contratos con origen Ads', 'FO-M01-01 y gasto en Ads', 'manual', 'menor'),
-  d('E.04.I01', 'Conformidad de trabajos con aliados', '%', 'Semestral', 'Teddy', 'Trabajos con aliado entregados conformes ÷ trabajos con aliado × 100', 'Evaluación de aliados', 'manual'),
+  d('E.04.I01', 'Conformidad de trabajos con aliados', '%', 'Mensual', 'Teddy', 'Trabajos con aliado entregados conformes ÷ trabajos con aliado × 100', 'Evaluación de aliados', 'manual'),
   d('M.01.I01', 'Tasa de conversión', '%', 'Mensual', 'Henry', 'Contratos firmados ÷ reuniones Meet realizadas × 100', 'FO-M01-01 Registro de contactos', 'auto'),
   d('M.01.I02', 'Tiempo de cierre', 'días', 'Mensual', 'Henry', 'Promedio de días entre el primer contacto y la firma del contrato', 'FO-M01-01', 'auto', 'menor'),
   d('M.01.I03', 'Contratos completos', '%', 'Mensual', 'Johann (verificación)', 'Contratos con cotización, cronograma, rondas de corrección y cambios definidos ÷ contratos firmados × 100', 'Contratos en la carpeta del caso', 'auto'),
@@ -49,9 +49,8 @@ export const CATALOGO: DefIndicador[] = [
   d('M.02.I05', 'Avances con reporte de %SIM e %IA', '%', 'Mensual', 'Henry', 'Avances entregados con reporte de %SIM e %IA ÷ avances entregados de servicios SV-01 a SV-03 × 100', 'FO-M02-02 Control de entregas y revisiones', 'auto'),
   d('M.02.I06', 'Mezcla de servicios', '%', 'Mensual', 'Henry', 'Casos contratados por servicio (SV-01 a SV-05) ÷ casos contratados × 100', 'FO-M01-01 Registro de contactos', 'manual'),
   d('M.03.I01', 'Proyectos entregados a tiempo', '%', 'Por proyecto', 'Por definir', 'Proyectos entregados en la fecha pactada ÷ proyectos entregados × 100', 'Por definir', 'manual'),
-  d('M.04.I01', 'Avance de ZIGO según plan', '%', 'Mensual', 'Por definir', 'Hitos cumplidos ÷ hitos planificados a la fecha × 100', 'Plan de hitos con el tercero', 'manual'),
-  d('M.05.I01', 'Proyectos de aliados apoyados', 'n.º', 'Trimestral', 'Henry', 'N.° de proyectos de aliados con participación de BLACKBELT en el periodo', 'Registro de proyectos', 'manual'),
-  d('M.06.I01', 'Clientes que culminan el acompañamiento', '%', 'Trimestral', 'Por definir', 'Clientes que terminan el servicio ÷ clientes que lo iniciaron × 100', 'Por definir', 'manual'),
+  d('M.05.I01', 'Proyectos de aliados apoyados', 'n.º', 'Mensual', 'Henry', 'N.° de proyectos de aliados con participación de BLACKBELT en el periodo', 'Registro de proyectos', 'manual'),
+  d('M.06.I01', 'Clientes que culminan el acompañamiento', '%', 'Mensual', 'Por definir', 'Clientes que terminan el servicio ÷ clientes que lo iniciaron × 100', 'Por definir', 'manual'),
   d('M.07.I01', 'Satisfacción del cliente', 'pts', 'Mensual', 'Johann', 'Promedio del puntaje de las encuestas (intermedia y final) de los casos del periodo', 'Google Forms', 'auto'),
   d('M.07.I02', 'Tasa de respuesta de encuestas', '%', 'Mensual', 'Johann', 'Encuestas respondidas ÷ encuestas enviadas × 100 (intermedia y final por separado)', 'Google Forms y FO-M02-02', 'auto'),
   d('M.07.I03', 'Casos cerrados con conformidad', '%', 'Mensual', 'Henry', 'Casos con conformidad registrada ÷ casos cerrados × 100', 'FO-M07-01', 'auto'),

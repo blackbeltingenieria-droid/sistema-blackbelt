@@ -1,0 +1,189 @@
+{
+  "cambios": {
+    "contactos": [
+      {
+        "fecha_contacto": "2026-12-10T15:00:00.000Z",
+        "fecha_respuesta": "2026-12-10T15:10:00.000Z",
+        "canal": "facebook",
+        "nombre": "Consulta Horizonte",
+        "carrera": null,
+        "universidad": null,
+        "nivel": null,
+        "investigacion": null,
+        "meet_realizado": true,
+        "fecha_meet": "2026-12-10",
+        "problematica": null,
+        "viabilidad": null,
+        "servicio": null,
+        "resultado": "contratado",
+        "motivo_no_cierre": null,
+        "id": 11
+      }
+    ],
+    "casos": [
+      {
+        "codigo": "INV-024",
+        "cliente": "Proyecto Horizonte",
+        "servicio": "SV-01",
+        "responsable": "Teddy",
+        "requiere_especialista": false,
+        "fecha_contrato": "2026-12-10",
+        "fecha_inicio": "2026-12-11",
+        "contrato_cotizacion_cronograma": false,
+        "anexo_rondas_cambios": false,
+        "rondas_acordadas": null,
+        "estado": "activo",
+        "fecha_cierre": null,
+        "conformidad_registrada": false,
+        "responsable_id": 9020,
+        "id": 6
+      }
+    ],
+    "partes": [
+      {
+        "caso_id": 6,
+        "numero": 1,
+        "nombre": "Marco teórico",
+        "fecha_comprometida": "2026-12-16",
+        "id": 16
+      }
+    ],
+    "entregas": [
+      {
+        "caso_id": 6,
+        "parte_numero": 1,
+        "ronda": 2,
+        "fecha_envio": "2026-12-15",
+        "fecha_comprometida": "2026-12-16",
+        "revision_tecnica": false,
+        "sim_pct": null,
+        "ia_pct": null,
+        "reportes_archivados": false,
+        "resultado": "aceptada",
+        "observaciones": null,
+        "id": 22
+      },
+      {
+        "caso_id": 6,
+        "parte_numero": 1,
+        "ronda": 1,
+        "fecha_envio": "2026-12-15",
+        "fecha_comprometida": "2026-12-16",
+        "revision_tecnica": false,
+        "sim_pct": null,
+        "ia_pct": null,
+        "reportes_archivados": false,
+        "resultado": "con_observaciones",
+        "observaciones": "Falta una referencia",
+        "id": 21
+      }
+    ],
+    "seguimiento": [
+      {
+        "tipo": "actividad",
+        "titulo": "Conciliar anuncios de diciembre",
+        "indicador": "E.03.I02",
+        "responsable": "Jeferson Rodríguez Mallqui",
+        "inicio": "2026-12-15",
+        "fecha_limite": "2026-12-16",
+        "avance_pct": 100,
+        "evidencia": null,
+        "periodo": null,
+        "causa": null,
+        "notas": null,
+        "responsable_id": 9021,
+        "id": 7
+      },
+      {
+        "tipo": "accion",
+        "titulo": "Ajustar el presupuesto de anuncios",
+        "indicador": "E.03.I02",
+        "responsable": "DEMO - Jeferson Rodríguez Mallqui",
+        "inicio": "2026-12-15",
+        "fecha_limite": "2026-12-18",
+        "avance_pct": 50,
+        "evidencia": "Informe de campañas · diciembre",
+        "periodo": "2026-12",
+        "causa": "El gasto por contrato superó el límite",
+        "notas": "diciembre 2026 · S/ 150",
+        "responsable_id": 9021,
+        "id": 8
+      },
+      {
+        "tipo": "actividad",
+        "titulo": "Revisión del aliado Norte",
+        "indicador": "E.04.I01",
+        "responsable": "Teddy García Murrieta",
+        "inicio": "2026-12-15",
+        "fecha_limite": "2026-12-19",
+        "avance_pct": 75,
+        "evidencia": null,
+        "periodo": null,
+        "causa": null,
+        "notas": null,
+        "responsable_id": 9020,
+        "id": 6
+      }
+    ],
+    "reuniones": [
+      {
+        "fecha": "2026-12-15",
+        "tipo": "mensual",
+        "asistentes": "Henry, Johann, Teddy y Jeferson",
+        "notas": "Verificar la campaña de diciembre",
+        "id": 4
+      }
+    ],
+    "acuerdos": [
+      {
+        "reunion_id": 4,
+        "descripcion": "Validar contratos de anuncios",
+        "responsable": "DEMO - Jeferson Rodríguez Mallqui",
+        "fecha_limite": "2026-12-15",
+        "fecha_cumplido": "2026-12-15",
+        "responsable_id": 9021,
+        "id": 3
+      }
+    ],
+    "mediciones": [
+      {
+        "indicador": "E.03.I02",
+        "periodo": "2026-12",
+        "valor": 150,
+        "numerador": 600,
+        "denominador": 4,
+        "comentario": null,
+        "id": 42
+      },
+      {
+        "indicador": "E.04.I01",
+        "periodo": "2026-12",
+        "valor": 90,
+        "numerador": 9,
+        "denominador": 10,
+        "comentario": null,
+        "id": 41
+      },
+      {
+        "indicador": "E.01.I01",
+        "periodo": "2026-12",
+        "valor": 80,
+        "numerador": 4,
+        "denominador": 5,
+        "comentario": null,
+        "id": 40
+      },
+      {
+        "indicador": "S.03.I01",
+        "periodo": "2026-12",
+        "valor": 90,
+        "comentario": null,
+        "id": 31,
+        "numerador": 9,
+        "denominador": 10
+      }
+    ]
+  },
+  "decisiones": "Revisar el costo por contrato con Jeferson el 18 de diciembre. Verificar el plan de objetivos.",
+  "indicadores": 36
+}
