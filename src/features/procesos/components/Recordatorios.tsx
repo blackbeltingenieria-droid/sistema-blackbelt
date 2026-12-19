@@ -1,3 +1,4 @@
+import { enviarCorreo, useCorreo } from '../services/correo';
 import { useEffect, useState } from 'react';
 import { Bell, ChevronDown } from 'lucide-react';
 import { useAuth } from '../../auth/hooks/useAuth';
@@ -11,6 +12,8 @@ import { RegistroTabla } from './RegistroTabla';
 type Datos = Awaited<ReturnType<typeof cargarDatos>>;
 export function Recordatorios({ datos, esAdmin, recargar }: { datos: Datos; esAdmin: boolean; recargar: () => void }) {
   const { user } = useAuth();
+  const correo=useCorreo(esAdmin);
+  const [estadoPrueba,resultado]=useState('');
   const [personal, setPersonal] = useState(!esAdmin);
   const [cuentas, setCuentas] = useState<UserRow[]>([]);
   const [errorCorreo, setErrorCorreo] = useState(false);
@@ -45,6 +48,14 @@ export function Recordatorios({ datos, esAdmin, recargar }: { datos: Datos; esAd
           <ChevronDown className="ml-auto group-open:rotate-180" size={18} aria-hidden />
         </summary>
         <div className="border-t border-line p-4">
+          {esAdmin && <div className="mb-3 text-sm">
+            {correo.activo?'Correo automático a las 8 a. m. de Perú para pendientes que vencen mañana, hoy o vencieron ayer.':'El correo automático al equipo está desactivado.'}
+            {correo.prueba && user?.id===2 && <button className="ml-2 underline" disabled={!!estadoPrueba} onClick={async()=>{
+              resultado('Enviando…');
+              resultado(await enviarCorreo({prueba:true})?'Resend aceptó la prueba de hoy. Revise su bandeja.':'No se confirmó el envío. Revise la configuración.');
+            }}>Enviar prueba a mi correo</button>}
+            <p role="status">{estadoPrueba}</p>
+          </div>}
           {esAdmin && <button type="button" className="mb-3 text-sm underline" onClick={() => setPersonal(!personal)}>
             {personal ? 'Ver pendientes del equipo' : 'Ver solo mis pendientes'}
           </button>}
@@ -57,9 +68,9 @@ export function Recordatorios({ datos, esAdmin, recargar }: { datos: Datos; esAd
           </label>
           {esAdmin && (
             <details className="my-3 rounded-lg bg-canvas p-3 text-sm">
-              <summary className="cursor-pointer font-medium">Vista previa de correos · {correos.length} destinatarios</summary>
+              <summary className="cursor-pointer font-medium">Resumen de compromisos a 7 días · {correos.length} destinatarios</summary>
               {DEMO_MODE && <p className="mt-2 text-sm">Simulación local. Los correos no se envían.</p>}
-              <p className="my-2 text-ink-soft">El resumen incluye vencidos y próximos 7 días. Solo recibe correo la cuenta vinculada a cada registro.</p>
+              <p className="my-2 text-ink-soft">El resumen incluye vencidos y próximos 7 días. Esta vista agrupa los registros por cuenta y no realiza envíos.</p>
               {errorCorreo && <p role="alert">No se pudieron consultar las cuentas.</p>}
               {correos.map((correo) => (
                 <details key={correo.id} className="border-t border-line py-2">

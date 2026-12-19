@@ -31,6 +31,7 @@ export async function enviar(o: Objetivo, gerente:boolean, autor:string, tipo:Ac
   const id = await persistir('mensaje',{id:o.id,tipo,texto,plazo});
   publicar([{id:id ?? mensajes.length+1,objetivo:o.id,destinatario:o.responsable,autor,tipo,
     texto:texto.trim(),fecha:todayIso(),plazo},...mensajes]);
+  return id;
 }
 
 export async function atender(id:number, usuario:number) {
