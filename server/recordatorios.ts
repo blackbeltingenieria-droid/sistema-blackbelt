@@ -37,7 +37,16 @@ export function agrupar(hoy:string, objetivos:Objetivo[], otros:Asignada[]) {
   return grupos;
 }
 
-export async function diario(hoy:string) {
+export function equipo() {
+  const ids=(env.RECORDATORIOS_EQUIPO ?? '').split(',').map(v=>v.trim());
+  if (!ids.every(v=>/^[1-9]\d*$/.test(v) && Number.isSafeInteger(Number(v)))) return new Set<number>();
+  return new Set(ids.map(Number));
+}
+
+export async function resumenDiario(hoy:string) {
+  const permitidos=equipo();
+  const resumenes:{uid:number;nombre:string;email:string;fichas:Ficha[]}[]=[];
+  if (!permitidos.size) return resumenes;
   const sql = postgres(env.POSTGRES_URL!,{max:1,prepare:false,ssl:'require',connect_timeout:8});
   try {
     const metas = await sql<{meta:Objetivo}[]>`
@@ -55,16 +64,24 @@ export async function diario(hoy:string) {
         union all select responsable_id,descripcion,'Reclamo',fecha+plazo_dias from procesos.reclamos where fecha_respuesta is null
       ) p where fin between ${hoy}::date-1 and ${hoy}::date+1 and responsable_id is not null`;
     const grupos = agrupar(hoy,metas.map(m=>m.meta),otros);
-    let fallos=0;
+
     for (const [uid,fichas] of grupos) {
+      if (!permitidos.has(uid)) continue;
       const [persona]=await sql`select full_name,email from public.users where id=${uid} and active`;
-      if (!persona) continue;
-      try {
-        await enviar(persona.email,plantilla(persona.full_name,'Pendientes por revisar',
-          'Revise los plazos y actualice sus registros en Procesos y calidad.',fichas,false,true),'diario-'+hoy+'-'+uid);
-      } catch { fallos++; }
-      await new Promise(resolve=>setTimeout(resolve,550));
+      if (persona) resumenes.push({uid,nombre:persona.full_name,email:persona.email,fichas});
     }
-    if (fallos) throw Error('Envíos pendientes');
+    return resumenes;
   } finally { await sql.end(); }
+}
+
+export async function diario(hoy:string) {
+  let fallos=0;
+  for (const {uid,nombre,email,fichas} of await resumenDiario(hoy)) {
+    try {
+      await enviar(email,plantilla(nombre,'Pendientes por revisar',
+        'Revise los plazos y actualice sus registros en Procesos y calidad.',fichas,false,true),'diario-'+hoy+'-'+uid);
+    } catch { fallos++; }
+    await new Promise(resolve=>setTimeout(resolve,550));
+  }
+  if (fallos) throw Error('Envíos pendientes');
 }

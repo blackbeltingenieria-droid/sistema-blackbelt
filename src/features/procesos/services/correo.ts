@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../../../lib/supabase';
 
 const api='/api/recordatorios';
-const apagado={activo:false,prueba:false};
+const apagado={activo:false,prueba:false,automatico:false};
 let consulta:Promise<typeof apagado>|undefined;
 
 export function useCorreo(gerente:boolean) {

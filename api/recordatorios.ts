@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { consolidar } from '../src/features/procesos/domain/acumulado.js';
 import { periodo, type Objetivo } from '../src/features/procesos/domain/objetivos.js';
 import { ejemplo, ficha, plantilla } from '../server/correo.js';
-import { configurado, diario, enviar } from '../server/recordatorios.js';
+import { configurado, diario, enviar, equipo } from '../server/recordatorios.js';
 
 const env = process.env;
 type Peticion = IncomingMessage & {body?:{prueba?:boolean;mensajeId?:number}};
@@ -16,14 +16,15 @@ export default async function handler(req:Peticion,res:ServerResponse) {
   const listo=env.VERCEL_ENV==='production' && configurado();
   const prueba=listo && !!env.CORREO_PRUEBA;
   const activo=listo && env.RECORDATORIOS_ACTIVOS==='1';
+  const automatico=listo && equipo().size>0 && !!env.CRON_SECRET && !!env.POSTGRES_URL;
   const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Lima'}).format(new Date());
   const interno=!!env.CRON_SECRET && req.headers.authorization==='Bearer '+env.CRON_SECRET;
   try {
     if (req.method==='GET') {
-      if (req.url?.endsWith('?estado=1')) return fin(200,{activo,prueba});
+      if (req.url?.endsWith('?estado=1')) return fin(200,{activo,prueba,automatico});
       if (!interno) return fin(401);
-      if (activo && env.POSTGRES_URL) await diario(hoy);
-      else if (activo) return fin(503);
+      if (automatico) await diario(hoy);
+      else if (equipo().size) return fin(503);
       return fin(204);
     }
     if (req.method!=='POST') return fin(405);
