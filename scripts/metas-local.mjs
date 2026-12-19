@@ -28,6 +28,16 @@ try {
  await p.goto('http://localhost:5173/procesos',{timeout:25000});
  await clic(/DEMO - Henry/);
  await clic('Objetivos');
+ const equipo=p.getByRole('region',{name:'Avance por responsable'});
+ for (const [periodo,datos] of [['Mes',[[94,3],[75,1],[85,2],[55,1]]],['Semana',[[85,2],[65,2],[45,1],[75,1]]]]) {
+   await clic(periodo);
+   for (const [i,persona] of ['Henry','Johann','Teddy','Jeferson'].entries()) {
+     const [avance,cumplidos]=datos[i];
+     const texto=await equipo.getByRole('button',{name:new RegExp('^'+persona)}).innerText();
+     assert.ok(texto.includes(avance+' %') && texto.includes(cumplidos+' de 4'),texto);
+     console.log(periodo,persona,avance,cumplidos);
+   }
+ }
  await clic('Configurar procesos');
  await clic('Nuevo proceso');
  await campo('nombre').fill('Seguimiento de convenios');
@@ -59,11 +69,11 @@ try {
  assert.match(await tarjeta('Difundir la marca').innerText(),/Por alcanzar/);
  const resumen=p.getByRole('region',{name:'Avance por responsable'});
  await clic(/^Jeferson/,resumen);
- assert.match(await resumen.innerText(),/67 %/);
- assert.match(await resumen.innerText(),/0 de 1 objetivo cumplido/);
+ assert.match(await resumen.innerText(),/79 %/);
+ assert.match(await resumen.innerText(),/1 de 4 objetivos cumplidos/);
  assert.equal(await tarjeta('Renovar convenios').count(),0);
  await clic('Ver todo el equipo');
- assert.match(await resumen.innerText(),/1 de 2 objetivos cumplidos/);
+ assert.match(await resumen.innerText(),/2 de 5 objetivos cumplidos/);
  await clic('Mes');
  await clic('Actualizar avance',tarjeta('Alinear al equipo'));
  await campo('valor').fill('20');
@@ -71,10 +81,10 @@ try {
  await clic('Registrar');
  await clic(/Cumplimiento de objetivos/,p.locator('aside').filter({hasText:'Revise sus indicadores'}));
  await clic('Usar estas cantidades');
- assert.equal(await p.inputValue('#mediciones-valor'),'25');
+ assert.equal(await p.inputValue('#mediciones-valor'),'50');
  await guardar();
  assert.deepEqual(errores,[]);
- console.log('Seguimiento semanal, copia, permisos y cierre mensual 1/4 verificados');
+ console.log('Seguimiento semanal, copia, permisos y cierre mensual 8/16 verificados');
 } catch(e) {
  console.log((await p.locator('body').innerText()).slice(-950),errores);
  throw e;

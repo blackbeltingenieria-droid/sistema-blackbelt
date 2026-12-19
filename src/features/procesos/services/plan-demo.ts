@@ -12,24 +12,59 @@ export const procesos: Proceso[] = Object.entries(NOMBRES).map(([codigo,nombre])
   codigo, nombre, responsable: cuenta(encargados[codigo]), descripcion: '', archivado: false,
 }));
 export const objetivos: Objetivo[] = [];
-const ejemplos: [string,string,string,number,number|null][] = [
-  ['E.01','Alinear al equipo','Acuerdos revisados',5,4],
-  ['E.02','Cerrar observaciones','Acciones verificadas',3,3],
-  ['E.04','Ampliar la red','Contactos con aliados',4,null],
-  ['E.03','Difundir la marca','Publicaciones realizadas',6,3],
-];
+type Medicion = [meta: number, avance: number | null];
+type Ejemplo = [proceso: string, objetivo: string, indicador: string, unidad: string, semana: Medicion, mes: Medicion];
+const ejemplos: Record<string, Ejemplo[]> = {
+  Henry: [
+    ['E.01','Alinear al equipo','Acuerdos revisados','acuerdos',[5,4],[20,15]],
+    ['M.01','Revisar oportunidades comerciales','Propuestas evaluadas','propuestas',[4,4],[12,12]],
+    ['S.01','Supervisar la cobranza','Cuentas revisadas','cuentas',[6,6],[18,18]],
+    ['M.05','Coordinar el apoyo a aliados','Proyectos con apoyo confirmado','proyectos',[5,3],[10,10]],
+  ],
+  Johann: [
+    ['E.02','Cerrar observaciones','Acciones verificadas','acciones',[3,3],[12,12]],
+    ['E.01','Preparar las fichas del plan semanal','Fichas de planificación completadas','fichas',[5,3],[20,15]],
+    ['S.03','Ordenar expedientes','Expedientes completos','expedientes',[8,8],[32,16]],
+    ['S.05','Revisar herramientas internas','Herramientas verificadas','herramientas',[2,0],[8,6]],
+  ],
+  Teddy: [
+    ['E.04','Ampliar la red','Contactos con aliados','contactos',[4,null],[15,12]],
+    ['M.02','Validar propuestas de investigación','Propuestas aprobadas','propuestas',[2,2],[6,6]],
+    ['E.04','Reactivar convenios','Reuniones con aliados','reuniones',[4,2],[8,8]],
+    ['M.02','Revisar entregables de investigación','Informes revisados','informes',[10,3],[30,18]],
+  ],
+  Jeferson: [
+    ['E.03','Difundir la marca','Publicaciones realizadas','publicaciones',[6,3],[24,12]],
+    ['E.03','Preparar la campaña digital','Piezas aprobadas','piezas',[5,5],[15,15]],
+    ['E.03','Atraer clientes potenciales','Consultas calificadas','consultas',[20,16],[80,56]],
+    ['E.03','Mejorar la presencia en redes','Videos publicados','videos',[10,7],[30,null]],
+  ],
+};
+
 if (demoUsers) {
   const hoy = todayIso();
-  for (const [proceso,titulo,indicador,meta,valor] of ejemplos) {
-    const responsable = cuenta(encargados[proceso]);
-    for (const [frecuencia,salto] of [['Semana',0],['Mes',0],['Semana',-1],['Mes',-1]] as const) {
-      const fechas = periodo(hoy, frecuencia, salto);
-      const factor = frecuencia === 'Mes' ? 4 : 1;
-      const cantidad = salto ? meta - (proceso === 'E.03' ? 1 : 0) : valor;
-      objetivos.push({ id: objetivos.length+1, proceso, nombre:titulo, indicador, responsable, frecuencia,
-        meta: meta*factor, unidad:'unidades', menor:false, ...fechas,
-        avances: cantidad === null ? [] : [{ valor:cantidad*(salto ? factor : 1), nota:'Ejemplo de práctica', autor:nombre(responsable), fecha:salto ? fechas.fin : hoy }],
-      });
+  for (const [autor, planes] of Object.entries(ejemplos)) {
+    const responsable = cuenta(autor);
+    for (const [proceso, titulo, indicador, unidad, semana, mes] of planes) {
+      for (const frecuencia of ['Semana','Mes'] as const) {
+        const [meta, actual] = frecuencia === 'Semana' ? semana : mes;
+        for (const salto of [0,-1]) {
+          const fechas = periodo(hoy, frecuencia, salto);
+          const valor = salto === 0 ? actual : (actual === meta ? Math.ceil(meta * 0.6) : meta);
+          const fecha = salto === 0 ? hoy : fechas.fin;
+          const avances = valor === null ? [] : [{
+            valor, fecha, autor, nota: valor === 0 ? 'Pendiente de iniciar.' : indicador + ' según el registro de práctica.',
+          }];
+          if (valor !== null && valor > 1 && fechas.inicio < fecha) {
+            avances.push({ valor: Math.floor(valor / 2), fecha: fechas.inicio, autor, nota:'Primer avance del período.' });
+          }
+          objetivos.push({
+            id: objetivos.length + 1, proceso, responsable, frecuencia, indicador, meta, unidad, menor:false,
+            nombre: frecuencia === 'Mes' ? titulo.replace('plan semanal','plan mensual') : titulo,
+            ...fechas, avances,
+          });
+        }
+      }
     }
   }
 }
