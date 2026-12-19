@@ -2,7 +2,7 @@ export type Frecuencia = 'Semana' | 'Mes';
 export type Proceso = { codigo: string; nombre: string; responsable: number; descripcion: string; archivado: boolean };
 export type Avance = { valor: number; nota: string; fecha: string; autor: string };
 export type Objetivo = {
-  id: number; proceso: string; nombre: string; indicador: string; unidad: string;
+  noSumar?: boolean; id: number; proceso: string; nombre: string; indicador: string; unidad: string;
   meta: number; menor: boolean; responsable: number; frecuencia: Frecuencia;
   inicio: string; fin: string; avances: Avance[];
 };

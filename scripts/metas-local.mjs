@@ -29,7 +29,7 @@ try {
  await clic(/DEMO - Henry/);
  await clic('Objetivos');
  const equipo=p.getByRole('region',{name:'Avance por responsable'});
- for (const [periodo,datos] of [['Mes',[[94,3],[75,1],[85,2],[55,1]]],['Semana',[[85,2],[65,2],[45,1],[75,1]]]]) {
+ for (const [periodo,datos] of [['Mes',[[94,3],[75,1],[85,2],[61,1]]],['Semana',[[85,2],[65,2],[45,1],[75,1]]]]) {
    await clic(periodo);
    for (const [i,persona] of ['Henry','Johann','Teddy','Jeferson'].entries()) {
      const [avance,cumplidos]=datos[i];
@@ -38,6 +38,43 @@ try {
      console.log(periodo,persona,avance,cumplidos);
    }
  }
+ const informes=tarjeta('Revisar entregables de investigación');
+ await clic('Mes');
+ await clic('Solicitar actualización',informes);
+ await campo('texto').fill('Revise los informes y adjunte evidencia.');
+ await clic('Enviar a Teddy');
+ await clic('Semana');
+ for(const accion of ['Enviar recordatorio','Añadir comentario']){
+   await clic(accion,informes);
+   if(accion==='Añadir comentario') await campo('texto').fill('Priorice las revisiones urgentes.');
+   await clic('Enviar a Teddy');
+ }
+ await perfil('Jeferson');
+ assert.equal(await p.getByText(/Revise los informes/).count(),0);
+ await perfil('Teddy');
+ await clic('Pendientes');
+ await clic(/3 avisos de objetivos/);
+ await clic(/Revisar entregables.*Mes del/);
+ assert.match(await informes.innerText(),/Actual · 18 informes/);
+ await clic(/14.12.2026/,informes);
+ await clic('Marcar como leído',informes);
+ for(const [valor,esperado] of [['5',20],['4',19]]){
+   await clic('Actualizar avance',informes);
+   await campo('valor').fill(valor);
+   await campo('nota').fill('Informe listo para revisión');
+   await clic('Guardar avance');
+   assert.ok((await informes.innerText()).includes(esperado+' de 30'));
+ }
+ assert.equal(await p.getByText('Mensajes para usted').count(),0);
+ await perfil('Henry');
+ await clic('Objetivos');
+ await clic('Mes');
+ assert.match(await informes.innerText(),/Atendido el/);
+ assert.match(await informes.innerText(),/Actual · 19 informes/);
+ await informes.getByText(/Ver evidencias/).click();
+ assert.match(await informes.innerText(),/Informe listo para revisión/);
+ console.log('Mensajes, evidencia y correcciones verificadas');
+ await clic('Semana');
  await clic('Configurar procesos');
  await clic('Nuevo proceso');
  await campo('nombre').fill('Seguimiento de convenios');
@@ -74,10 +111,11 @@ try {
  assert.equal(await tarjeta('Renovar convenios').count(),0);
  await clic('Ver todo el equipo');
  assert.match(await resumen.innerText(),/2 de 5 objetivos cumplidos/);
- await clic('Mes');
  await clic('Actualizar avance',tarjeta('Alinear al equipo'));
- await campo('valor').fill('20');
+ await campo('valor').fill('9');
  await clic('Guardar avance');
+ await clic('Mes');
+ assert.match(await tarjeta('Alinear al equipo').innerText(),/Actual · 20 acuerdos/);
  await clic('Registrar');
  await clic(/Cumplimiento de objetivos/,p.locator('aside').filter({hasText:'Revise sus indicadores'}));
  await clic('Usar estas cantidades');

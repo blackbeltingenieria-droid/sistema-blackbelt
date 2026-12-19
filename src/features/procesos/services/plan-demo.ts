@@ -1,3 +1,4 @@
+import { consolidar } from '../domain/acumulado';
 import { todayIso } from '../../../lib/autofill';
 import { demoUsers } from '../../demo/demo-data';
 import { NOMBRES } from '../domain/mapa';
@@ -46,23 +47,34 @@ if (demoUsers) {
   for (const [autor, planes] of Object.entries(ejemplos)) {
     const responsable = cuenta(autor);
     for (const [proceso, titulo, indicador, unidad, semana, mes] of planes) {
-      for (const frecuencia of ['Semana','Mes'] as const) {
-        const [meta, actual] = frecuencia === 'Semana' ? semana : mes;
-        for (const salto of [0,-1]) {
-          const fechas = periodo(hoy, frecuencia, salto);
-          const valor = salto === 0 ? actual : (actual === meta ? Math.ceil(meta * 0.6) : meta);
-          const fecha = salto === 0 ? hoy : fechas.fin;
+      const modelo = { proceso, responsable, indicador, unidad, menor:false };
+      const lunes = periodo(hoy,'Semana').inicio;
+      // Distribuir el ejemplo mensual entre semanas reales sin duplicar el acumulado.
+      for (const salto of [0,-1]) {
+        const fechas = periodo(hoy,'Mes',salto);
+        const inicios: string[] = [];
+        for (let dia = periodo(fechas.inicio,'Semana').inicio; dia <= fechas.fin && dia <= hoy;
+          dia = periodo(dia,'Semana',1).inicio) {
+          if (dia >= fechas.inicio) inicios.push(dia);
+        }
+        const anteriores = inicios.filter(d => d !== lunes);
+        const total = salto ? (mes[1] === mes[0] ? Math.ceil(mes[0]*0.6) : mes[0]) : mes[1] ?? 0;
+        const resto = Math.max(0,total - (inicios.includes(lunes) ? semana[1] ?? 0 : 0));
+        objetivos.push({ ...modelo, ...fechas, id:objetivos.length+1, frecuencia:'Mes', meta:mes[0],
+          nombre:titulo.replace('plan semanal','plan mensual'), avances:[] });
+        for (const [i,inicio] of inicios.entries()) {
+          const fechasSemana = periodo(inicio,'Semana');
+          const valor = inicio === lunes ? semana[1] : !salto && mes[1] === null ? null :
+            Math.floor(resto*(i+1)/anteriores.length) - Math.floor(resto*i/anteriores.length);
+          const fecha = inicio === lunes ? hoy : fechasSemana.fin;
           const avances = valor === null ? [] : [{
             valor, fecha, autor, nota: valor === 0 ? 'Pendiente de iniciar.' : indicador + ' según el registro de práctica.',
           }];
-          if (valor !== null && valor > 1 && fechas.inicio < fecha) {
-            avances.push({ valor: Math.floor(valor / 2), fecha: fechas.inicio, autor, nota:'Primer avance del período.' });
+          if (valor !== null && valor > 1 && inicio < fecha) {
+            avances.push({ valor: Math.floor(valor / 2), fecha:inicio, autor, nota:'Primer avance del período.' });
           }
-          objetivos.push({
-            id: objetivos.length + 1, proceso, responsable, frecuencia, indicador, meta, unidad, menor:false,
-            nombre: frecuencia === 'Mes' ? titulo.replace('plan semanal','plan mensual') : titulo,
-            ...fechas, avances,
-          });
+          objetivos.push({ ...modelo, ...fechasSemana, id:objetivos.length+1, frecuencia:'Semana',
+            meta:semana[0], nombre:titulo, avances });
         }
       }
     }
@@ -70,7 +82,7 @@ if (demoUsers) {
 }
 
 export function cierreMensual(mes: string) {
-  const lista = objetivos.filter(o => o.frecuencia === 'Mes' && o.inicio.slice(0,7) === mes);
+  const lista = consolidar(objetivos).filter(o => o.frecuencia === 'Mes' && o.inicio.slice(0,7) === mes);
   return { numerador:lista.filter(o => estado(o,todayIso()) === 'En meta').length, denominador:lista.length,
     pendientes:lista.filter(o => !o.avances.length).length };
 }

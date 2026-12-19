@@ -1,3 +1,4 @@
+import { useSeguimiento } from './services/seguimiento-demo';
 // features/procesos/ProcesosPage.tsx
 // Página «Procesos y calidad»: los formatos del portafolio de procesos (procesos.blackbeltcorp.com)
 // como registros, el avance manual de los indicadores que no se calculan solos, y el tablero con semáforo,
@@ -291,6 +292,8 @@ function EspacioProcesos() {
   const meses = useMemo(() => (datos ? [...new Set([...mesesConDatos(datos, currentMonth()), ...mesesHasta(currentMonth(), 13), mes])].sort().reverse() : [currentMonth()]), [datos, mes]);
   const indicadores = useMemo(() => (datos ? calcularIndicadores(datos, mes, todayIso()) : []), [datos, mes]);
   const avisos = datos ? pendientes(datos, todayIso()).filter((a) => esAdmin || a.fila.responsable_id === user?.id) : [];
+  const mensajes = useSeguimiento();
+  const totalAvisos = avisos.length + mensajes.filter(m=>!m.atendido && m.destinatario===user?.id).length;
   const opciones = esAdmin ? [...secciones] : secciones.slice(0, 3);
   if (DEMO_MODE) opciones.splice(1, 0, { id: 'objetivos', texto: 'Objetivos', icono: Target });
   const vista = opciones.find((opcion) => opcion.id === pestana)?.id ?? 'registro';
@@ -309,7 +312,7 @@ function EspacioProcesos() {
                 onClick={() => setPestana(id)}
                 className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm sm:px-3 ${vista === id ? 'bg-ink font-medium text-paper' : 'text-ink-soft hover:bg-paper hover:text-ink'}`}>
                 <Icono size={16} aria-hidden />{texto}
-                {id === 'avisos' && avisos.length > 0 && <span className="rounded-full bg-alerta-bg px-1.5 text-xs text-alerta">{avisos.length}</span>}
+                {id === 'avisos' && totalAvisos > 0 && <span className="rounded-full bg-alerta-bg px-1.5 text-xs text-alerta">{totalAvisos}</span>}
               </button>
             ))}
           </nav>
