@@ -48,7 +48,7 @@ const PESTANAS: { id: string; texto: string; tablas: NombreTabla[] }[] = [
   { id: 'metas', texto: 'Metas', tablas: ['metas'] },
 ];
 
-const PanelAreas=DEMO_MODE?lazy(()=>import('./areas/PanelAreas')):null;
+const PanelAreas=lazy(()=>import('./areas/PanelAreas'));
 const secciones = [
   { id: 'registro', texto: 'Registrar', icono: PencilLine },
   { id: 'archivos', texto: 'Registros', icono: FolderOpen },
@@ -279,7 +279,11 @@ function EspacioProcesos() {
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const esAdmin = datos?.gerente === true;
-  const [pestana, setPestana] = useState(new URLSearchParams(location.search).get('vista') === 'avisos' ? 'avisos' : new URLSearchParams(location.search).get('vista') === 'objetivos' ? 'objetivos' : DEMO_MODE && (CIERRE_DEMO || new URLSearchParams(location.search).get('vista')==='areas') ? 'areas' : 'registro');
+  const [pestana, setPestana] = useState<string>(() => {
+    const vista=new URLSearchParams(location.search).get('vista');
+    if (vista==='avisos'||vista==='objetivos') return vista;
+    return !DEMO_MODE||CIERRE_DEMO||vista==='areas'?'areas':'registro';
+  });
   const [soloAlertas, setSoloAlertas] = useState(false);
   const [mes, setMes] = useState(CIERRE_DEMO ? '2026-12' : currentMonth());
 
@@ -310,7 +314,8 @@ function EspacioProcesos() {
   const totalAvisos = avisos.length + mensajes.filter(m=>!m.atendido && m.destinatario===user?.id).length;
   const opciones = esAdmin ? [...secciones] : secciones.slice(0, 3);
   opciones.splice(1, 0, { id: 'objetivos', texto: 'Objetivos', icono: Target });
-  if(DEMO_MODE) opciones.unshift({id:'areas', texto:'Áreas y costos', icono:LayoutDashboard});
+  const conAreas=DEMO_MODE || (!!user && (esAdmin || [3,4].includes(user.id)));
+  if(conAreas) opciones.unshift({id:'areas', texto:'Áreas y costos', icono:LayoutDashboard});
   const vista = opciones.find((opcion) => opcion.id === pestana)?.id ?? 'registro';
   return (
     <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-7" data-testid="procesos">
@@ -319,8 +324,8 @@ function EspacioProcesos() {
       {error && <ErrorBanner message={error} onRetry={() => void cargar()} />}
       {aviso && <Card className="mb-4"><p className="bb-body text-sm text-ink-soft">{aviso}</p></Card>}
       {!datos && !error && !aviso && <Cargando />}
-      {datos && vista==='areas' && PanelAreas && user && <Suspense fallback={<Cargando/>}>
-        <PanelAreas persona={user.email.split('@')[0].replace(/^./,s=>s.toUpperCase())} gerente={esAdmin} mes={mes} meses={meses} cambiarMes={setMes} ir={setPestana} indicadores={indicadores} seguimiento={datos.seguimiento}/>
+      {datos && vista==='areas' && user && <Suspense fallback={<Cargando/>}>
+        <PanelAreas usuario={user.id} pendientes={totalAvisos} persona={user.email.split('@')[0].replace(/^./,s=>s.toUpperCase())} gerente={esAdmin} mes={mes} meses={meses} cambiarMes={setMes} ir={setPestana} indicadores={indicadores} seguimiento={datos.seguimiento}/>
       </Suspense>}
       {datos && vista!=='areas' && (
         <>

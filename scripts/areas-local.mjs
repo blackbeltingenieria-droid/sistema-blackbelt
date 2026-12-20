@@ -21,7 +21,7 @@ async function perfil(n){
 }
 try{
  await p.clock.setFixedTime(new Date('2026-12-19T15:00:00Z'));
- await p.goto('http://localhost:5173/procesos?simulacion=cierre&vista=areas');
+ await p.goto('http://localhost:5173/procesos?simulacion=cierre&vista=areas',{timeout:25000});
  await p.waitForTimeout(700);
  if(await boton(/DEMO - Henry/).isVisible())await clic(/DEMO - Henry/);
  await panel.waitFor();await cabe();

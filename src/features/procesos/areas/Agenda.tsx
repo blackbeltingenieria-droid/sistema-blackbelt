@@ -5,30 +5,39 @@ import { todayIso } from '../../../lib/autofill';
 import type { Area } from '../../catalogs/types';
 import { equipo, fecha, type Persona } from './modelo';
 
-type Reunion={id:number;area:string;asunto:string;dia:string;hora:string;invitados:Persona[];autor:Persona;estado:'Programada'|'Realizada'|'Cancelada';nota:string};
+import type { Reunion } from './remoto';
+import { DEMO_MODE } from '../../../lib/demo-mode';
 function siguiente(dias:number){
   const d=new Date();d.setDate(d.getDate()+dias);return todayIso(d);
 }
-const reuniones:Reunion[]=[
+const ejemplos:Reunion[]=DEMO_MODE?[
   {id:1,area:'DIR',asunto:'Revisión semanal de objetivos',dia:siguiente(2),hora:'09:00',invitados:equipo,autor:'Henry',estado:'Programada',nota:'Revisar avances y compromisos.'},
   {id:2,area:'MKT',asunto:'Plan de campañas',dia:siguiente(3),hora:'11:00',invitados:['Johann','Jeferson'],autor:'Johann',estado:'Programada',nota:''},
   {id:3,area:'U03-MET',asunto:'Revisión de entregables',dia:siguiente(1),hora:'15:00',invitados:['Teddy','Henry'],autor:'Henry',estado:'Programada',nota:''},
-];
-export function Agenda({areas,area,actor,gerente,revision}:{areas:Area[];area:string;actor:Persona;gerente:boolean;revision:()=>void}){
+]:[];
+export function Agenda({areas,area,actor,gerente,revision,agenda,persistir}:{agenda:Reunion[];persistir:(r:Reunion)=>Promise<void>;areas:Area[];area:string;actor:Persona;gerente:boolean;revision:()=>void}){
+  const reuniones=DEMO_MODE?ejemplos:agenda;
+  const [ocupado,bloquear]=useState(false);
   const [editar,abrir]=useState<Reunion|null>(null);
   const [aviso,informar]=useState('');
   const [error,fallo]=useState('');
   const lista=reuniones.filter(r=>(gerente||r.invitados.includes(actor))&&(!area||r.area===area)).sort((a,b)=>(a.dia+a.hora).localeCompare(b.dia+b.hora));
-  function cambiar(r:Reunion){
-    if(!gerente)return;
+  async function cambiar(r:Reunion){
+    if(!gerente||ocupado)return;
+    if(!DEMO_MODE){
+      bloquear(true);
+      try{await persistir(r)}catch(e){fallo((e as Error).message);return}finally{bloquear(false)}
+    }else{
     const i=reuniones.findIndex(x=>x.id===r.id);
     if(i<0) reuniones.push(r); else reuniones[i]=r;
+    }
     informar(r.asunto+' · '+r.estado+' · '+fecha(r.dia)+' a las '+r.hora);
     abrir(null);fallo('');
   }
   return <>
     <div className="fila"><h2>Agenda del equipo</h2>{gerente&&<button className="accion" onClick={()=>abrir({id:reuniones.length+1,area:area||'DIR',asunto:'',dia:siguiente(1),hora:'09:00',invitados:[actor],autor:actor,estado:'Programada',nota:''})}><Plus/>Programar reunión</button>}</div>
-    <p>Hora de Perú · Solo en esta demo, sin envíos externos.</p>
+    <p>Hora de Perú · {DEMO_MODE?'Solo en esta demo, sin envíos externos.':'Los invitados la verán en Reuniones. No se envían correos.'}</p>
+    {!editar&&error&&<p role="alert">{error}</p>}
     {aviso&&<div className="aviso" role="status">{aviso}</div>}
     {!lista.length&&<p className="panel">No hay reuniones para esta selección.</p>}
     {lista.map(r=><article className="panel" key={r.id}>
@@ -38,7 +47,7 @@ export function Agenda({areas,area,actor,gerente,revision}:{areas:Area[];area:st
       {gerente&&r.estado==='Programada'&&<div className="acciones">
         <button className="linea" onClick={()=>abrir(r)}>Editar reunión</button>
         <button className="linea" disabled={r.dia+'T'+r.hora>todayIso()+'T'+new Date().toTimeString().slice(0,5)} onClick={()=>cambiar({...r,estado:'Realizada'})}>Marcar realizada</button>
-        <button className="enlace" onClick={()=>{if(window.confirm('¿Cancelar esta reunión en la demo?'))cambiar({...r,estado:'Cancelada'});}}>Cancelar reunión</button>
+        <button className="enlace" onClick={()=>{if(window.confirm('¿Cancelar esta reunión?'))cambiar({...r,estado:'Cancelada'});}}>Cancelar reunión</button>
       </div>}
       {gerente&&r.estado==='Realizada'&&<button className="enlace" onClick={revision}>Abrir revisión mensual y actas</button>}
     </article>)}
@@ -59,9 +68,9 @@ export function Agenda({areas,area,actor,gerente,revision}:{areas:Area[];area:st
         <div className="flex flex-wrap gap-3"><label>Fecha<input className="bb-input block" name="dia" type="date" required min={todayIso()} defaultValue={editar.dia}/></label>
         <label>Hora<input className="bb-input block" name="hora" type="time" required defaultValue={editar.hora}/></label></div>
         <fieldset><legend>Participantes</legend><div className="flex flex-wrap gap-4">{equipo.map(n=><label key={n}><input type="checkbox" name="invitados" value={n} disabled={actor===n} defaultChecked={actor===n||editar.invitados.includes(n)}/> {n}</label>)}</div></fieldset>
-        <label>Agenda o enlace (opcional)<textarea className="bb-input w-full" name="nota" defaultValue={editar.nota}/></label>
+        <label>Agenda o enlace (opcional)<textarea className="bb-input w-full" maxLength={2000} name="nota" defaultValue={editar.nota}/></label>
         {error&&<p role="alert" className="text-peligro">{error}</p>}
-        <button className="rounded-xl bg-ink p-3 text-paper">Guardar reunión</button>
+        <button disabled={ocupado} className="rounded-xl bg-ink p-3 text-paper">Guardar reunión</button>
       </form>}
     </Modal>
   </>

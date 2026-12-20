@@ -4,7 +4,7 @@ import { periodo } from '../domain/objetivos';
 import { NOMBRES } from '../domain/mapa';
 import { fecha, numero, resumen, semanas, type Encargo, type Registro } from './modelo';
 
-type Props={titulo:(area:string)=>string|undefined;tareas:Encargo[];lista:Registro[];mes:string;hoy:string;inicial:string;guardar:(r:Registro)=>void;ver:()=>void};
+type Props={titulo:(area:string)=>string|undefined;tareas:Encargo[];lista:Registro[];mes:string;hoy:string;inicial:string;guardar:(r:Registro)=>Promise<void>;ver:()=>void};
 export function Semana({titulo,tareas,lista,mes,hoy,inicial,guardar,ver}:Props){
   const opciones=semanas(mes).filter(d=>d<=hoy);
   const [semana,cambiar]=useState(opciones.at(-1)??'');
@@ -34,18 +34,21 @@ export function Semana({titulo,tareas,lista,mes,hoy,inicial,guardar,ver}:Props){
 }
 function Ficha({a,semana,registro,lista,hoy,guardar,ver}:{a:Encargo;semana:string;registro?:Registro;lista:Registro[];hoy:string;guardar:Props['guardar'];ver:Props['ver']}){
   const [cantidad,poner]=useState(registro?.cantidad.toString()??'');
+  const [ocupado,bloquear]=useState(false);
   const [mensaje,informar]=useState('');
   const [error,fallo]=useState('');
   const anteriores=resumen(lista.filter(r=>r.semana!==semana),[a]).cantidad;
   const valor=anteriores+Number(cantidad);
-  return <form className="panel formulario" onChange={()=>{informar('');fallo('')}} onSubmit={e=>{
+  return <form className="panel formulario" onChange={()=>{informar('');fallo('')}} onSubmit={async e=>{
     e.preventDefault();
     const datos=new FormData(e.currentTarget);
+    if(ocupado)return;
+    bloquear(true);
     try{
-      guardar({semana,id:a.id,cantidad:Number(cantidad),horas:Number(datos.get('horas')),gasto:Number(datos.get('gasto')),
+      await guardar({version:registro?.version,semana,id:a.id,cantidad:Number(cantidad),horas:Number(datos.get('horas')),gasto:Number(datos.get('gasto')),
         actividades:datos.getAll('actividad').map(String),nota:String(datos.get('nota')).trim(),fecha:hoy});
       informar('Semana guardada. Los indicadores ya se actualizaron.');
-    }catch(err){fallo((err as Error).message)}
+    }catch(err){fallo((err as Error).message)}finally{bloquear(false)}
   }}>
     <div className="fila"><h3>2. Anote la semana</h3><span className="etiqueta">{a.area} · {a.codigo}</span></div>
     <p>{NOMBRES[a.codigo]} · {a.persona}</p>
@@ -58,11 +61,11 @@ function Ficha({a,semana,registro,lista,hoy,guardar,ver}:{a:Encargo;semana:strin
       <label>Gasto sin registrar en Finanzas (S/)<input type="number" min="0" step=".01" name="gasto" defaultValue={registro?.gasto||''} placeholder="0"/></label>
       <label>Nota o enlace<input name="nota" maxLength={300} defaultValue={registro?.nota}/></label>
     </details>
-    <div className="fila"><span>Meta del mes</span><b>{numero(valor)} de {a.meta}</b></div>
+    {a.meta>0?<><div className="fila"><span>Meta del mes</span><b>{numero(valor)} de {a.meta}</b></div>
     <progress max={a.meta} value={Math.min(a.meta,Math.max(0,valor))}/>
-    <small>{anteriores} de otras semanas · {valor>=a.meta?'Meta alcanzada':'Faltan '+(a.meta-valor)}</small>
+    <small>{anteriores} de otras semanas · {valor>=a.meta?'Meta alcanzada':'Faltan '+(a.meta-valor)}</small></>:<small>Acumulado mensual · {valor}. Meta pendiente de definir.</small>}
     {error&&<p role="alert">{error}</p>}
-    <button className="accion" type="submit">{registro?<Pencil size={19}/>:<Check size={20}/>}{registro?'Actualizar semana':'Guardar semana'}</button>
+    <button className="accion" type="submit" disabled={ocupado}>{registro?<Pencil size={19}/>:<Check size={20}/>}{registro?'Actualizar semana':'Guardar semana'}</button>
     {mensaje&&<div className="aviso" role="status">{mensaje} <button type="button" className="enlace" onClick={ver}>Ver actividades</button></div>}
   </form>
 }

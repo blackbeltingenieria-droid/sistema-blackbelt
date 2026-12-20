@@ -39,10 +39,10 @@ const fichas:Record<string,Definicion>={
 };
 export const asignaciones=Object.entries(mapa).flatMap(([area,codigos])=>codigos.map(codigo=>{
   const [persona,resultado,unidad,meta,actividades]=fichas[codigo];
-  return {id:area+'/'+codigo,area,codigo,persona,resultado,unidad,meta,actividades};
+  return {tarifa:tarifas[persona] as number|null,id:area+'/'+codigo,area,codigo,persona,resultado,unidad,meta,actividades};
 }));
 export type Encargo=typeof asignaciones[number];
-export type Registro={id:string;semana:string;horas:number;cantidad:number;gasto:number;actividades:string[];nota:string;fecha:string};
+export type Registro={version?:number;id:string;semana:string;horas:number;cantidad:number;gasto:number;actividades:string[];nota:string;fecha:string};
 export function semanas(mes:string){
   const {inicio,fin}=periodo(mes+'-01','Mes');
   const lista:string[]=[];
@@ -81,7 +81,7 @@ export function resumen(lista:Registro[],tareas:Encargo[]){
   const registros=lista.filter(r=>tareas.some(a=>a.id===r.id));
   const horas=registros.reduce((s,r)=>s+r.horas,0);
   const gastos=registros.reduce((s,r)=>s+r.gasto,0);
-  const personal=registros.reduce((s,r)=>s+r.horas*tarifas[tareas.find(a=>a.id===r.id)!.persona],0);
+  const personal=registros.reduce((s,r)=>s+r.horas*(tareas.find(a=>a.id===r.id)?.tarifa??0),0);
   const cantidad=registros.reduce((s,r)=>s+r.cantidad,0);
   return {horas,gastos,personal,estimado:personal+gastos,cantidad,registros};
 }
