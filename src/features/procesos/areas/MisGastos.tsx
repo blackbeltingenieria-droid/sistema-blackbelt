@@ -28,7 +28,7 @@ export function MisGastos({ usuario, movimientos, refrescar }: { usuario: number
           try { anularGasto(usuario, m.id, motivo); avisos.ok('Listo. El historial se conserva.'); refrescar(); } catch (e) { avisos.error((e as Error).message); }
         }}>{m.procesoDemo!.existente ? 'Quitar vínculo' : 'Anular'}</button>
       </div></li>)}</ul>
-    {editando && <FormGasto titulo="Corregir gasto" observacion={editando.procesoDemo!.observacion} onCerrar={() => editar(null)}
+    {editando && <FormGasto titulo="Corregir gasto" deProyecto={!!editando.procesoDemo!.proyectoId} observacion={editando.procesoDemo!.observacion} onCerrar={() => editar(null)}
       inicial={{ concepto: editando.detail ?? '', importe: String(editando.amount), fecha: editando.movement_date, categoria: editando.cost_category_id, metodo: editando.payment_method ?? '', numero: editando.voucher_number ?? '', operacion: editando.operacion ?? '' }}
       guardar={(g) => { corregirGasto(usuario, editando.id, g, todayIso()); avisos.ok('Gasto corregido. Volvió a la bandeja de Henry.'); refrescar(); }} />}
   </section>;

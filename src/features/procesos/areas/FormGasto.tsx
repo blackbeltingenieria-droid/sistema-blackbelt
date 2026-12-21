@@ -3,14 +3,15 @@ import { useId, useState } from 'react';
 import { SEED_COST_CATEGORIES } from '../../catalogs/services/seed-data';
 import { Modal } from '../../../components/ui/kit';
 import { todayIso } from '../../../lib/autofill';
+import { CATEGORIA_PERSONAL } from '../../equipo/dominio/costos';
 import { leerAdjunto, type GastoNuevo } from './gastosDemo';
 
 const VACIO: GastoNuevo = { concepto: '', importe: '', fecha: '', categoria: 0, metodo: '', numero: '', operacion: '' };
-export function FormGasto({ titulo, inicial, observacion, onCerrar, guardar }: { titulo: string; inicial?: GastoNuevo; observacion?: string; onCerrar: () => void; guardar: (g: GastoNuevo) => void | Promise<void> }) {
+export function FormGasto({ titulo, inicial, observacion, deProyecto, onCerrar, guardar }: { titulo: string; deProyecto?: boolean; inicial?: GastoNuevo; observacion?: string; onCerrar: () => void; guardar: (g: GastoNuevo) => void | Promise<void> }) {
   const hoy = todayIso(); const id = useId();
   const [g, poner] = useState<GastoNuevo>(inicial ?? { ...VACIO, fecha: hoy });
   const [error, avisar] = useState(''); const [ocupado, bloquear] = useState(false);
-  const editar = (c: Partial<GastoNuevo>) => { poner({ ...g, ...c }); avisar(''); };
+  const editar = (c: Partial<GastoNuevo>) => { poner((previo) => ({ ...previo, ...c })); avisar(''); };
   return <Modal abierto titulo={titulo} onCerrar={onCerrar} ancho="max-w-lg">
     <form className="eq eq-form" onSubmit={async (e) => {
       e.preventDefault(); e.stopPropagation(); if (ocupado) return; bloquear(true);
@@ -22,7 +23,7 @@ export function FormGasto({ titulo, inicial, observacion, onCerrar, guardar }: {
         <label>Monto (S/)<input type="number" required min=".01" step=".01" inputMode="decimal" value={g.importe} onChange={(e) => editar({ importe: e.target.value })} /></label>
         <label>Fecha del gasto<input type="date" required max={hoy} value={g.fecha} onChange={(e) => editar({ fecha: e.target.value })} /></label>
       </div>
-      <label>Categoría<select required value={g.categoria || ''} onChange={(e) => editar({ categoria: +e.target.value })}><option value="">Seleccione</option>{SEED_COST_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+      <label>Categoría<select required value={g.categoria || ''} onChange={(e) => editar({ categoria: +e.target.value })}><option value="">Seleccione</option>{SEED_COST_CATEGORIES.filter((c) => !deProyecto || c.id !== CATEGORIA_PERSONAL).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       <div className="eq-dos">
         <label>Forma de pago<select value={g.metodo} onChange={(e) => editar({ metodo: e.target.value })}><option value="">Sin especificar</option>{['Transferencia', 'Efectivo', 'Yape', 'Tarjeta', 'Plin'].map((m) => <option key={m} value={m.toUpperCase()}>{m}</option>)}</select></label>
         <label>N.º de operación (opcional)<input maxLength={60} value={g.operacion ?? ''} onChange={(e) => editar({ operacion: e.target.value })} /></label>

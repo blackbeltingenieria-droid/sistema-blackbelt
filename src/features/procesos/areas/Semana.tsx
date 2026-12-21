@@ -45,6 +45,7 @@ export function Semana({derivado,usuario,refrescar,movimientos,unificado,titulo,
 function Ficha({avanzar,movimientos,unificado,a,semana,registro,lista,hoy,guardar,ver}:{avanzar?:(()=>void);movimientos?:EnrichedMovement[];unificado?:boolean;a:Encargo;semana:string;registro?:Registro;lista:Registro[];hoy:string;guardar:Props['guardar'];ver:Props['ver']}){
   const [gastos,cambiar]=useState<Gasto[]>([]);
   const [cantidad,poner]=useState(registro?.cantidad.toString()??'');
+  const [version,fijar]=useState(registro?.version);
   const [ocupado,bloquear]=useState(false);
   const [mensaje,informar]=useState('');
   const [error,fallo]=useState('');
@@ -56,9 +57,9 @@ function Ficha({avanzar,movimientos,unificado,a,semana,registro,lista,hoy,guarda
     if(ocupado)return;
     bloquear(true);
     try{
-      await guardar({version:registro?.version,semana,id:a.id,cantidad:Number(cantidad),horas:Number(datos.get('horas')),gasto:unificado?registro?.gasto??0:Number(datos.get('gasto')),
+      await guardar({version:unificado?version:registro?.version,semana,id:a.id,cantidad:Number(cantidad),horas:Number(datos.get('horas')),gasto:unificado?registro?.gasto??0:Number(datos.get('gasto')),
         actividades:datos.getAll('actividad').map(String),nota:String(datos.get('nota')).trim(),fecha:hoy},gastos);
-      cambiar([]);
+      cambiar([]);fijar((version??0)+1);
       informar('Semana guardada. Los indicadores ya se actualizaron.');
     }catch(err){fallo((err as Error).message)}finally{bloquear(false)}
   }}>
@@ -77,7 +78,7 @@ function Ficha({avanzar,movimientos,unificado,a,semana,registro,lista,hoy,guarda
     </details>
     {a.meta>0?<><div className="fila"><span>Meta del mes</span><b>{numero(valor)} de {a.meta}</b></div>
     <progress max={a.meta} value={Math.min(a.meta,Math.max(0,valor))}/>
-    <small>{numero(100*valor/a.meta)} % de la meta mensual</small></>:<small>Acumulado mensual · {valor}. Meta pendiente de definir.</small>}
+    <small>{Math.round(100*valor/a.meta)} % de la meta mensual</small></>:<small>Acumulado mensual · {valor}. Meta pendiente de definir.</small>}
     {error&&<p role="alert">{error}</p>}
     <button className="accion" type="submit" disabled={ocupado}>{registro?<Pencil size={19}/>:<Check size={20}/>}{registro?'Actualizar semana':'Guardar semana'}</button>
     {mensaje&&<div className="aviso" role="status">{mensaje} {avanzar&&<button type="button" className="accion" onClick={avanzar}>Siguiente pendiente →</button>} <button type="button" className="enlace" onClick={ver}>Ver actividades</button></div>}

@@ -152,5 +152,6 @@ test('resumen: «Debes» incluye lo que falta pagar al equipo y el préstamo por
   await go(page, 'Resultados y caja');
   await expect(page.getByTestId('summary-owes')).toHaveText('Te deben S/ 9,440.00 · Debes S/ 1,359.30');
   await expect(page.getByTestId('summary-loans')).toContainText('S/ 500.00');
-  await expect(page.getByTestId('summary-trend').locator('li')).toHaveCount(4);  // ago–nov 2026, sin meses antes
+  const hoy = new Date(); const mesesDesdeAgosto = Math.min(6, (hoy.getFullYear() - 2026) * 12 + hoy.getMonth() - 6);
+  await expect(page.getByTestId('summary-trend').locator('li')).toHaveCount(mesesDesdeAgosto);  // desde ago 2026 hasta hoy (máximo 6), sin meses antes
 });

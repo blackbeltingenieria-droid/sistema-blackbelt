@@ -12,7 +12,7 @@ interface Asunto { id: string; orden: number; titulo: string; detalle: string; b
 
 export function InicioGerencia() {
   const { yo, e, hoy } = useYo(); const { calculo: c, error, refrescar } = useGerencia(); const [todos, verTodos] = useState(false);
-  const decide = puede(yo, 'validar_gasto'); const mes = mesDe(hoy); const semana = { inicio: addDays(hoy, -6), fin: hoy };
+  const decide = puede(yo, 'validar_gasto'); const mes = mesDe(hoy); const semana = { inicio: addDays(hoy, -7), fin: hoy };
   const activos = e.proyectos.filter((p) => p.estado === 'activo'); const atrasados = activos.filter((p) => situacion(e, p, hoy) === 'atrasado');
   const asuntos: Asunto[] = [];
   if (c?.decidir.length) asuntos.push({ id: 'gastos', orden: 1, titulo: `${plural(c.decidir.length, 'gasto', 'gastos')} por validar, ${soles(c.datos.importePorValidar)}`, detalle: decide ? c.decidir.slice(0, 3).map((m) => m.detail).join(', ') : 'Los decide Henry. Usted puede consultarlos.', boton: decide ? 'Decidir gastos' : 'Ver gastos', a: '/movements' });
@@ -48,7 +48,7 @@ export function InicioGerencia() {
         <Dato nombre="Entregables aprobados">{entregablesAprobados(e, mes).length}<small>en el mes</small></Dato>
       </dl>
       <Panel titulo="Costo por área" accion={<Link className="eq-btn liso" to="/procesos?vista=areas">Ver procesos de cada área</Link>}>
-        <table className="eq-tabla"><thead><tr><th>Área</th><th className="num">Costo validado</th><th className="num">Mes anterior a la fecha</th><th>Presupuesto usado</th><th className="num">Metas cumplidas</th></tr></thead><tbody>
+        <table className="eq-tabla"><thead><tr><th>Área</th><th className="num">Costo validado</th><th className="num">Mes anterior, al mismo día</th><th>Presupuesto usado</th><th className="num">Metas cumplidas</th></tr></thead><tbody>
           {[...c.areas].sort((a, b) => b.costo - a.costo).map((a) => <tr key={a.code}><th scope="row">{a.nombre}</th><td className="num" data-t="Costo validado">{soles(a.costo)}</td><td className="num" data-t="Mes anterior">{soles(a.anterior)}</td><td data-t="Presupuesto usado"><div>{a.uso === null ? 'Sin presupuesto' : <>{pct(a.uso)}<Barra valor={a.uso} nombre={`Presupuesto usado por ${a.nombre}`} /></>}</div></td><td className="num" data-t="Metas cumplidas">{a.metas ? `${a.cumplidas} de ${a.metas}` : 'Sin metas'}</td></tr>)}
           <tr className="total"><th scope="row">Total</th><td className="num" data-t="Costo validado">{soles(c.total)}</td><td className="num" data-t="Mes anterior">{soles(c.anterior)}</td><td data-t="Presupuesto usado">{c.uso === null ? 'Sin presupuesto' : pct(c.uso)}</td><td className="num" data-t="Metas cumplidas">{c.areas.reduce((s, a) => s + a.cumplidas, 0)} de {c.areas.reduce((s, a) => s + a.metas, 0)}</td></tr>
         </tbody></table>
@@ -58,7 +58,7 @@ export function InicioGerencia() {
         </details>
       </Panel>
     </>}
-    <Panel titulo="Equipo de investigación, últimos 7 días" accion={<Link className="eq-btn liso" to="/investigacion">Ver proyectos</Link>}>
+    <Panel titulo="Equipo de investigación, última semana" accion={<Link className="eq-btn liso" to="/investigacion">Ver proyectos</Link>}>
       <table className="eq-tabla"><thead><tr><th>Persona</th><th className="num">Horas</th><th className="num">Aprobados</th><th>Situación</th></tr></thead><tbody>{equipo.map((p) => {
         const h = e.registros.filter((r) => r.personaId === p.id && r.fecha >= semana.inicio && r.fecha <= semana.fin).reduce((s, r) => s + r.horas, 0);
         const v = actividadesActivas(e).filter((a) => a.asignadoId === p.id && vencida(a, hoy)); const o = actividadesActivas(e).filter((a) => a.asignadoId === p.id && a.estado === 'observado').length;

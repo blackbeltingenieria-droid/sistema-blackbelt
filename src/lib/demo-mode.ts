@@ -11,5 +11,5 @@ const parametro = typeof window === 'undefined' ? null : new URLSearchParams(win
 const simulacion = DEMO_MODE ? parametro ?? (import.meta.env.VITE_SIMULACION as string | undefined) ?? '' : '';
 
 /** Demo completa: equipo, investigación, gastos y herramientas de simulación. Solo existe en modo demo. */
-export const PRESENTACION = simulacion === 'presentacion';
+export const PRESENTACION = DEMO_MODE && simulacion === 'presentacion';
 export const CIERRE_DEMO = PRESENTACION || simulacion === 'cierre';

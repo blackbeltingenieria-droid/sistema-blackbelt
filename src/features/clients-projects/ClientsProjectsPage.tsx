@@ -154,7 +154,7 @@ export function ClientsProjectsPage() {
           el detalle se abre como vista a pantalla completa (ver ProjectDetailPanel). */}
       <div className="lg:flex lg:h-screen lg:overflow-hidden">
         {/* Main content */}
-        <main className="min-w-0 lg:flex-1 lg:overflow-y-auto">
+        <div className="min-w-0 lg:flex-1 lg:overflow-y-auto">
           <div className="px-4 py-5 sm:px-6 lg:px-10 lg:py-9">
             {/* Page header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 sm:mb-8">
@@ -244,7 +244,7 @@ export function ClientsProjectsPage() {
               </Card>
             )}
           </div>
-        </main>
+        </div>
 
         {/* Detail panel */}
         <ProjectDetailPanel

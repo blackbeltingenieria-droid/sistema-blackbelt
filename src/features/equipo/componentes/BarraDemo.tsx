@@ -22,9 +22,9 @@ export function BarraDemo() {
       aprobados: entregablesAprobados(e, mes).length, plazo: puntualidad(e, e.actividades, hoy).pct, costo: costoHoras(e, e.registros.filter((r) => r.fecha >= mes.inicio)).total };
   }) : [];
   return <><aside className="eq-cromo" aria-label="Herramientas de la demostración"><div>
-    <strong>Demostración con datos ficticios</strong>
+    <strong>Demostración<i> con datos ficticios</i></strong>
     <span>{dia(hoy)} {hoy.slice(0, 4)}{adelanto ? ` (adelantada ${adelanto} días)` : ''}{enLinea ? '' : '. Sin conexión'}</span>
-    <label>Ver como <select value={user?.id} onChange={(ev) => void refresh(Number(ev.target.value))}>{users.filter((u) => tieneFicha(u.id)).map((u) => <option key={u.id} value={u.id}>{u.fullName.replace(/^DEMO - /, '')}</option>)}</select></label>
+    <label><i>Ver como </i><select aria-label="Ver como" value={user?.id} onChange={(ev) => void refresh(Number(ev.target.value))}>{users.filter((u) => tieneFicha(u.id)).map((u) => <option key={u.id} value={u.id}>{u.fullName.replace(/^DEMO - /, '')}</option>)}</select></label>
     <button type="button" onClick={() => abrir(true)}>Herramientas</button>
   </div></aside>
   <Modal abierto={abierto} titulo="Herramientas de la demostración" onCerrar={() => abrir(false)} ancho="max-w-2xl"><div className="eq eq-form">

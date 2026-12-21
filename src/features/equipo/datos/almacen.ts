@@ -23,5 +23,10 @@ export function borrarDemo(): void {
 /** Para los módulos que trabajan en memoria: se guardan al salir de la página. */
 export function conservar(clave: string, leer: () => unknown): void {
   if (!disponible) return;
-  window.addEventListener('pagehide', () => { if (!reiniciando) try { guardarDemo(clave, leer()); } catch { /* sin espacio */ } });
+  // Una pestaña que no cambió nada no escribe: así no pisa lo guardado desde otra.
+  let inicial = ''; queueMicrotask(() => { inicial = JSON.stringify(leer()); });
+  window.addEventListener('pagehide', () => {
+    if (reiniciando) return; const ahora = leer(); const texto = JSON.stringify(ahora); if (texto === inicial) return;
+    try { guardarDemo(clave, ahora); inicial = texto; } catch { /* sin espacio */ }
+  });
 }

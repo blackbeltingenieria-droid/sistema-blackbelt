@@ -39,7 +39,7 @@ export function Sidebar({ items, userName, roleLabel, onSignOut, signOutLabel = 
   );
   return (
     <aside className="hidden lg:flex fixed inset-y-0 left-0 w-[240px] bg-ink flex-col z-20">
-      <NavLink to="/" aria-label="Inicio" className="px-5 py-5 border-b border-white/10">
+      <NavLink to="/" className="px-5 py-5 border-b border-white/10">
         <MarcaGroup />
       </NavLink>
 

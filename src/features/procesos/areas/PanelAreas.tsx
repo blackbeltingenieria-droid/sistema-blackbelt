@@ -1,5 +1,5 @@
 import { areaDe, registrarGastos, vinculado, estado, type Gasto, movimientosPara } from './gastosDemo';
-import { cargarMes, guardarMes, DERIVADO } from './semanas';
+import { cargarMes, guardarMes, vigentes, DERIVADO } from './semanas';
 import { Link, useNavigate } from 'react-router-dom';
 import { DEMO_MODE, PRESENTACION } from '../../../lib/demo-mode';
 import { consultar, identificar, type Accion, type PanelRemoto, type Parametros } from './remoto';
@@ -18,7 +18,7 @@ import { formato } from '../components/presentacion';
 import { periodo } from '../domain/objetivos';
 import { Agenda } from './Agenda';
 import { Semana } from './Semana';
-import { procesosDemo, avanceArea, estructura, grupoDe, asignaciones, equipo, esPersona, fecha, finanzas, guardarSemana, numero, resumen, soles, tarifas, type Registro, type Encargo } from './modelo';
+import { procesosDemo, avanceArea, estructura, grupoDe, asignaciones, equipo, esPersona, fecha, finanzas, guardarSemana, numero, resumen, ritmoEsperado, soles, tarifas, type Registro, type Encargo } from './modelo';
 import './areas.css';
 
 const dibujos=import.meta.glob<string>('./area*.svg',{eager:true,query:'?url',import:'default'});
@@ -104,7 +104,7 @@ function Panel({usuario,datos,pendientes:numeroAvisos,remoto,persistir,esperando
       guardarSemana(lista,r,persona,hoy);
       return persistir('semana',r);
     }
-    const guardados=guardarSemana(cargarMes(mes),r,persona,hoy);
+    const guardados=guardarSemana(vigentes(mes,r),{...r,version:(r.version??0)+1},persona,hoy);
     if(PRESENTACION&&gastos.length){
       const tarea=propias.find(t=>t.id===r.id);
       if(!tarea)throw Error('Proceso no asignado.');
@@ -123,11 +123,11 @@ function Panel({usuario,datos,pendientes:numeroAvisos,remoto,persistir,esperando
   const tabs=secciones.filter(([k])=>gerente||!['Áreas','Comparar'].includes(k));
   const actividades=tareas.filter(a=>(!responsable||a.persona===responsable)&&(!codigo||a.codigo===codigo));
   const historial=total.registros.filter(r=>(!semana||!semana.startsWith(mes)||semana===r.semana)&&actividades.some(a=>a.id===r.id)).sort((a,b)=>b.semana.localeCompare(a.semana)||b.fecha.localeCompare(a.fecha));
-  const pendientes=actividades.filter(a=>!total.registros.some(r=>r.id===a.id&&r.semana===periodo(hoy,'Semana').inicio));
+  const pendientes=actividades.filter(a=>!(PRESENTACION&&a.codigo===DERIVADO)&&!total.registros.some(r=>r.id===a.id&&r.semana===periodo(hoy,'Semana').inicio));
   const semanaActual=periodo(hoy,'Semana').inicio.startsWith(mes);
   const esCosto=vista==='Áreas'||vista==='Comparar';
   const control=avanceArea(tareas,lista,semanaActual?periodo(hoy,'Semana').inicio:'');
-  const faltanSemana=tareas.filter(t=>!lista.some(r=>r.id===t.id&&r.semana===periodo(hoy,'Semana').inicio)).length;
+  const faltanSemana=tareas.filter(t=>!(PRESENTACION&&t.codigo===DERIVADO)&&!lista.some(r=>r.id===t.id&&r.semana===periodo(hoy,'Semana').inicio)).length;
   const accesoAnterior=gerente?'equipo':'registro';
   return <section className="bb-areas" aria-label="Gestión por áreas">
     <nav aria-label="Vistas por área">{tabs.map(([v,Icono])=><button key={v} aria-current={v===vista?'page':undefined} onClick={()=>v==='Reuniones'&&PRESENTACION?irA('/reuniones'):navegar(v,v==='Áreas'||v==='Comparar'||v==='Mi semana'?'':area)}><Icono size={20}/>{v}</button>)}
@@ -152,9 +152,9 @@ function Panel({usuario,datos,pendientes:numeroAvisos,remoto,persistir,esperando
         <div className="metricas">
           <Dato icono={Wallet} titulo="Costo validado" valor={libro.filas.length?soles(libro.costo):'Sin registros'}/>
           <Dato icono={Clock} titulo="Horas registradas" valor={numero(total.horas)+' h'}/>
-          <Dato icono={Target} titulo="Presupuesto usado" valor={libro.uso===null?'Sin presupuesto':numero(libro.uso)+' %'}/>
+          <Dato icono={Target} titulo="Presupuesto usado" valor={libro.uso===null?'Sin presupuesto':Math.round(libro.uso)+' %'}/>
         </div>
-        {PRESENTACION&&<Link className="linea" to={'/movements?procesos='+mes}>Revisar gastos en Finanzas · {borradores.length} {borradores.length===1?'pendiente':'pendientes'} <ArrowRight size={18}/></Link>}
+        {PRESENTACION&&<Link className="linea" to={'/movements?procesos='+mes}>Revisar gastos en Finanzas · {borradores.filter(m=>!m.procesoDemo?.observacion).length} por validar{borradores.some(m=>m.procesoDemo?.observacion)?', '+borradores.filter(m=>m.procesoDemo?.observacion).length+' en corrección':''} <ArrowRight size={18}/></Link>}
         {vista==='Áreas'&&<div className="resumen-desempeno">
           <div><small>Metas cumplidas</small><b>{control.total?control.cumplidas+' de '+control.total:'Sin metas'}</b></div>
           <div><small>Procesos sin meta</small><b>{tareas.length-control.total}</b></div>
@@ -171,7 +171,7 @@ function Panel({usuario,datos,pendientes:numeroAvisos,remoto,persistir,esperando
           {seleccion&&total.registros.length>0&&grupos[0]?.completo&&<b>{soles(total.estimado)} estimados</b>}
         </div>
         <p className="suave">{DEMO_MODE?'Estimado del mes = horas × tarifa de prueba + gastos informados.':'El costo validado viene de Finanzas. Para estimar por proceso, defina su meta y tarifa mensual.'}</p>
-        {PRESENTACION&&!seleccion&&vista==='Áreas'&&<small>Avance promedio · Cada proceso aporta hasta el 100 %. No es lo mismo que «metas cumplidas», que cuenta solo las logradas por completo.</small>}
+        {PRESENTACION&&!seleccion&&vista==='Áreas'&&<small>Avance promedio · Cada proceso con registro aporta hasta el 100 %. No es lo mismo que «metas cumplidas», que cuenta solo las logradas por completo.</small>}
         {seleccion?<div className="panel">{tareas.map(t=>{
           const r=resumen(lista,[t]);
           return <button className="renglon" key={t.id} onClick={()=>navegar('Áreas',area,t.id)}>
@@ -182,7 +182,7 @@ function Panel({usuario,datos,pendientes:numeroAvisos,remoto,persistir,esperando
           <button className="panel tarjeta" key={a.code} onClick={()=>navegar('Áreas',a.code)}>
             <img src={ilustracion(a)} alt=""/><h3>{a.name}</h3><strong>{contable?soles(contable):'Sin costo validado'}</strong><small>{contable?'Validado · ':''}{registros.length?(completo?soles(estimado)+' estimados':'Falta tarifa'):'Sin registro semanal'}</small>
             {PRESENTACION&&<small className={pendiente?'por-validar':''}>{pendiente?soles(pendiente)+' pendientes en Finanzas':'Sin gastos pendientes de Procesos'}</small>}
-            {PRESENTACION&&<Avance datos={avanceArea(vinculadas,registros,semanaActual?periodo(hoy,'Semana').inicio:'')}/>}
+            {PRESENTACION&&<Avance ritmo={ritmoEsperado(mes,hoy)} datos={avanceArea(vinculadas,registros,semanaActual?periodo(hoy,'Semana').inicio:'')}/>}
             <div className="fila"><span>{vinculadas.length} {vinculadas.length===1?'proceso':'procesos'} · {numero(horas)} h</span><ArrowRight size={19}/></div>
           </button>)}</div>:
           <div className="panel">{[...grupos].sort((a,b)=>b[orden]-a[orden]).map(g=><button className="grafico" key={g.a.code} onClick={()=>navegar('Áreas',g.a.code)}>
@@ -233,7 +233,7 @@ function Detalle({lista,tarea:t,registrar,indicadores,parametros,configurar}:{pa
   return <>
     <div className="fila"><h3>{t.resultado} · {r.registros.length?r.cantidad+(t.meta?' de '+t.meta:''):'Sin registro'}</h3><span className="etiqueta">{t.persona}</span></div>
     <div className="metricas">
-      <Dato icono={Target} titulo="Avance de la meta" valor={!t.meta?'Sin meta':r.registros.length?numero(100*r.cantidad/t.meta)+' %':'Sin registro'}/>
+      <Dato icono={Target} titulo="Avance de la meta" valor={!t.meta?'Sin meta':r.registros.length?Math.round(100*r.cantidad/t.meta)+' %':'Sin registro'}/>
       <Dato icono={Wallet} titulo={'Estimado por '+t.unidad} valor={!t.tarifa?'Sin tarifa':r.cantidad?soles(r.estimado/r.cantidad):'Sin resultado'}/>
       <Dato icono={Clock} titulo={'Tiempo por '+t.unidad} valor={r.cantidad?numero(r.horas/r.cantidad)+' h':'Sin resultado'}/>
     </div>
@@ -272,13 +272,15 @@ function Ajustes({tarea,parametros,guardar}:{tarea:Encargo;parametros?:Parametro
   </details>
 }
 
-function Avance({datos}:{datos:ReturnType<typeof avanceArea>}){
-  const {promedio,personas,cumplidas,total}=datos;
-  if(promedio===null)return <small>Sin metas definidas</small>;
+function Avance({datos,ritmo}:{ritmo:ReturnType<typeof ritmoEsperado>;datos:ReturnType<typeof avanceArea>}){
+  const {promedio,sinDatos,personas,cumplidas,total}=datos;
+  if(!total)return <small>Sin metas definidas</small>;
+  if(promedio===null)return <small>Sin registro este mes · {total} {total===1?'proceso':'procesos'} por registrar</small>;
   return <div className="avance-area">
-    <div><b>{numero(promedio)} %</b> de avance promedio</div>
+    <div><b>{Math.round(promedio)} %</b> de avance promedio</div>
     <progress aria-label="Avance promedio" value={promedio} max={100}/>
-    <small>{cumplidas} de {total} metas cumplidas</small>
+    <small>{cumplidas} de {total} metas cumplidas{sinDatos?' · '+sinDatos+' sin registro este mes':''}</small>
+    {ritmo&&<small className={promedio+0.5<ritmo.pct?'por-validar':''}>{promedio+0.5<ritmo.pct?'Por debajo de lo esperado':'En ritmo'} · {Math.round(ritmo.pct)} % esperado con {ritmo.cerradas} de {ritmo.total} semanas terminadas</small>}
     {personas.map(({persona,pendientes,sinSemana})=><div className="avance-persona" key={persona}>
       <b>{persona}</b>
       {pendientes.length?<span>Por completar · {pendientes.map(({t,faltan})=>faltan+' '+(faltan===1?t.unidad:t.resultado.split(' ')[0].toLowerCase())).join(', ')}</span>

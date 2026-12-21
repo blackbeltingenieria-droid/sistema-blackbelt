@@ -38,6 +38,7 @@ function Shell() {
 
   return (
     <div className="min-h-screen bg-canvas">
+      <a href="#contenido" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-paper focus:px-4 focus:py-3 focus:font-semibold focus:text-ink">Ir al contenido</a>
       <MobileTopBar titulo={actual?.shortLabel} />
       <Sidebar items={items} userName={nombre} roleLabel={roleLabel} onSignOut={signOut} {...account} />
       {/* En mobile se reserva el alto de la barra inferior (4rem) + zona segura del dispositivo */}
@@ -54,7 +55,7 @@ function Shell() {
           </a>
           <button className="underline" onClick={() => { if (window.confirm('¿Descartar los cambios de la demostración y recuperar los ejemplos?')) window.location.reload(); }}>Restablecer ejemplos</button>
         </div>}
-        <Suspense fallback={<Cargando />}><Outlet key={DEMO_MODE ? user?.id : undefined} /></Suspense>
+        <main id="contenido" tabIndex={-1} className="outline-none"><Suspense fallback={<Cargando />}><Outlet key={DEMO_MODE ? user?.id : undefined} /></Suspense></main>
       </div>
       <MobileNav items={items} userName={nombre} onSignOut={signOut} {...(passwordLogin ? { signOutLabel: 'Salir', onChangePassword: account.onChangePassword } : {})} />
       {changingPassword && user && <ChangePasswordModal email={user.email} onClose={() => setChangingPassword(false)} />}

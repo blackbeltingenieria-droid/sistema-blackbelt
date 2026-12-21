@@ -54,16 +54,16 @@ export function MiDia() {
   return <Pagina titulo={`Hola, ${primerNombre(yo.nombre)}`} bajada={`Hoy es ${dia(hoy)}`} acciones={<>
       {yo.guiaVista && <button type="button" className="eq-btn liso" onClick={() => void guardar({ tipo: 'persona.guia', vista: false }, 'Guía abierta.')}>Ver guía</button>}
     </>}>
-    {!yo.guiaVista && <section className="eq-panel" aria-label="Bienvenida">
-      <h2>Le damos la bienvenida a BLACKBELT</h2>
-      <p>{yo.funcion || `Su cargo es ${yo.cargo}.`} {jefe && `Su supervisor es ${jefe}.`} {proyectos.length ? `Participa en: ${proyectos.map((p) => p.nombre).join(', ')}.` : ''}</p>
-      <ol className="eq-pasos"><li><span><b>Mire su primera tarea.</b> Aparece resaltada en esta pantalla, con su fecha y a quién se entrega.</span></li>
-        <li><span><b>{investiga ? 'Registre su avance.' : 'Registre su semana.'}</b> {investiga ? 'Elija la actividad y anote las horas. Lo demás se completa solo.' : 'Anote horas y resultados de cada proceso.'}</span></li>
-        <li><span><b>{investiga ? 'Al terminar, envíe su trabajo a revisión.' : 'Agregue sus gastos.'}</b> {investiga ? 'Si le piden una corrección, la verá aquí mismo.' : 'Henry los valida y, si observa algo, lo verá aquí mismo.'}</span></li></ol>
-      <button type="button" className="eq-btn" disabled={ocupado} onClick={() => void guardar({ tipo: 'persona.guia', vista: true }, 'Puede volver a verla con «Ver guía».')}>Entendido, empezar</button>
-    </section>}
+    {!yo.guiaVista && <p className="eq-intro"><b>Le damos la bienvenida a BLACKBELT.</b> {yo.funcion || `Su cargo es ${yo.cargo}.`} {jefe && `Su supervisor es ${jefe}.`} {proyectos.length ? `Participa en: ${proyectos.map((p) => p.nombre).join(', ')}.` : ''}</p>}
     <div className="eq-dos-col"><div className="eq-col">
       <section className="eq-tarea" aria-label="Lo primero">{tarea}</section>
+      {!yo.guiaVista && <section className="eq-panel" aria-label="Bienvenida">
+        <h2>Cómo empezar</h2>
+        <ol className="eq-pasos"><li><span><b>Mire su primera tarea.</b> Aparece resaltada en esta pantalla, con su fecha y a quién se entrega.</span></li>
+          <li><span><b>{investiga ? 'Registre su avance.' : 'Registre su semana.'}</b> {investiga ? 'Elija la actividad y anote las horas. Lo demás se completa solo.' : 'Anote horas y resultados de cada proceso.'}</span></li>
+          <li><span><b>{investiga ? 'Al terminar, envíe su trabajo a revisión.' : 'Agregue sus gastos.'}</b> {investiga ? 'Si le piden una corrección, la verá aquí mismo.' : 'Henry los valida y, si observa algo, lo verá aquí mismo.'}</span></li></ol>
+        <button type="button" className="eq-btn" disabled={ocupado} onClick={() => void guardar({ tipo: 'persona.guia', vista: true }, 'Puede volver a verla con «Ver guía».')}>Entendido, empezar</button>
+      </section>}
       {movimientos && puede(yo, 'registrar_gasto') && <MisGastos usuario={yo.id} movimientos={movimientos} refrescar={refrescar} />}
       {porRevisar.length > 1 && <Panel titulo="También por revisar"><ul className="eq-filas">{porRevisar.slice(1, 6).map((x) => <li key={x.id}><div><b>{e.actividades.find((a) => a.id === x.actividadId)?.titulo}</b><small>{nombreDe(e, x.autorId)}, {dia(x.fecha)}{x.ronda > 1 && `. Ronda ${x.ronda}`}</small></div><button type="button" className="eq-btn" onClick={() => revisar(x)}>Revisar</button></li>)}</ul></Panel>}
       {(porRevisar.length > 0 || cola.length > 0) && faltan.length > 0 && <Panel titulo="Su registro semanal"><ul className="eq-filas"><li><div><b>{faltan.length === 1 ? 'Falta' : 'Faltan'} {plural(faltan.length, 'proceso', 'procesos')}</b><small>{faltan.map((t) => NOMBRES[t.codigo]).join(', ')}</small></div><Link className="eq-btn" to="/procesos?vista=areas">Registrar mi semana</Link></li></ul></Panel>}

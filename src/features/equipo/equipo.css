@@ -2,6 +2,7 @@
 .eq, .eq-cromo { --tinta: #15130F; --papel: #FFF; --oro: #C79A3A; --oro-osc: #75550F; --oro-claro: #F5EAD0; --suave: #5C574B; --linea: #E4DFD3; --borde: #8A8374; --ok: #3F6B2A; --ok-f: #EEF3E8; --alerta: #8F4A14; --alerta-f: #FBF1E6; --peligro: #9A2F1C; --peligro-f: #FBECE8; --r: 8px; }
 .eq { font-size: 17px; line-height: 1.5; color: var(--tinta); overflow-wrap: break-word; }
 .eq-pagina { max-width: 1240px; margin: 0 auto; padding: 32px 40px 56px; display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
+.eq .eq-intro { max-width: 70ch; }
 .eq h1 { font-size: 30px; line-height: 1.2; font-weight: 650; letter-spacing: -.015em; }
 .eq h2 { font-size: 21px; line-height: 1.3; font-weight: 650; }
 .eq h3 { font-size: 18px; line-height: 1.35; font-weight: 650; }
@@ -68,12 +69,14 @@
 .eq-cromo { background: #35312A; color: #fff; font-size: 15px; }
 .eq-cromo > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 4px 16px; min-height: 48px; }
 .eq-cromo :is(select, button) { min-height: 40px; background: #15130F; color: #fff; border: 1px solid #8A8374; border-radius: 6px; padding: 4px 12px; font: inherit; cursor: pointer; }
-.eq-cromo label { display: flex; gap: 8px; align-items: center; } .eq-cromo :focus-visible { outline: 3px solid var(--oro); outline-offset: 2px; }
+.eq-cromo i { font-style: normal; } .eq-cromo label { display: flex; gap: 8px; align-items: center; } .eq-cromo :focus-visible { outline: 3px solid var(--oro); outline-offset: 2px; }
 
-@media (max-width: 1100px) { .eq-dos-col { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1100px) { .eq-cromo strong i { display: none; } .eq-dos-col { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) {
+  .eq-cromo i { display: none; } .eq-cromo > div { gap: 4px 10px; padding: 6px 16px; } .eq-cromo label { flex: 1; min-width: 0; } .eq-cromo select { width: 100%; min-width: 0; text-overflow: ellipsis; }
   .eq-pagina { padding: 20px 16px 40px; gap: 20px; }
-  .eq h1 { font-size: 26px; } .eq-panel { padding: 18px 16px; } .eq-tarea { padding: 20px 18px; }
+  .eq .eq-intro { max-width: 70ch; }
+.eq h1 { font-size: 26px; } .eq-panel { padding: 18px 16px; } .eq-tarea { padding: 20px 18px; }
   .eq-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .eq-datos dd { font-size: 22px; }
   .eq-filas > li > .eq-acciones { width: 100%; } .eq-filas > li > .eq-acciones .eq-btn:not(.liso) { flex: 1; }
   .eq-tarea .eq-btn.pri { width: 100%; }
@@ -86,3 +89,6 @@
   .eq-tabla td .eq-barra { width: 110px; }
 }
 @media (max-width: 420px) { .eq-dos { grid-template-columns: minmax(0, 1fr); } }
+
+/* En celular manda «Ver como»: la fecha ya está en el saludo. */
+@media (max-width: 520px) { .eq-cromo > div { flex-wrap: nowrap; } .eq-cromo span { display: none; } .eq-cromo label { min-width: 120px; } }

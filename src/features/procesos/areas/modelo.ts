@@ -1,3 +1,4 @@
+import { PRESENTACION } from '../../../lib/demo-mode';
 import type { DbBudget } from '../../../types/database';
 import type { EnrichedMovement } from '../../movements/types';
 import { isEligible } from '../../movements/domain/movement-rules';
@@ -64,15 +65,17 @@ export const procesosDemo=asignaciones.filter((a,i)=>asignaciones.findIndex(b=>
 export function avanceArea(tareas:Encargo[],lista:Registro[],semana:string){
   const metas=tareas.filter(t=>t.meta>0).map(t=>{
     const {cantidad,registros}=resumen(lista,[t]);
-    return {t,aporte:Math.min(1,cantidad/t.meta),faltan:Math.max(0,t.meta-cantidad),
-      sinSemana:!!semana&&!registros.some(r=>r.semana===semana)};
+    return {t,registrado:registros.length>0,aporte:Math.min(1,cantidad/t.meta),faltan:Math.max(0,t.meta-cantidad),
+      sinSemana:!!semana&&!(PRESENTACION&&t.codigo==='M.02')&&!registros.some(r=>r.semana===semana)};
   });
-  const promedio=metas.length?100*metas.reduce((s,m)=>s+m.aporte,0)/metas.length:null;
+  // Lo no registrado no es cero: se cuenta aparte y no baja el promedio.
+  const conDatos=metas.filter(m=>m.registrado);
+  const promedio=conDatos.length?100*conDatos.reduce((s,m)=>s+m.aporte,0)/conDatos.length:null;
   const personas=[...new Set(metas.map(m=>m.t.persona))].map(persona=>{
     const propias=metas.filter(m=>m.t.persona===persona);
     return {persona,pendientes:propias.filter(m=>m.faltan),sinSemana:propias.filter(m=>m.sinSemana)};
   });
-  return {promedio,personas,cumplidas:metas.filter(m=>!m.faltan).length,total:metas.length};
+  return {promedio,sinDatos:metas.length-conDatos.length,personas,cumplidas:metas.filter(m=>!m.faltan).length,total:metas.length};
 }
 
 export function demoRegistros(mes:string,hoy:string,presentacion=false){
@@ -122,6 +125,12 @@ export function guardarSemana(lista:Registro[],r:Registro,actor:string,hoy:strin
   if(otros.reduce((n,x)=>n+(x.semana===r.semana&&ids.has(x.id)?x.horas:0),r.horas)>168)
     throw Error('La suma de horas de su semana supera las 168 horas.');
   return [{...r,fecha:hoy},...otros];
+}
+/** Avance esperado a hoy en un mes abierto, según sus semanas ya terminadas. Null si el mes cerró o no hay semanas terminadas. */
+export function ritmoEsperado(mes:string,hoy:string){
+  if(!hoy.startsWith(mes))return null;
+  const lista=semanas(mes);const cerradas=lista.filter(s=>periodo(s,'Semana').fin<hoy).length;
+  return cerradas?{pct:100*cerradas/lista.length,cerradas,total:lista.length}:null;
 }
 export function resumen(lista:Registro[],tareas:Encargo[]){
   const registros=lista.filter(r=>tareas.some(a=>a.id===r.id));

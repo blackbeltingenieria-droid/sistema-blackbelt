@@ -331,11 +331,11 @@ function EspacioProcesos() {
         <>
           <nav aria-label="Secciones de procesos" className="mb-6 flex flex-wrap gap-1 border-b border-line pb-2">
             {opciones.map(({ id, texto, icono: Icono }) => (
-              <button key={id} type="button" aria-label={texto} aria-current={vista === id ? 'page' : undefined}
+              <button key={id} type="button" aria-current={vista === id ? 'page' : undefined}
                 onClick={() => setPestana(id)}
                 className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm sm:px-3 ${vista === id ? 'bg-ink font-medium text-paper' : 'text-ink-soft hover:bg-paper hover:text-ink'}`}>
                 <Icono size={16} aria-hidden />{texto}
-                {id === 'avisos' && totalAvisos > 0 && <span className="rounded-full bg-alerta-bg px-1.5 text-xs text-alerta">{totalAvisos}</span>}
+                {id === 'avisos' && totalAvisos > 0 && ' '}{id === 'avisos' && totalAvisos > 0 && <span className="rounded-full bg-alerta-bg px-1.5 text-xs text-alerta">{totalAvisos}</span>}
               </button>
             ))}
             {!DEMO_MODE && vista==='objetivos' && <button className="ml-auto text-sm underline" onClick={()=>void cargar()}>Actualizar datos</button>}

@@ -11,7 +11,7 @@ import { fraccion, porcentaje } from '../domain/avance';
 import { useState, type FormEvent } from 'react';
 import { Modal } from '../../../components/ui/kit';
 import { todayIso } from '../../../lib/autofill';
-import { NOMBRES } from '../domain/mapa';
+import { NOMBRES, ORIGINALES } from '../domain/mapa';
 import { estado, periodo, registrarAvance, siguienteCodigo, validarObjetivo, type Frecuencia, type Objetivo, type Proceso } from '../domain/objetivos';
 import { objetivos, procesos, personas, nombre } from '../services/plan-demo';
 
@@ -177,7 +177,7 @@ export function Metas({usuario,gerente,indicadores,alCambiar}:Perfil & { indicad
       <div className="flex flex-wrap gap-2">
         {!p.archivado && <button className={boton} onClick={()=>nuevo(p)}>Crear objetivo</button>}
         <button className={boton} onClick={()=>configurar(p)}>Editar proceso</button>
-        {!originales.has(p.codigo) && <button className={boton} disabled={guardando} onClick={async()=>{
+        {!ORIGINALES.has(p.codigo) && <button className={boton} disabled={guardando} onClick={async()=>{
           guardarEstado(true);
           try { await persistir('proceso',{...p,archivado:!p.archivado}); }
           catch (err) { avisar((err as Error).message); return; }
@@ -322,4 +322,3 @@ export function Metas({usuario,gerente,indicadores,alCambiar}:Perfil & { indicad
     return acceso.filter(o=>o.proceso===c && o.inicio===actual.inicio && o.frecuencia===frecuencia).length;
   }
 }
-const originales = new Set(Object.keys(NOMBRES));

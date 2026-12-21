@@ -20,7 +20,7 @@ export function MobileTopBar({ titulo }: { titulo?: string }) {
   return (
     <header className="lg:hidden sticky top-0 z-30 bg-ink text-paper">
       <div className="flex items-center gap-3 px-4 h-14">
-        <NavLink to="/" aria-label="Inicio"><MarcaGroup /></NavLink>
+        <NavLink to="/"><MarcaGroup /></NavLink>
         {titulo && <span className="ml-auto text-sm text-white/80 truncate">{titulo}</span>}
       </div>
     </header>

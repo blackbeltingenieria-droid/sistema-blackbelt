@@ -8,7 +8,7 @@ import type { DbMovement } from '../../../types/database';
 import { computeControl, isEligible } from '../../movements/domain/movement-rules';
 import { alcanceGastos, anotarGasto, autorizarGasto, autorizarValidacion } from '../../equipo/datos/servicio';
 import { AREA_INVESTIGACION } from '../../equipo/dominio/tipos';
-import type { GastoProyecto } from '../../equipo/dominio/costos';
+import { CATEGORIA_PERSONAL, type GastoProyecto } from '../../equipo/dominio/costos';
 import { addDays } from '../../../lib/autofill';
 import { ahora } from '../../../lib/reloj';
 import { asignaciones, grupoDe, procesosDemo, type Encargo } from './modelo';
@@ -29,7 +29,11 @@ export const disponible = (m: Fila, a: Encargo, semana: string) => !m.procesoDem
   && asignaciones.some((t) => t.persona === a.persona && SEED_AREAS.find((x) => x.code === t.area)?.id === m.area_id)
   && (!['henry', 'johann', 'teddy', 'jeferson'].includes(m.responsible?.toLowerCase() ?? '') || m.responsible?.toLowerCase() === a.persona.toLowerCase());
 /** Movimientos del área de investigación que todavía no pertenecen a un proyecto. */
-export const disponibleProyecto = (m: Fila) => !m.procesoDemo && m.record_type === 'COSTO_RECONOCIDO' && areaDe(m) === AREA_INVESTIGACION;
+export const disponibleProyecto = (m: Fila) => !m.procesoDemo && m.record_type === 'COSTO_RECONOCIDO' && areaDe(m) === AREA_INVESTIGACION && m.cost_category_id !== CATEGORIA_PERSONAL;
+/** El costo del proyecto ya incluye al personal por sus horas: aceptar aquí una planilla la contaría dos veces. */
+function sinPersonal(categoria: number) {
+  if (categoria === CATEGORIA_PERSONAL) throw Error('El personal ya cuenta en el proyecto por sus horas. Registre su pago en Finanzas.');
+}
 export const comoGastoProyecto = (m: EnrichedMovement): GastoProyecto =>
   ({ id: m.id, importe: m.amount, proyectoId: m.procesoDemo?.anulado ? null : m.procesoDemo?.proyectoId ?? null, validado: isEligible(m), categoria: m.cost_category_id, fecha: m.movement_date });
 
@@ -93,7 +97,7 @@ export function registrarGastoProyecto(actorId: number, proyecto: { id: number; 
       m.procesoDemo = { ...enlace, existente: true, historial: [paso(yo.id, 'Vinculó el gasto')] };
       id = m.id; return;
     }
-    comprobar(g, hoy);
+    comprobar(g, hoy); sinPersonal(g.categoria);
     const valores = valoresDe(g, AREA_INVESTIGACION, yo.nombre, `Investigación · ${proyecto.codigo}`);
     comprobarBanco(valores, vigentes(filas), false, true);
     const nuevo = crear(valores);
@@ -114,7 +118,7 @@ export function corregirGasto(actorId: number, id: number, g: GastoNuevo, hoy: s
     if (!propio(m, actorId, yo.nombre)) throw Error('Solo puede corregir sus propios gastos.');
     if (!porValidar(m!)) throw Error('Este gasto ya no se puede corregir. Pida a Henry que lo anule.');
     if (m!.procesoDemo!.existente) throw Error('Este movimiento se registró en Finanzas. Corríjalo allí o quite el vínculo.');
-    comprobar(g, hoy);
+    comprobar(g, hoy); if (m!.procesoDemo!.proyectoId) sinPersonal(g.categoria);
     const antes = `${m!.detail} · S/ ${m!.amount.toFixed(2)}`;
     const cambios = { movement_date: g.fecha, amount: Number(g.importe), detail: g.concepto.trim(), cost_category_id: g.categoria, payment_method: g.metodo || null, voucher_number: g.numero.trim() || null, operacion: g.operacion?.trim() };
     comprobarBanco({ ...m!, ...cambios }, vigentes(filas).filter((x) => x.id !== id), false, true);

@@ -3,7 +3,7 @@ import { SEED_AREAS, SEED_BUSINESS_UNITS } from '../../catalogs/services/seed-da
 import { buildMovements,buildBudgets } from '../../demo/finance';
 import { enrichMovement } from '../../movements/domain/movement-rules';
 import { NOMBRES } from '../domain/mapa';
-import { procesosDemo, avanceArea, estructura, grupoDe, asignaciones, demoRegistros, equipo, finanzas, guardarSemana, mapa, resumen, semanas } from './modelo';
+import { procesosDemo, avanceArea, estructura, grupoDe, asignaciones, demoRegistros, equipo, finanzas, guardarSemana, mapa, resumen, ritmoEsperado, semanas } from './modelo';
 
 const mes='2026-12',hoy='2026-12-19';
 const filas=demoRegistros(mes,hoy);
@@ -71,4 +71,15 @@ it('presenta una ficha por proceso y conserva horas y costos de la simulación',
   expect(actualizado.promedio).toBeCloseTo(82.5);
   expect(actualizado.personas.find(p=>p.persona==='Teddy')).toMatchObject({sinSemana:[],pendientes:[{faltan:1}]});
   expect(avanceArea(direccion,registros,'').personas.every(p=>!p.sinSemana.length)).toBe(true);
+});
+it('lo no registrado no cuenta como cero y el mes abierto se compara con su ritmo',()=>{
+  const direccion=procesosDemo.filter(t=>t.area==='DIR');
+  expect(avanceArea(direccion,[],'')).toMatchObject({promedio:null,sinDatos:2,total:2,cumplidas:0});
+  const fila={...demoRegistros(mes,'2026-12-21',true)[0],id:'DIR/E.04',semana:'2026-12-07',actividades:[],horas:1};
+  const meta=direccion.find(t=>t.id==='DIR/E.04')!.meta;
+  expect(avanceArea(direccion,[{...fila,cantidad:meta}],'')).toMatchObject({promedio:100,sinDatos:1,cumplidas:1});
+  expect(avanceArea(direccion,[{...fila,cantidad:0}],'')).toMatchObject({promedio:0,sinDatos:1});   // cero registrado sí es cero
+  expect(ritmoEsperado('2026-12','2026-12-21')).toEqual({pct:50,cerradas:2,total:4});
+  expect(ritmoEsperado('2026-12','2026-12-08')).toBeNull();
+  expect(ritmoEsperado('2026-11','2026-12-08')).toBeNull();
 });

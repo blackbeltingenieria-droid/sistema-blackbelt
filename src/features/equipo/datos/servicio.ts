@@ -4,7 +4,7 @@
 // supabase/migrations/20261222000001_equipo_investigacion.sql (preparada, sin aplicar).
 
 import { useSyncExternalStore } from 'react';
-import { PRESENTACION } from '../../../lib/demo-mode';
+import { DEMO_MODE, PRESENTACION } from '../../../lib/demo-mode';
 import { ahora, adelantar, diasAdelantados } from '../../../lib/reloj';
 import { addDays, todayIso } from '../../../lib/autofill';
 import { userStore } from '../../auth/services/seed-data';
@@ -17,7 +17,7 @@ import { costoHoras } from '../dominio/costos';
 import { ESTADO_VACIO, type Estado, type Persona } from '../dominio/tipos';
 import { borrarDemo, guardarDemo, leerDemo } from './almacen';
 import { claveTemporal, huellaDe, motivoClaveDebil } from './claves';
-import { sembrar, type Escenario } from './semilla';
+import { sembrar as sembrarDemo, type Escenario } from './semilla';
 
 const CLAVE = 'equipo';
 const oyentes = new Set<() => void>();
@@ -39,6 +39,8 @@ function sincronizarCuentas() {
   userStore.users = [...cuentas.values()];
 }
 function publicar() { version += 1; sincronizarCuentas(); oyentes.forEach((f) => f()); }
+// Las personas ficticias no viajan en la compilación de producción.
+const sembrar: typeof sembrarDemo = DEMO_MODE ? sembrarDemo : () => { throw new Error('Solo disponible en la demo.'); };
 function guardar(nuevo: Estado) { guardarDemo(CLAVE, nuevo); estado = nuevo; publicar(); }
 /** Otra pestaña pudo guardar antes: se parte siempre de lo último almacenado. */
 const actual = () => leerDemo<Estado>(CLAVE) ?? estado;

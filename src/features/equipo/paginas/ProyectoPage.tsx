@@ -57,6 +57,6 @@ export function ProyectoPage() {
     {!!ver && <VerActividad id={ver} onCerrar={() => mostrar(0)} registrar={(x) => { mostrar(0); abrir(x); }} editar={(a) => { mostrar(0); editar(a); }} />}
     {registrar !== null && <RegistrarAvance inicial={registrar} onCerrar={() => abrir(null)} />}
     {revisa && <RevisarEntrega entrega={revisa} onCerrar={() => revisar(null)} />}
-    {gasto && <FormGasto titulo="Registrar gasto del proyecto" onCerrar={() => gastar(null)} guardar={(g) => { registrarGastoProyecto(yo.id, p, g, hoy); refrescar(); avisos.ok('Gasto enviado a Henry para validar.'); }} />}
+    {gasto && <FormGasto titulo="Registrar gasto del proyecto" deProyecto onCerrar={() => gastar(null)} guardar={(g) => { registrarGastoProyecto(yo.id, p, g, hoy); refrescar(); avisos.ok('Gasto enviado a Henry para validar.'); }} />}
   </Pagina>;
 }

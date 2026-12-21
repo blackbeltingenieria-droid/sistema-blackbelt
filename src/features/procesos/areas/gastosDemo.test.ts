@@ -86,3 +86,22 @@ it('el gasto de un proyecto exige permiso y pertenencia, y cuenta una sola vez',
   expect(await total()).toMatchObject({total:150,porValidar:0});
   expect(()=>registrarGastoProyecto(ID.lucia,p,{id:m.id},fecha)).toThrow(/vinculado/);
 });
+
+it('un proyecto no admite pagos de personal: sus horas ya cuentan',async()=>{
+  const p={id:4,codigo:'INV'};
+  expect(()=>registrarGastoProyecto(ID.lucia,p,{...gasto,categoria:1},fecha)).toThrow(/horas/);
+  expect(await getMovements()).toHaveLength(0);
+  registrarGastoProyecto(ID.lucia,p,gasto,fecha);
+  const [m]=await getMovements();
+  expect(()=>corregirGasto(ID.lucia,m.id,{...gasto,categoria:1},fecha)).toThrow(/horas/);
+});
+
+it('dos gastos legítimos del mismo importe suman los dos en el proyecto',async()=>{
+  const p={id:4,codigo:'INV'};
+  registrarGastoProyecto(ID.lucia,p,{...gasto,operacion:'OP-1'},fecha);
+  registrarGastoProyecto(ID.lucia,p,{...gasto,concepto:'Copias de encuestas',numero:'F01-900',operacion:'OP-2'},fecha);
+  const filas=(await getMovements()).map(m=>m.id);
+  filas.forEach(id=>revisar(ID.henry,id));
+  const suma=(await getMovements()).map(comoGastoProyecto).filter(g=>g.validado&&g.proyectoId===4).reduce((s,g)=>s+g.importe,0);
+  expect(suma).toBe(300);
+});

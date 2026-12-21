@@ -27,6 +27,13 @@ export function cargarMes(mes: string): Registro[] {
   });
   return [...filas.filter((r) => r.id !== t.id), ...derivadas];
 }
+/** Relee lo guardado y rechaza el cambio si alguien modificó ese registro después de abrirlo. */
+export function vigentes(mes: string, r: Registro): Registro[] {
+  if (PRESENTACION) memoria.delete(mes);
+  const filas = cargarMes(mes); const actual = filas.find((x) => x.id === r.id && x.semana === r.semana);
+  if (PRESENTACION && (actual?.version ?? 0) !== (r.version ?? 0)) throw new Error('Este registro cambió en otra ventana. Vuelva a abrir la semana para ver el dato actual y corregirlo.');
+  return filas;
+}
 export function guardarMes(mes: string, filas: Registro[]) {
   const propias = PRESENTACION ? filas.filter((r) => r.id !== tareaDerivada().id) : filas;
   guardarDemo(`semanas.${mes}`, propias);

@@ -16,6 +16,7 @@ export const diasHasta = (s: string, hoy: string) => Math.round((Date.parse(s) -
 export function plazo(s: string, hoy: string): string {
   const n = diasHasta(s, hoy);
   if (n === 0) return 'vence hoy'; if (n === 1) return 'vence mañana'; if (n === -1) return 'venció ayer';
+  if (n > 21) return `faltan ${Math.round(n / 7)} semanas`;
   return n < 0 ? `venció hace ${-n} días` : `vence en ${n} días`;
 }
 export const pct = (n: number | null) => (n === null ? 'Sin datos' : `${Math.round(n)} %`);
@@ -48,7 +49,7 @@ export function useGuardar() {
 export const ErrorForm = ({ children }: { children: string }) => (children ? <p role="alert" className="eq-error">{children}</p> : null);
 
 export function Pagina({ titulo, bajada, acciones, children }: { titulo: string; bajada?: ReactNode; acciones?: ReactNode; children: ReactNode }) {
-  return <main className="eq eq-pagina"><header className="eq-cab"><div><h1>{titulo}</h1>{bajada && <p className="eq-suave">{bajada}</p>}</div>{acciones && <div className="eq-acciones">{acciones}</div>}</header>{children}</main>;
+  return <div className="eq eq-pagina"><header className="eq-cab"><div><h1>{titulo}</h1>{bajada && <p className="eq-suave">{bajada}</p>}</div>{acciones && <div className="eq-acciones">{acciones}</div>}</header>{children}</div>;
 }
 export function Panel({ titulo, accion, children, id }: { titulo: string; accion?: ReactNode; children: ReactNode; id?: string }) {
   return <section className="eq-panel" id={id} aria-label={titulo}><div className="eq-cab"><h2>{titulo}</h2>{accion}</div>{children}</section>;
