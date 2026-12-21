@@ -3,7 +3,7 @@ import { CalendarDays, Plus } from 'lucide-react';
 import { Modal } from '../../../components/ui/kit';
 import { todayIso } from '../../../lib/autofill';
 import type { Area } from '../../catalogs/types';
-import { equipo, fecha, type Persona } from './modelo';
+import { grupoDe, equipo, fecha, type Persona } from './modelo';
 
 import type { Reunion } from './remoto';
 import { DEMO_MODE, PRESENTACION } from '../../../lib/demo-mode';
@@ -17,7 +17,7 @@ const ejemplos:Reunion[]=DEMO_MODE?[
 ]:[];
 if(PRESENTACION){
   equipo.forEach((persona,i)=>ejemplos.push({
-    id:i+4,area:['FIN','CAL','U03-MET','MKT'][i],asunto:['Presupuesto y cobranza','Auditoría de calidad','Revisión de informes','Calendario editorial'][i],
+    id:i+4,area:grupoDe(['FIN','CAL','U03-MET','MKT'][i]),asunto:['Presupuesto y cobranza','Auditoría de calidad','Revisión de informes','Calendario editorial'][i],
     dia:siguiente(-7+i),hora:'10:00',invitados:persona==='Henry'?['Henry','Johann']:['Henry',persona],
     autor:'Henry',estado:'Realizada',nota:'Revisar compromisos en el siguiente cierre semanal.',
   }));

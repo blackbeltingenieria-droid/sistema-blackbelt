@@ -18,6 +18,14 @@ export const mapa:Record<string,string[]>={
   'U04-CAM':['M.03'], 'U04-INT':['M.02'], 'U05-INN':['M.05'],
   'U05-CON':['M.06'], 'U05-CAP':['M.08'], 'U05-MER':['E.03'],
 };
+// La presentación agrupa el catálogo financiero sin modificar sus códigos de origen.
+export const estructura=[
+  {code:'DIR',name:'Dirección y alianzas',codigos:['DIR']},
+  {code:'MKT',name:'Marketing y ventas',codigos:['MKT','U05-MER']},
+  {code:'U03-MET',name:'Investigación y proyectos',codigos:['U01-OPS','U01-MEJ','U02-DEV','U02-DAT','U02-IMP','U03-MET','U03-TEC','U04-CAM','U04-INT','U05-INN','U05-CON','U05-CAP']},
+  {code:'CAL',name:'Administración y calidad',codigos:['ADM','FIN','RRHH','CAL','U01-CAL','U03-REV']},
+];
+export const grupoDe=(codigo:string)=>estructura.find(g=>g.codigos.includes(codigo))?.code??codigo;
 type Definicion=[Persona,string,string,number,string[]];
 const fichas:Record<string,Definicion>={
   'E.01':['Henry','Acuerdos cumplidos','acuerdo',10,['Definir objetivos','Revisar acuerdos','Coordinar el equipo']],
