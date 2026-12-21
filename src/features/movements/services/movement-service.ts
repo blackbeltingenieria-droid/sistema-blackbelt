@@ -1,4 +1,5 @@
-import { enlaces } from '../../procesos/areas/gastos';
+export { justificar } from '../../procesos/areas/gastos';
+import { enlaces, operaciones } from '../../procesos/areas/gastos';
 // features/movements/services/movement-service.ts
 // Capa de datos del libro único de movimientos. Los componentes nunca llaman a supabase.from().
 // Sin Supabase configurado (desarrollo local) opera sobre datos de ejemplo en memoria.
@@ -43,14 +44,14 @@ export async function getMovementRows(): Promise<MovementRow[]> {
   const [movs, units, areas, cats, projects] = await Promise.all([
     getMovements(), getBusinessUnits(), getAreas(), getCostCategories(), getProjectRows(),
   ]);
-  const vinculos=isSupabaseConfigured()?await enlaces():null;
+  const [vinculos,banco]=isSupabaseConfigured()?await Promise.all([enlaces(),operaciones()]):[null,null];
   const u = new Map(units.map((x) => [x.id, x]));
   const a = new Map(areas.map((x) => [x.id, x]));
   const c = new Map(cats.map((x) => [x.id, x]));
   const p = new Map(projects.map((x) => [x.id, x]));
   return movs.map((r) => ({
     ...r,
-    vinculo:vinculos?.[r.id],
+    ...banco?.[r.id],vinculo:vinculos?.[r.id],
     unitName: u.get(r.business_unit_id)?.name ?? '—',
     unitColor: u.get(r.business_unit_id)?.color ?? '',
     areaCode: a.get(r.area_id)?.code ?? '—',
@@ -67,6 +68,8 @@ function assertValid(values: MovementFormValues): void {
 
 async function guardarCosto(valores:MovementFormValues & {movement_code?:string},editar:number|null){
   const {data,error}=await sb().schema('procesos').rpc('costo_finanzas',{valores,editar}).single();
+  if(error?.code==='P4101')throw Error('Esta operación ya existe o es inválida. Verifique su número bancario.');
+  if(error?.code==='P4102'||error?.code==='P4103')throw Error('Gasto coincidente. Solo Henry puede justificarlo con una operación distinta y un motivo de al menos 10 caracteres.');
   if(error?.code==='23505')throw Error('Posible duplicado. Revise el comprobante, fecha, concepto e importe en Finanzas.');
   if(error||!data)throw Error('No se pudo guardar el costo. Revise su clasificación y permisos.');
   return toRow(data);
@@ -112,6 +115,7 @@ export async function setMovementStatus(id: number, status: MovementStatus): Pro
     mem.rows[i] = { ...mem.rows[i], status, updated_at: new Date().toISOString() };
     return;
   }
+  if(status==='VALIDADO'&&(await enlaces())[id])throw Error('Valide este gasto desde Gastos de Procesos para revisar sus coincidencias.');
   const { error } = await sb().from('movements')
     .update({ status, updated_at: new Date().toISOString() }).eq('id', id);
   if (error) throw new Error(`setMovementStatus: ${error.message}`);

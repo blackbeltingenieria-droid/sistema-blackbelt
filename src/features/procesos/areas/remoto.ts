@@ -18,6 +18,8 @@ export async function consultar(mes:string,persona:Persona,gerente:boolean,accio
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const {data,error}=await (supabase as any).schema('procesos').rpc('panel_finanzas',{mes_consulta:mes,accion,datos});
   if(error?.code==='40001')throw Error('El registro cambió. Actualice la página y revise la última versión.');
+  if(error?.code==='P4101')throw Error('La operación bancaria ya existe o es inválida. Vincule el gasto original si corresponde.');
+  if(error?.code==='P4102')throw Error('El gasto ya existe. Si es distinto, registre su número de operación para que Henry lo revise.');
   if(error?.code==='23505')throw Error(accion==='agenda'?'Un invitado ya tiene otra reunión en ese horario.':'El gasto, comprobante o vínculo ya existe. Quite el duplicado o vincule el movimiento de Finanzas. No se guardó la semana.');
   if(error||!data||data.actor!==cuentas[persona]||data.gerente!==gerente)throw Error('No se pudo completar la operación. Revise sus datos, conexión y permisos.');
   return {...data,reuniones:data.reuniones.map((r:{invitados:number[];autor:number})=>({

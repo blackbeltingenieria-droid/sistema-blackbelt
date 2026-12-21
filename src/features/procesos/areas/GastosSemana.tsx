@@ -18,7 +18,7 @@ export function GastosSemana({a,semana,hoy,movimientos,gastos,cambiar}:Props){
   return <section className="gastos-semana">
     <h3>Gastos de la semana</h3>{error&&<small role="alert">No se pudieron cargar las categorías.</small>}
     {actuales.map(m=><div className="gasto-ficha" key={m.id}><b>{m.detail} · {soles(m.amount)}</b>
-      <small>{m.movement_code} · {estado(m)}</small>
+      <small>{m.movement_code} · {estado(m)}{m.operacion&&' · Op. '+m.operacion}</small>
       {m.status==='BORRADOR'&&m.vinculo?.observacion&&<p>{m.vinculo.observacion}</p>}</div>)}
     {gastos.map((g,i)=>{
       const editar=(c:Partial<Gasto>)=>cambiar(gastos.map((x,j)=>i===j?{...x,...c}:x));
@@ -29,7 +29,7 @@ export function GastosSemana({a,semana,hoy,movimientos,gastos,cambiar}:Props){
           <select aria-label="Gasto de Finanzas" required value={g.id||''} onChange={e=>editar({id:+e.target.value})}>
             <option value="">Seleccione un movimiento</option>
             {opciones.filter(m=>m.id===g.id||!gastos.some(x=>'id' in x&&x.id===m.id)).map(m=>
-              <option key={m.id} value={m.id}>{soles(m.amount)} · {m.detail} · {fecha(m.movement_date)} · {estado(m)} · {m.movement_code}</option>)}
+              <option key={m.id} value={m.id}>{soles(m.amount)} · {m.detail} · {fecha(m.movement_date)} · {estado(m)} · {m.movement_code}{m.operacion&&' · Op. '+m.operacion}</option>)}
           </select></label>:<>
           <label>Concepto<input required maxLength={140} value={g.concepto} onChange={e=>editar({concepto:e.target.value})} placeholder="Ej. Publicidad en Facebook"/></label>
           <label>Monto (S/)<input type="number" required step=".01" min=".01" value={g.importe} onChange={e=>editar({importe:e.target.value})}/></label>
@@ -38,6 +38,8 @@ export function GastosSemana({a,semana,hoy,movimientos,gastos,cambiar}:Props){
             <option value="">Seleccione la categoría</option>{categorias.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
           <label>Método de pago<select value={g.metodo} onChange={e=>editar({metodo:e.target.value})}>
             <option value="">Sin especificar</option>{['Transferencia','Efectivo','Yape','Tarjeta','Plin'].map(m=><option key={m} value={m.toUpperCase()}>{m}</option>)}</select></label>
+          <label>Número de operación bancaria (opcional)<input maxLength={60} value={g.operacion??''} onChange={e=>editar({operacion:e.target.value})} placeholder="Tal como figura en el banco"/></label>
+          <small>Si coinciden la fecha, el concepto y el importe, indique una operación distinta para que Henry la revise.</small>
           <label>Número de comprobante (opcional)<input maxLength={50} value={g.numero} onChange={e=>editar({numero:e.target.value})}/></label>
           <label>Adjuntar comprobante (opcional)<input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e=>{editar({archivo:e.target.files?.[0]});e.target.value=''}}/></label>
           {g.archivo&&<button type="button" className="enlace" onClick={()=>editar({archivo:undefined})}>Quitar archivo</button>}
