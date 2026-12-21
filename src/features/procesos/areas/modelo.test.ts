@@ -3,7 +3,7 @@ import { SEED_AREAS, SEED_BUSINESS_UNITS } from '../../catalogs/services/seed-da
 import { buildMovements,buildBudgets } from '../../demo/finance';
 import { enrichMovement } from '../../movements/domain/movement-rules';
 import { NOMBRES } from '../domain/mapa';
-import { estructura, grupoDe, asignaciones, demoRegistros, equipo, finanzas, guardarSemana, mapa, resumen, semanas } from './modelo';
+import { procesosDemo, avanceArea, estructura, grupoDe, asignaciones, demoRegistros, equipo, finanzas, guardarSemana, mapa, resumen, semanas } from './modelo';
 
 const mes='2026-12',hoy='2026-12-19';
 const filas=demoRegistros(mes,hoy);
@@ -51,4 +51,24 @@ it('consolida cuatro áreas sin omitir ni duplicar categorías o procesos',()=>{
   expect(estructura).toHaveLength(4);
   expect(estructura.flatMap(g=>g.codigos).sort()).toEqual(SEED_AREAS.map(a=>a.code).sort());
   expect(new Set(asignaciones.map(t=>grupoDe(t.area)+'/'+t.codigo)).size).toBe(Object.keys(NOMBRES).length);
+});
+
+it('presenta una ficha por proceso y conserva horas y costos de la simulación',()=>{
+  const registros=demoRegistros(mes,'2026-12-21',true);
+  expect(new Set(procesosDemo.map(t=>t.codigo)).size).toBe(procesosDemo.length);
+  expect(procesosDemo).toHaveLength(16);
+  expect(new Set(registros.map(r=>r.id+r.semana)).size).toBe(registros.length);
+  expect(resumen(registros,procesosDemo)).toMatchObject({horas:425,estimado:15853});
+  const direccion=procesosDemo.filter(t=>t.area==='DIR');
+  const antes=avanceArea(direccion,registros,'2026-12-21');
+  expect(antes.promedio).toBeCloseTo(82.5);
+  expect(antes.personas.map(p=>p.sinSemana.length)).toEqual([1,1]);
+  const semana={...registros[0],id:'DIR/E.04',semana:'2026-12-21',actividades:[],cantidad:5,horas:3};
+  const guardados=guardarSemana(registros,semana,'Teddy',semana.semana);
+  expect(avanceArea(direccion,guardados,semana.semana).promedio).toBeCloseTo(95);
+  const correccion=guardarSemana(guardados,{...semana,cantidad:0},'Teddy',semana.semana);
+  const actualizado=avanceArea(direccion,correccion,semana.semana);
+  expect(actualizado.promedio).toBeCloseTo(82.5);
+  expect(actualizado.personas.find(p=>p.persona==='Teddy')).toMatchObject({sinSemana:[],pendientes:[{faltan:1}]});
+  expect(avanceArea(direccion,registros,'').personas.every(p=>!p.sinSemana.length)).toBe(true);
 });

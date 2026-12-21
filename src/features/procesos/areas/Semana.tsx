@@ -4,8 +4,8 @@ import { periodo } from '../domain/objetivos';
 import { NOMBRES } from '../domain/mapa';
 import { fecha, numero, resumen, semanas, type Encargo, type Registro } from './modelo';
 
-type Props={titulo:(area:string)=>string|undefined;tareas:Encargo[];lista:Registro[];mes:string;hoy:string;inicial:string;guardar:(r:Registro)=>Promise<void>;ver:()=>void};
-export function Semana({titulo,tareas,lista,mes,hoy,inicial,guardar,ver}:Props){
+type Props={unificado?:boolean;titulo:(area:string)=>string|undefined;tareas:Encargo[];lista:Registro[];mes:string;hoy:string;inicial:string;guardar:(r:Registro)=>Promise<void>;ver:()=>void};
+export function Semana({unificado,titulo,tareas,lista,mes,hoy,inicial,guardar,ver}:Props){
   const opciones=semanas(mes).filter(d=>d<=hoy);
   const [semana,cambiar]=useState(opciones.at(-1)??'');
   const existe=(a:Encargo)=>lista.find(r=>r.semana===semana&&r.id===a.id);
@@ -27,12 +27,12 @@ export function Semana({titulo,tareas,lista,mes,hoy,inicial,guardar,ver}:Props){
           <span className={existe(a)?'positivo':'suave'}>{existe(a)?<><CircleCheck size={18}/> Listo</>:<><Clock size={18}/> Pendiente</>}</span>
         </button>)}
       </div>
-      <Ficha key={semana+actual.id} {...{semana,a:actual,registro:existe(actual),lista,hoy,guardar,ver}}/>
+      <Ficha unificado={unificado} key={semana+actual.id} {...{semana,a:actual,registro:existe(actual),lista,hoy,guardar,ver}}/>
     </div>
     <p className="suave">La semana se suma al mes del lunes. Si corrige un registro, se reemplaza el anterior.</p>
   </>
 }
-function Ficha({a,semana,registro,lista,hoy,guardar,ver}:{a:Encargo;semana:string;registro?:Registro;lista:Registro[];hoy:string;guardar:Props['guardar'];ver:Props['ver']}){
+function Ficha({unificado,a,semana,registro,lista,hoy,guardar,ver}:{unificado?:boolean;a:Encargo;semana:string;registro?:Registro;lista:Registro[];hoy:string;guardar:Props['guardar'];ver:Props['ver']}){
   const [cantidad,poner]=useState(registro?.cantidad.toString()??'');
   const [ocupado,bloquear]=useState(false);
   const [mensaje,informar]=useState('');
@@ -50,7 +50,7 @@ function Ficha({a,semana,registro,lista,hoy,guardar,ver}:{a:Encargo;semana:strin
       informar('Semana guardada. Los indicadores ya se actualizaron.');
     }catch(err){fallo((err as Error).message)}finally{bloquear(false)}
   }}>
-    <div className="fila"><h3>2. Anote la semana</h3><span className="etiqueta">{a.area} · {a.codigo}</span></div>
+    <div className="fila"><h3>2. Anote la semana</h3><span className="etiqueta">{!unificado&&a.area+' · '}{a.codigo}</span></div>
     <p>{NOMBRES[a.codigo]} · {a.persona}</p>
     <label>Horas trabajadas<input type="number" min="0" max="168" step="0.25" name="horas" placeholder="Ej. 8" required defaultValue={registro?.horas}/></label>
     <label>{a.resultado}<input type="number" required min="0" step="1" name="cantidad" placeholder="Ej. 4" value={cantidad} onChange={e=>poner(e.target.value)}/></label>

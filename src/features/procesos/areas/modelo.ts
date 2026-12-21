@@ -57,6 +57,24 @@ export function semanas(mes:string){
   for(let d=periodo(inicio,'Semana').inicio;d<=fin;d=periodo(d,'Semana',1).inicio) if(d>=inicio) lista.push(d);
   return lista;
 }
+// En la presentación hay una meta y una ficha semanal por proceso y responsable.
+export const procesosDemo=asignaciones.filter((a,i)=>asignaciones.findIndex(b=>
+  b.codigo===a.codigo && b.persona===a.persona)===i);
+
+export function avanceArea(tareas:Encargo[],lista:Registro[],semana:string){
+  const metas=tareas.filter(t=>t.meta>0).map(t=>{
+    const {cantidad,registros}=resumen(lista,[t]);
+    return {t,aporte:Math.min(1,cantidad/t.meta),faltan:Math.max(0,t.meta-cantidad),
+      sinSemana:!!semana&&!registros.some(r=>r.semana===semana)};
+  });
+  const promedio=metas.length?100*metas.reduce((s,m)=>s+m.aporte,0)/metas.length:null;
+  const personas=[...new Set(metas.map(m=>m.t.persona))].map(persona=>{
+    const propias=metas.filter(m=>m.t.persona===persona);
+    return {persona,pendientes:propias.filter(m=>m.faltan),sinSemana:propias.filter(m=>m.sinSemana)};
+  });
+  return {promedio,personas,cumplidas:metas.filter(m=>!m.faltan).length,total:metas.length};
+}
+
 export function demoRegistros(mes:string,hoy:string,presentacion=false){
   const lista:Registro[]=[];
   const actual=periodo(hoy,'Semana').inicio;
@@ -65,7 +83,19 @@ export function demoRegistros(mes:string,hoy:string,presentacion=false){
     asignaciones.forEach((a,i)=>{
       const n=i+Number(s.slice(-2));
       if(presentacion){
-        if(s===actual && ['MKT/E.03','DIR/E.04','ADM/S.03','DIR/E.01'].includes(a.id))return;
+        const proceso=procesosDemo.find(t=>t.codigo===a.codigo&&t.persona===a.persona)!;
+        const pendiente=s===actual && ['E.03','E.04','S.03','E.01'].includes(a.codigo);
+        // Los centros de costo secundarios solo aportan horas y gastos simulados.
+        // Si la semana está pendiente, se simulan en la última semana con registro.
+        if(proceso.id!==a.id){
+          const previa=lista.filter(r=>r.id===proceso.id).at(-1);
+          if(previa){
+            previa.horas+=3+n%6;
+            previa.gasto+=n%3===0?25+n:0;
+          }
+          return;
+        }
+        if(pendiente)return;
         const actividades=a.actividades.filter((_,k)=>(n+k)%3!==0);
         const cantidad=a.id==='MKT/E.03'?10:Math.ceil(a.meta*(2+n%4)/10);
         lista.push({id:a.id,semana:s,fecha:s,horas:3+n%6,cantidad,

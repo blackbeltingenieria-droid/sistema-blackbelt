@@ -62,4 +62,12 @@
   .bb-areas .principales .tarjeta img{max-width:106px;top:12px;right:14px}
 }
 
-.bb-areas .desglose summary{padding:18px 0;cursor:pointer;border-bottom:1px solid #e2e8f0}
+
+
+.bb-areas .principales .tarjeta{display:flex;flex-direction:column;align-items:stretch}
+.bb-areas .principales .tarjeta .fila{margin-top:auto}
+.bb-areas .avance-area{margin:16px 0;font-size:16px}
+.bb-areas .avance-area>div:first-child b{font-size:23px;color:#12634f}
+.bb-areas .avance-area progress{display:block;margin:6px 0;height:9px}
+.bb-areas .avance-persona{margin-top:12px;display:grid;gap:3px}
+.bb-areas .avance-persona .sin-semana{color:#874509;background:#fff2d9;border-radius:7px;padding:5px 9px;font-weight:600;justify-self:start}
