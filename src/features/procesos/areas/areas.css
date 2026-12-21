@@ -55,3 +55,31 @@
 .bb-areas [role=alert]{color:#9b2d22}
 @media(max-width:1150px){.bb-areas .tarjetas{grid-template-columns:repeat(2,minmax(0,1fr))}.bb-areas .metricas svg{display:none}}
 @media(max-width:740px){.bb-areas .tarjetas,.bb-areas .doble,.bb-areas .metricas{grid-template-columns:minmax(0,1fr)}.bb-areas .metricas{padding:0 16px}.bb-areas .metricas>div+div{border-left:0;border-top:1px solid var(--linea)}.bb-areas .metricas>div{padding:12px 0}.bb-areas .metricas span{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px}.bb-areas nav{display:grid;grid-template-columns:1fr 1fr}.bb-areas nav button{font-size:15px;padding:9px 4px;justify-content:center;width:100%}.bb-areas .panel{padding:16px}.bb-areas .tarjeta h3{min-height:2.6em}.bb-areas .tarjeta img{max-width:85px}.bb-areas .filtros>* , .bb-areas .filtros select{width:100%}.bb-areas .filtros>div{min-width:0}}
+
+@media(min-width:741px){
+  .bb-areas .tarjetas.principales{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bb-areas .principales .tarjeta h3{min-height:2.55em;font-size:23px}
+  .bb-areas .principales .tarjeta img{max-width:106px;top:12px;right:14px}
+}
+
+
+
+.bb-areas .principales .tarjeta{display:flex;flex-direction:column;align-items:stretch}
+.bb-areas .principales .tarjeta .fila{margin-top:auto}
+.bb-areas .avance-area{margin:16px 0;font-size:16px}
+.bb-areas .avance-area>div:first-child b{font-size:23px;color:#12634f}
+.bb-areas .avance-area progress{display:block;margin:6px 0;height:9px}
+.bb-areas .avance-persona{margin-top:12px;display:grid;gap:3px}
+.bb-areas .avance-persona .sin-semana{color:#874509;background:#fff2d9;border-radius:7px;padding:5px 9px;font-weight:600;justify-self:start}
+
+.bb-areas .gastos-semana,.bb-areas .gasto-ficha{display:grid;gap:10px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.bb-areas .gasto-ficha{margin-top:10px;padding:14px;background:#f5f8fb;border:1px solid #dce3e8;border-radius:12px;overflow-wrap:anywhere}
+.bb-areas .gasto-ficha select{display:block;width:100%;margin-top:5px}
+.bb-areas .por-validar{color:#844803;font-weight:600;margin-top:6px}
+.bb-areas.bandeja-gastos{margin-bottom:18px}
+.bb-areas .gastos-semana button:disabled{opacity:.55;cursor:default}
+.bb-areas .doble>*{min-width:0}
+
+.bb-areas .paso-meta,.bb-areas .resumen-desempeno{background:#edf5f6;padding:14px 18px;border-radius:14px;color:#164956}
+.bb-areas .resumen-desempeno{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+.bb-areas .resumen-desempeno b{font-size:22px}

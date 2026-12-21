@@ -285,7 +285,7 @@ function EspacioProcesos() {
     return !DEMO_MODE||CIERRE_DEMO||vista==='areas'?'areas':'registro';
   });
   const [soloAlertas, setSoloAlertas] = useState(false);
-  const [mes, setMes] = useState(CIERRE_DEMO ? '2026-12' : currentMonth());
+  const [mes, setMes] = useState(CIERRE_DEMO ? '2026-12' : (new URLSearchParams(window.location.search).get('mes')?.match(/^\d{4}-(0[1-9]|1[0-2])$/)?.[0]??currentMonth()));
 
 
   const cargar = useCallback(async () => {
