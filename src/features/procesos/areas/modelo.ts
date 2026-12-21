@@ -49,13 +49,21 @@ export function semanas(mes:string){
   for(let d=periodo(inicio,'Semana').inicio;d<=fin;d=periodo(d,'Semana',1).inicio) if(d>=inicio) lista.push(d);
   return lista;
 }
-export function demoRegistros(mes:string,hoy:string){
+export function demoRegistros(mes:string,hoy:string,presentacion=false){
   const lista:Registro[]=[];
   const actual=periodo(hoy,'Semana').inicio;
   for(const s of semanas(mes)){
     if(s>actual) continue;
     asignaciones.forEach((a,i)=>{
       const n=i+Number(s.slice(-2));
+      if(presentacion){
+        if(s===actual && ['MKT/E.03','DIR/E.04','ADM/S.03','DIR/E.01'].includes(a.id))return;
+        const actividades=a.actividades.filter((_,k)=>(n+k)%3!==0);
+        const cantidad=a.id==='MKT/E.03'?10:Math.ceil(a.meta*(2+n%4)/10);
+        lista.push({id:a.id,semana:s,fecha:s,horas:3+n%6,cantidad,
+          gasto:n%3===0?25+n:0,actividades,nota:actividades.join(' y ')+'. '+a.resultado+' · '+cantidad});
+        return;
+      }
       if(s===actual && (i%3!==0 || a.area==='MKT'))return;
       lista.push({id:a.id,semana:s,fecha:s,horas:4+n%12,cantidad:Math.floor(a.meta*(1+n%4)/10),
         gasto:n%4===0?25+n:0,actividades:[a.actividades[n%a.actividades.length]],nota:'Ejemplo semanal'});

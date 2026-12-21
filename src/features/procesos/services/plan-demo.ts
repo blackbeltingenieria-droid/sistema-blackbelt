@@ -1,3 +1,4 @@
+import { PRESENTACION } from '../../../lib/demo-mode';
 import { isSupabaseConfigured } from '../../../lib/supabase';
 import { leerPlan } from './plan-remoto';
 import { publicar } from './seguimiento-demo';
@@ -82,6 +83,21 @@ if (demoUsers) {
       }
     }
   }
+}
+
+if(PRESENTACION){
+  const hoy=todayIso();
+  const actual=periodo(hoy,'Semana');
+  const textos:Record<string,string>={
+    'Alinear al equipo':'Confirme los acuerdos de la reunión de planeamiento.',
+    'Preparar las fichas del plan semanal':'Adjunte las dos fichas pendientes del plan.',
+    'Ampliar la red':'Registre los contactos con aliados y las siguientes reuniones.',
+    'Difundir la marca':'Revise el calendario editorial y confirme las publicaciones de la semana.',
+  };
+  publicar(objetivos.filter(o=>o.frecuencia==='Semana'&&o.inicio===actual.inicio&&textos[o.nombre]).map((o,i)=>({
+    id:i+1,objetivo:o.id,destinatario:o.responsable,autor:o.responsable===cuenta('Henry')?'Johann':'Henry',
+    tipo:'Solicitar actualización',texto:textos[o.nombre],fecha:hoy,plazo:actual.fin,
+  })));
 }
 
 let carga = 0;

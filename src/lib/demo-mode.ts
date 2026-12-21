@@ -7,5 +7,8 @@ export const DEMO_MODE: boolean = import.meta.env.MODE === 'demo' || (import.met
 // (solo catálogos, Henry y los especialistas) para probar a mano cargar el Excel por la página.
 export const EMPTY_MODE: boolean = (import.meta.env.VITE_EMPTY_DATA as string | undefined) === '1';
 
-export const CIERRE_DEMO = DEMO_MODE && typeof window !== 'undefined' &&
+export const PRESENTACION = DEMO_MODE && typeof window !== 'undefined' &&
+  new URLSearchParams(window.location.search).get('simulacion') === 'presentacion';
+
+export const CIERRE_DEMO = PRESENTACION || DEMO_MODE && typeof window !== 'undefined' &&
   new URLSearchParams(window.location.search).get('simulacion') === 'cierre';

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { DEMO_MODE } from '../../../lib/demo-mode';
+import { DEMO_MODE, PRESENTACION } from '../../../lib/demo-mode';
 import { consultar, identificar, type Accion, type PanelRemoto, type Parametros } from './remoto';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowLeft, CalendarDays, ChartColumn, LayoutGrid, ListChecks, PencilLine, Wallet, Clock, Target, type LucideIcon } from 'lucide-react';
@@ -23,7 +23,7 @@ const dibujos=import.meta.glob<string>('./area*.svg',{eager:true,query:'?url',im
 const ilustracion=(area:Area)=>dibujos['./area'+([0,1,4,3,0,5,4,0,5,4,3,0,2,2,5,4,2,0,4,5,1][area.id-1]??0)+'.svg'];
 const memoria=new Map<string,Registro[]>();
 function cargarMes(mes:string){
-  if(!memoria.has(mes))memoria.set(mes,mes>='2026-07'&&mes<='2026-12'?demoRegistros(mes,todayIso()):[]);
+  if(!memoria.has(mes))memoria.set(mes,mes>='2026-07'&&mes<='2026-12'?demoRegistros(mes,todayIso(),PRESENTACION):[]);
   return memoria.get(mes)!;
 }
 type Datos={areas:Area[];movimientos:Awaited<ReturnType<typeof getMovements>>;metas:Awaited<ReturnType<typeof getBudgets>>};

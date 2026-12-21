@@ -6,7 +6,7 @@ import type { Area } from '../../catalogs/types';
 import { equipo, fecha, type Persona } from './modelo';
 
 import type { Reunion } from './remoto';
-import { DEMO_MODE } from '../../../lib/demo-mode';
+import { DEMO_MODE, PRESENTACION } from '../../../lib/demo-mode';
 function siguiente(dias:number){
   const d=new Date();d.setDate(d.getDate()+dias);return todayIso(d);
 }
@@ -15,6 +15,13 @@ const ejemplos:Reunion[]=DEMO_MODE?[
   {id:2,area:'MKT',asunto:'Plan de campañas',dia:siguiente(3),hora:'11:00',invitados:['Johann','Jeferson'],autor:'Johann',estado:'Programada',nota:''},
   {id:3,area:'U03-MET',asunto:'Revisión de entregables',dia:siguiente(1),hora:'15:00',invitados:['Teddy','Henry'],autor:'Henry',estado:'Programada',nota:''},
 ]:[];
+if(PRESENTACION){
+  equipo.forEach((persona,i)=>ejemplos.push({
+    id:i+4,area:['FIN','CAL','U03-MET','MKT'][i],asunto:['Presupuesto y cobranza','Auditoría de calidad','Revisión de informes','Calendario editorial'][i],
+    dia:siguiente(-7+i),hora:'10:00',invitados:persona==='Henry'?['Henry','Johann']:['Henry',persona],
+    autor:'Henry',estado:'Realizada',nota:'Revisar compromisos en el siguiente cierre semanal.',
+  }));
+}
 export function Agenda({areas,area,actor,gerente,revision,agenda,persistir}:{agenda:Reunion[];persistir:(r:Reunion)=>Promise<void>;areas:Area[];area:string;actor:Persona;gerente:boolean;revision:()=>void}){
   const reuniones=DEMO_MODE?ejemplos:agenda;
   const [ocupado,bloquear]=useState(false);

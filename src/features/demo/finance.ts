@@ -51,7 +51,7 @@ interface Draft {
 
 const RESP: Record<number, string> = { 1: 'VALERIA QUISPE', 2: 'ANDRÉS ROJAS', 3: 'MÓNICA VEGA', 4: 'MARCO GUZMÁN', 5: 'SOFÍA CASTRO', 6: 'ADMINISTRACIÓN' };
 
-export function buildMovements(): DbMovement[] {
+export function buildMovements(presentacion=false): DbMovement[] {
   const rng = makeRng(2026);
   const drafts: Draft[] = [];
   const projectsOfUnit = (u: number, month: string) =>
@@ -144,6 +144,23 @@ export function buildMovements(): DbMovement[] {
   drafts.push({ date: '2026-11-10', type: 'COSTO_RECONOCIDO', amount: 140, unit: 3, area: 13, cat: CAT.MAT, cls: 'NO_APLICA', cp: 'FERRETERÍA CENTRAL', detail: withPrefix('Costo con clase NO_APLICA (revisar clase)'), responsible: 'MÓNICA VEGA' });                  // REVISAR CLASE
   drafts.push({ date: '2026-09-14', type: 'COBRO', amount: 500, unit: 1, area: AREA.FIN, cat: CAT.CXC, cls: 'DIRECTO', cp: 'CLIENTE', detail: withPrefix('Cobro con clase DIRECTO (usar NO_APLICA)'), responsible: 'FINANZAS' });                                  // USAR NO_APLICA
   drafts.push({ date: '2026-10-11', type: 'COSTO_RECONOCIDO', amount: 0, unit: 5, area: 18, cat: CAT.PUB, cls: 'ATRIBUIBLE', cp: 'META', detail: withPrefix('Importe pendiente de completar'), responsible: 'MARKETING' });                                  // INCOMPLETO
+
+  if (presentacion) {
+    const conceptos = ['Planeamiento y convenios','Diseño de campañas','Soporte administrativo','Conciliación financiera',
+      'Selección de especialistas','Control de evidencias','Diagnóstico operativo','Mejora de procesos','Auditoría técnica',
+      'Desarrollo de módulos','Análisis de datos','Implementación de sistemas','Revisión metodológica','Pruebas experimentales',
+      'Validación científica','Trabajo de campo','Interpretación de resultados','Asistencia a aliados','Asesoría empresarial',
+      'Talleres de formación','Contenido para clientes'];
+    DEMO_MONTHS.forEach((mes,m)=>conceptos.forEach((concepto,i)=>{
+      const area=i+1;
+      const unit=UNITS.find(u=>UNIT_AREAS[u].includes(area))??CORP;
+      for (const tramo of [0,1]) drafts.push({
+        date:demoDate(mes,2+tramo*9+(i%7)),type:'COSTO_RECONOCIDO',status:'VALIDADO',
+        amount:150+((i*61+m*47+tramo*33)%480),unit,area,cat:CAT.MO,cls:unit===CORP?'COMPARTIDO':'ATRIBUIBLE',
+        detail:withPrefix(concepto+' · '+(tramo?'Ejecución':'Preparación')),
+      });
+    }));
+  }
 
   // Orden por fecha → ids y códigos estables
   drafts.sort((a, b) => a.date.localeCompare(b.date) || a.detail.localeCompare(b.detail) || a.amount - b.amount);

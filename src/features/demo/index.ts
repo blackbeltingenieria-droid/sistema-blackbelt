@@ -20,9 +20,9 @@ export interface DemoDataset {
   allocation: DbCorpAllocation[];
 }
 
-export function buildDemoDataset(): DemoDataset {
+export function buildDemoDataset(presentacion=false): DemoDataset {
   const { sprints, tasks } = buildSprintsAndTasks();
-  const movements = buildMovements();
+  const movements = buildMovements(presentacion);
   return {
     clients: buildClients(), projects: buildProjects(), payments: buildProjectPayments(),
     specialists: buildSpecialists(), users: buildUserDefs(), sprints, tasks,
