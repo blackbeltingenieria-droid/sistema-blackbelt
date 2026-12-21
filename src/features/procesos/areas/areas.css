@@ -71,3 +71,11 @@
 .bb-areas .avance-area progress{display:block;margin:6px 0;height:9px}
 .bb-areas .avance-persona{margin-top:12px;display:grid;gap:3px}
 .bb-areas .avance-persona .sin-semana{color:#874509;background:#fff2d9;border-radius:7px;padding:5px 9px;font-weight:600;justify-self:start}
+
+.bb-areas .gastos-semana,.bb-areas .gasto-ficha{display:grid;gap:10px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.bb-areas .gasto-ficha{margin-top:10px;padding:14px;background:#f5f8fb;border:1px solid #dce3e8;border-radius:12px;overflow-wrap:anywhere}
+.bb-areas .gasto-ficha select{display:block;width:100%;margin-top:5px}
+.bb-areas .por-validar{color:#844803;font-weight:600;margin-top:6px}
+.bb-areas.bandeja-demo{margin-bottom:18px}
+.bb-areas .gastos-semana button:disabled{opacity:.55;cursor:default}
+.bb-areas .doble>*{min-width:0}

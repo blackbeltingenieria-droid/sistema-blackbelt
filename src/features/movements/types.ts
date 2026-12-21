@@ -28,7 +28,9 @@ export type ControlStatus = (typeof CONTROL_STATUS)[keyof typeof CONTROL_STATUS]
  * Movimiento con sus campos CALCULADOS (nunca guardados): mes y control.
  * Es la única forma que consumen presupuestos, resultados, caja y dashboard.
  */
+export type VinculoDemo = { tarea:string; semana:string; persona:string; archivo?:File; observacion?:string };
 export interface EnrichedMovement extends DbMovement {
+  procesoDemo?: VinculoDemo;
   unitCode: string;     // UN01…UN05 | CORP (de business_unit_id)
   mes: string;          // 'AAAA-MM' (calculado)
   control: ControlStatus; // calculado

@@ -1,3 +1,4 @@
+import { areaDe, registrarGastos, vinculado, estado, type Gasto } from './gastosDemo';
 import { Link } from 'react-router-dom';
 import { DEMO_MODE, PRESENTACION } from '../../../lib/demo-mode';
 import { consultar, identificar, type Accion, type PanelRemoto, type Parametros } from './remoto';
@@ -57,7 +58,7 @@ export default function PanelAreas(props:Props){
   },[mes,persona,gerente,version]);
   useEffect(()=>{
     let vigente=true;
-    Promise.all([getAreas(),gerente?getMovements():[],gerente?getBudgets():[]]).then(([areas,movimientos,metas])=>{
+    Promise.all([getAreas(),gerente||PRESENTACION?getMovements():[],gerente?getBudgets():[]]).then(([areas,movimientos,metas])=>{
       if(vigente){cargar({areas,movimientos,metas})}
     }).catch(()=>{if(vigente)fallo(true)});
     return ()=>{vigente=false};
@@ -101,18 +102,26 @@ function Panel({datos,pendientes:numeroAvisos,remoto,persistir,esperando,gerente
   function navegar(v:Vista,c='',clave=''){
     mostrar(v);filtrar(c);seleccionar(clave);porPersona('');porProceso('');porSemana('');window.scrollTo(0,0);
   }
-  async function guardar(r:Registro){
+  async function guardar(r:Registro,gastos:Gasto[]){
     if(!DEMO_MODE){
       guardarSemana(lista,r,persona,hoy);
       return persistir('semana',r);
     }
-    memoria.set(mes,guardarSemana(cargarMes(mes),r,persona,hoy));actualizar(v=>v+1);
+    const guardados=guardarSemana(cargarMes(mes),r,persona,hoy);
+    if(PRESENTACION&&gastos.length){
+      const tarea=propias.find(t=>t.id===r.id);
+      if(!tarea)throw Error('Proceso no asignado.');
+      registrarGastos(tarea,r.semana,gastos,hoy);
+      refrescar();
+    }
+    memoria.set(mes,guardados);actualizar(v=>v+1);
   }
+  const borradores=PRESENTACION?datos.movimientos.filter(m=>m.procesoDemo&&m.mes===mes&&m.status==='BORRADOR'&&(!seleccion||areaDe(m)===seleccion.code)):[];
   const grupos=elegidas.map(a=>{
     const vinculadas=tareas.filter(t=>agrupar(t.area)===a.code);
     const resumenArea=resumen(lista,vinculadas);
     const completo=resumenArea.registros.every(r=>vinculadas.find(t=>t.id===r.id)?.tarifa!=null);
-    return {a,vinculadas,completo,...resumenArea,contable:contable([a]).costo};
+    return {a,vinculadas,completo,pendiente:borradores.filter(m=>areaDe(m)===a.code).reduce((s,m)=>s+m.amount,0),...resumenArea,contable:contable([a]).costo};
   });
   const tabs=secciones.filter(([k])=>gerente||!['Áreas','Comparar'].includes(k));
   const actividades=tareas.filter(a=>(!responsable||a.persona===responsable)&&(!codigo||a.codigo===codigo));
@@ -146,6 +155,7 @@ function Panel({datos,pendientes:numeroAvisos,remoto,persistir,esperando,gerente
           <Dato icono={Clock} titulo="Horas registradas" valor={numero(total.horas)+' h'}/>
           <Dato icono={Target} titulo="Presupuesto usado" valor={libro.uso===null?'Sin presupuesto':numero(libro.uso)+' %'}/>
         </div>
+        {PRESENTACION&&<Link className="linea" to={'/movements?simulacion=presentacion&procesos='+mes}>Revisar gastos en Finanzas · {borradores.length} {borradores.length===1?'pendiente':'pendientes'} <ArrowRight size={18}/></Link>}
         <details className="panel fuente"><summary>Ver costos y presupuesto de Finanzas · {libro.filas.length} movimientos</summary>
           <p>Presupuesto de costos · {soles(libro.presupuesto)}. Se incluyen los costos reconocidos validados y con control correcto del mes, incluso si falta presupuesto.</p>
           <div className="acciones"><button className="enlace" onClick={refrescar}>Actualizar desde Finanzas</button>
@@ -164,9 +174,10 @@ function Panel({datos,pendientes:numeroAvisos,remoto,persistir,esperando,gerente
             <span><b>{t.codigo+' · '+NOMBRES[t.codigo]}</b><small>{t.persona} · {t.resultado} · {r.registros.length?r.cantidad+(t.meta?' de '+t.meta:''):'Sin registro'}</small></span>
             <b>{!t.tarifa?'Definir meta y tarifa':soles(r.estimado)} <ArrowRight size={18}/></b>
           </button>
-        })}</div>:vista==='Áreas'?<div className={PRESENTACION?'tarjetas principales':'tarjetas'}>{grupos.map(({a,vinculadas,estimado,horas,registros,contable,completo})=>
+        })}</div>:vista==='Áreas'?<div className={PRESENTACION?'tarjetas principales':'tarjetas'}>{grupos.map(({a,vinculadas,pendiente,estimado,horas,registros,contable,completo})=>
           <button className="panel tarjeta" key={a.code} onClick={()=>navegar('Áreas',a.code)}>
             <img src={ilustracion(a)} alt=""/><h3>{a.name}</h3><strong>{contable?soles(contable):'Sin costo validado'}</strong><small>{contable?'Validado · ':''}{registros.length?(completo?soles(estimado)+' estimados':'Falta tarifa'):'Sin registro semanal'}</small>
+            {PRESENTACION&&<small className={pendiente?'por-validar':''}>{pendiente?soles(pendiente)+' pendientes en Finanzas':'Sin gastos pendientes de Procesos'}</small>}
             {PRESENTACION&&<Avance datos={avanceArea(vinculadas,registros,semanaActual?periodo(hoy,'Semana').inicio:'')}/>}
             <div className="fila"><span>{vinculadas.length} {vinculadas.length===1?'proceso':'procesos'} · {numero(horas)} h</span><ArrowRight size={19}/></div>
           </button>)}</div>:
@@ -176,7 +187,7 @@ function Panel({datos,pendientes:numeroAvisos,remoto,persistir,esperando,gerente
           </button>)}</div>}
       </>}
     </>}
-    {vista==='Mi semana'&&<Semana key={area+mes+id} {...{lista,mes,hoy,guardar}} titulo={PRESENTACION?titulo:origen} unificado={PRESENTACION} inicial={id} tareas={tareas.filter(t=>t.persona===persona)} ver={()=>navegar('Actividades',area)}/>}
+    {vista==='Mi semana'&&<Semana movimientos={datos.movimientos} key={area+mes+id} {...{lista,mes,hoy,guardar}} titulo={PRESENTACION?titulo:origen} unificado={PRESENTACION} inicial={id} tareas={tareas.filter(t=>t.persona===persona)} ver={()=>navegar('Actividades',area)}/>}
     {vista==='Reuniones'&&<Agenda agenda={remoto?.reuniones??[]} persistir={r=>persistir('agenda',r)} areas={areas} area={area} gerente={gerente} actor={persona} revision={()=>ir('revision')}/>}
     {vista==='Actividades'&&<>
       <div className="fila"><h2>{gerente?'Actividades por área':'Mis actividades'}</h2>
@@ -198,7 +209,8 @@ function Panel({datos,pendientes:numeroAvisos,remoto,persistir,esperando,gerente
           <p>{r.actividades.join(' · ')||'Resumen del proceso'}</p>
           <div className="fila"><b>{numero(r.horas)} h · {t.resultado} · {r.cantidad}</b>
           {gerente&&t.tarifa!=null&&<span>{soles(r.horas*t.tarifa+r.gasto)} estimados</span>}</div>
-          <small>Gasto adicional · {soles(r.gasto)} {r.nota&&' · '+r.nota}</small>
+          {PRESENTACION&&datos.movimientos.filter(m=>vinculado(m,r.id,r.semana)).map(m=><small key={m.id}>{m.detail} · {soles(m.amount)} · {estado(m)}</small>)}
+          <small>{PRESENTACION?'Gasto previo de prueba':'Gasto adicional'} · {soles(r.gasto)} {r.nota&&' · '+r.nota}</small>
         </article>
       })}
       {gerente&&<details className="panel fuente"><summary>Plan de trabajo anterior · tareas vinculadas por proceso</summary>

@@ -12,7 +12,7 @@ import { Cargando } from '../../components/ui/Cargando';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
 import { MonthSelect } from '../../components/ui/MonthSelect';
 import { PageHeader } from '../../components/ui/PageHeader';
-import { CIERRE_DEMO, DEMO_MODE } from '../../lib/demo-mode';
+import { CIERRE_DEMO, DEMO_MODE, PRESENTACION } from '../../lib/demo-mode';
 import { todayIso } from '../../lib/autofill';
 import { currentMonth } from '../../lib/format';
 
@@ -285,7 +285,7 @@ function EspacioProcesos() {
     return !DEMO_MODE||CIERRE_DEMO||vista==='areas'?'areas':'registro';
   });
   const [soloAlertas, setSoloAlertas] = useState(false);
-  const [mes, setMes] = useState(CIERRE_DEMO ? '2026-12' : currentMonth());
+  const [mes, setMes] = useState(PRESENTACION&&new URLSearchParams(location.search).get('mes') || (CIERRE_DEMO ? '2026-12' : currentMonth()));
 
 
   const cargar = useCallback(async () => {

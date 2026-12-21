@@ -1,3 +1,5 @@
+import { PRESENTACION } from '../../lib/demo-mode';
+import { BandejaGastos } from '../procesos/areas/BandejaGastos';
 // features/movements/MovementsPage.tsx
 // Ingresos y egresos. Vista simple por defecto: una fila por evento (el pago/cobro enlazado va
 // dentro), registro rápido y explicaciones en palabras simples. La "Vista contable" muestra
@@ -47,7 +49,7 @@ const btn = 'px-3 py-1.5 min-h-[36px] border border-line rounded-card bb-body te
 export function MovementsPage() {
   const { rows, loading, error, refetch } = useMovements();
   const catalogs = useMovementCatalogs();
-  const [month, setMonth] = useState(currentMonth());
+  const [month, setMonth] = useState((PRESENTACION && new URLSearchParams(window.location.search).get('procesos')) || currentMonth());
   const [view, setView] = useState<'simple' | 'contable'>('simple');
   const [kindFilter, setKindFilter] = useState<'' | 'in' | 'out'>(ALL);
   const [onlyPending, setOnlyPending] = useState(false);
@@ -275,6 +277,7 @@ export function MovementsPage() {
           }
         />
 
+        {PRESENTACION&&<BandejaGastos rows={rows} refetch={refetch} mes={month} desdeProcesos={params.has('procesos')}/>}
         {(error || catalogs.error) && <ErrorBanner message={(error ?? catalogs.error) as string} onRetry={() => void refetch()} />}
         {actionError && <ErrorBanner message={actionError} onClose={() => setActionError(null)} />}
 

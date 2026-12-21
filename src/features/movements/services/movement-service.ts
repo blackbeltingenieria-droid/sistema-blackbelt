@@ -3,6 +3,8 @@
 // Sin Supabase configurado (desarrollo local) opera sobre datos de ejemplo en memoria.
 // `mes` y `control` se calculan aquí (dominio) y nunca se guardan.
 
+import { PRESENTACION } from '../../../lib/demo-mode';
+import type { VinculoDemo } from '../types';
 import { isSupabaseConfigured, supabase } from '../../../lib/supabase';
 import { MOVEMENT_STATUS, RECORD_TYPE } from '../../../types/database';
 import type { DbMovement, MovementStatus } from '../../../types/database';
@@ -17,7 +19,8 @@ import { SEED_MOVEMENTS } from './seed-data';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- patrón del proyecto: filas tipadas en types/database.ts
 const sb = () => supabase as any;
 
-const mem: { rows: DbMovement[] } = { rows: SEED_MOVEMENTS.map((r) => ({ ...r })) };
+type Local = DbMovement & {procesoDemo?:VinculoDemo};
+const mem: { rows: Local[] } = { rows: SEED_MOVEMENTS.map((r) => ({ ...r })) };
 
 function toRow(r: DbMovement): DbMovement {
   return { ...r, amount: Number(r.amount) };
@@ -109,6 +112,7 @@ export async function setMovementStatus(id: number, status: MovementStatus): Pro
 export async function deleteMovement(id: number): Promise<void> {
   const current = (await fetchRaw()).find((r) => r.id === id);
   if (!current) throw new Error('Movimiento no encontrado.');
+  if (PRESENTACION && (current as Local).procesoDemo) throw Error('El movimiento está vinculado a una semana de Procesos.');
   if (current.status === MOVEMENT_STATUS.VALIDADO) {
     throw new Error('No se puede eliminar un movimiento VALIDADO: vuelve a BORRADOR primero.');
   }
@@ -167,6 +171,7 @@ export async function updateQuickMovement(main: EventMain, pair: EventPair | nul
 
 /** Elimina el evento completo (ingreso/gasto + cobro/pago + pago del proyecto). */
 export async function deleteQuickEvent(main: EventMain, pair: EventPair | null): Promise<void> {
+  if(PRESENTACION && mem.rows.some(m=>m.id===main.id&&m.procesoDemo))throw Error("El movimiento está vinculado a una semana de Procesos.");
   const ids = [main.id, ...(pair ? [pair.id] : [])];
   await setEventStatus(ids, MOVEMENT_STATUS.BORRADOR);
   await deleteEvent(ids);
@@ -183,4 +188,19 @@ export async function setEventStatus(ids: number[], status: MovementStatus): Pro
 /** Elimina el evento completo; solo si está en BORRADOR (regla de protección). */
 export async function deleteEvent(ids: number[]): Promise<void> {
   for (const id of ids) await deleteMovement(id);
+}
+
+// En la presentación el lote se publica completo o no se modifica el libro.
+export function editarLibroDemo(editar:(filas:Local[],crear:(valores:MovementFormValues)=>Local)=>void){
+  if(!PRESENTACION||isSupabaseConfigured())throw Error('Solo disponible en la demo local.');
+  const filas=mem.rows.map(m=>({...m}));
+  editar(filas,valores=>{
+    assertValid(valores);
+    const id=filas.reduce((max,m)=>Math.max(max,m.id),0)+1;
+    const movement_code=nextMovementCode(filas.map(m=>m.movement_code),valores.movement_date);
+    const nuevo={...valores,id,movement_code};
+    filas.push(nuevo);
+    return nuevo;
+  });
+  mem.rows=filas;
 }

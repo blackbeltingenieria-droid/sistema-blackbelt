@@ -1,11 +1,14 @@
+import { GastosSemana } from './GastosSemana';
+import type { Gasto } from './gastosDemo';
+import type { EnrichedMovement } from '../../movements/types';
 import { useState } from 'react';
 import { Check, CircleCheck, Clock, Pencil } from 'lucide-react';
 import { periodo } from '../domain/objetivos';
 import { NOMBRES } from '../domain/mapa';
 import { fecha, numero, resumen, semanas, type Encargo, type Registro } from './modelo';
 
-type Props={unificado?:boolean;titulo:(area:string)=>string|undefined;tareas:Encargo[];lista:Registro[];mes:string;hoy:string;inicial:string;guardar:(r:Registro)=>Promise<void>;ver:()=>void};
-export function Semana({unificado,titulo,tareas,lista,mes,hoy,inicial,guardar,ver}:Props){
+type Props={movimientos?:EnrichedMovement[];unificado?:boolean;titulo:(area:string)=>string|undefined;tareas:Encargo[];lista:Registro[];mes:string;hoy:string;inicial:string;guardar:(r:Registro,gastos:Gasto[])=>Promise<void>;ver:()=>void};
+export function Semana({movimientos,unificado,titulo,tareas,lista,mes,hoy,inicial,guardar,ver}:Props){
   const opciones=semanas(mes).filter(d=>d<=hoy);
   const [semana,cambiar]=useState(opciones.at(-1)??'');
   const existe=(a:Encargo)=>lista.find(r=>r.semana===semana&&r.id===a.id);
@@ -27,12 +30,13 @@ export function Semana({unificado,titulo,tareas,lista,mes,hoy,inicial,guardar,ve
           <span className={existe(a)?'positivo':'suave'}>{existe(a)?<><CircleCheck size={18}/> Listo</>:<><Clock size={18}/> Pendiente</>}</span>
         </button>)}
       </div>
-      <Ficha unificado={unificado} key={semana+actual.id} {...{semana,a:actual,registro:existe(actual),lista,hoy,guardar,ver}}/>
+      <Ficha movimientos={movimientos} unificado={unificado} key={semana+actual.id} {...{semana,a:actual,registro:existe(actual),lista,hoy,guardar,ver}}/>
     </div>
     <p className="suave">La semana se suma al mes del lunes. Si corrige un registro, se reemplaza el anterior.</p>
   </>
 }
-function Ficha({unificado,a,semana,registro,lista,hoy,guardar,ver}:{unificado?:boolean;a:Encargo;semana:string;registro?:Registro;lista:Registro[];hoy:string;guardar:Props['guardar'];ver:Props['ver']}){
+function Ficha({movimientos,unificado,a,semana,registro,lista,hoy,guardar,ver}:{movimientos?:EnrichedMovement[];unificado?:boolean;a:Encargo;semana:string;registro?:Registro;lista:Registro[];hoy:string;guardar:Props['guardar'];ver:Props['ver']}){
+  const [gastos,cambiar]=useState<Gasto[]>([]);
   const [cantidad,poner]=useState(registro?.cantidad.toString()??'');
   const [ocupado,bloquear]=useState(false);
   const [mensaje,informar]=useState('');
@@ -45,8 +49,9 @@ function Ficha({unificado,a,semana,registro,lista,hoy,guardar,ver}:{unificado?:b
     if(ocupado)return;
     bloquear(true);
     try{
-      await guardar({version:registro?.version,semana,id:a.id,cantidad:Number(cantidad),horas:Number(datos.get('horas')),gasto:Number(datos.get('gasto')),
-        actividades:datos.getAll('actividad').map(String),nota:String(datos.get('nota')).trim(),fecha:hoy});
+      await guardar({version:registro?.version,semana,id:a.id,cantidad:Number(cantidad),horas:Number(datos.get('horas')),gasto:unificado?registro?.gasto??0:Number(datos.get('gasto')),
+        actividades:datos.getAll('actividad').map(String),nota:String(datos.get('nota')).trim(),fecha:hoy},gastos);
+      cambiar([]);
       informar('Semana guardada. Los indicadores ya se actualizaron.');
     }catch(err){fallo((err as Error).message)}finally{bloquear(false)}
   }}>
@@ -57,8 +62,9 @@ function Ficha({unificado,a,semana,registro,lista,hoy,guardar,ver}:{unificado?:b
     <fieldset><legend>Actividades realizadas (opcional)</legend>
       {a.actividades.map(t=><label key={t} className="casilla"><input type="checkbox" name="actividad" value={t} defaultChecked={registro?.actividades.includes(t)}/> {t}</label>)}
     </fieldset>
-    <details open={!!(registro?.gasto||registro?.nota)}><summary>Gasto adicional o evidencia</summary>
-      <label>Gasto sin registrar en Finanzas (S/)<input type="number" min="0" step=".01" name="gasto" defaultValue={registro?.gasto||''} placeholder="0"/></label>
+    {unificado&&<GastosSemana {...{a,semana,hoy,gastos,cambiar}} movimientos={movimientos??[]}/>}
+    <details open={!!(registro?.gasto||registro?.nota)}><summary>{unificado?'Nota o evidencia':'Gasto adicional o evidencia'}</summary>
+      {!unificado&&<label>Gasto sin registrar en Finanzas (S/)<input type="number" min="0" step=".01" name="gasto" defaultValue={registro?.gasto||''} placeholder="0"/></label>}
       <label>Nota o enlace<input name="nota" maxLength={300} defaultValue={registro?.nota}/></label>
     </details>
     {a.meta>0?<><div className="fila"><span>Meta del mes</span><b>{numero(valor)} de {a.meta}</b></div>
