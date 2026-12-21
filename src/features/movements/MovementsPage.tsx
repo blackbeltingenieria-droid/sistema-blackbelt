@@ -1,3 +1,4 @@
+import { todayIso } from '../../lib/autofill';
 import { useAuth } from '../auth/hooks/useAuth';
 import { PRESENTACION } from '../../lib/demo-mode';
 import { Coincidencias } from './components/Coincidencias';
@@ -36,7 +37,8 @@ import {
   updateMovement, updateQuickMovement,
 } from './services/movement-service';
 import type { MovementFormValues, MovementRow } from './types';
-import { useAvisos, useDialogos } from '../../components/ui/kit';
+import { useAvisos, useDialogos } from '../../components/ui/kit';
+
 import { Cargando } from '../../components/ui/Cargando';
 
 const ALL = '';
@@ -47,6 +49,8 @@ type Modal =
   | { kind: 'full'; movement: MovementRow | null };
 
 const btn = 'px-3 py-1.5 min-h-[36px] border border-line rounded-card bb-body text-xs hover:bg-canvas whitespace-nowrap';
+
+const EnBandeja = () => <a className="bb-body text-sm underline" href="#gastos-por-validar" onClick={(e) => e.stopPropagation()}>En la bandeja</a>;
 
 export function MovementsPage() {
   const {user}=useAuth();
@@ -75,7 +79,7 @@ export function MovementsPage() {
       setModal({
         kind: 'quick', event: null,
         prefill: {
-          kind: 'INGRESO', date: new Date().toISOString().slice(0, 10), amount: f.amount, concept: f.concept, settled: true,
+          kind: 'INGRESO', date: todayIso(), amount: f.amount, concept: f.concept, settled: true,
           paymentMethod: null, counterparty: f.counterparty, unitId: f.unitId, projectId: p.id, categoryId: null,
         },
       });
@@ -94,7 +98,7 @@ export function MovementsPage() {
       });
       setModal({
         kind: 'quick', event: null,
-        prefill: { ...base, operacion:undefined, comprobante:null, date: new Date().toISOString().slice(0, 10), settled: true, paymentMethod: ev.pair?.payment_method ?? base.paymentMethod, notes: null },
+        prefill: { ...base, operacion:undefined, comprobante:null, date: todayIso(), settled: true, paymentMethod: ev.pair?.payment_method ?? base.paymentMethod, notes: null },
       });
     }
     setParams({}, { replace: true });
@@ -105,7 +109,7 @@ export function MovementsPage() {
   useEffect(() => { getLaborContracts().then(setLaborContracts).catch(() => setLaborContracts([])); }, [rows]);
   const laborOptions: LaborOption[] = useMemo(() => {
     const corp = catalogs.units.find((u) => u.code === 'CORP')?.id;
-    return buildLaborReport(laborContracts, rows, new Date().toISOString().slice(0, 10)).rows.map((r) => ({
+    return buildLaborReport(laborContracts, rows, todayIso()).rows.map((r) => ({
       code: r.contract.code, worker: r.contract.worker_name, service: r.contract.service, pending: r.pending,
       unitId: r.contract.business_unit_id === corp ? null : r.contract.business_unit_id, projectId: r.contract.project_id,
     }));
@@ -151,7 +155,9 @@ export function MovementsPage() {
   }
 
   const idsOf = (e: Event) => [e.main.id, ...(e.pair ? [e.pair.id] : [])];
-  const openEvent = (e: Event) =>
+  // En la demo completa, los gastos solo los valida Henry y los que nacen en Procesos se resuelven en su bandeja.
+  const puedeValidar = (m: MovementRow) => !PRESENTACION || henry || m.record_type !== RECORD_TYPE.COSTO_RECONOCIDO;
+  const openEvent = (e: Event) => e.main.procesoDemo ? document.getElementById('gastos-por-validar')?.scrollIntoView() :
     setModal(isQuickEditable(e.main.record_type) ? { kind: 'quick', event: e } : { kind: 'full', movement: e.main });
 
   const simpleColumns: Column<Event>[] = [
@@ -195,10 +201,10 @@ export function MovementsPage() {
     },
     {
       key: 'actions', header: '', mobile: 'action',
-      render: (e) => (
+      render: (e) => e.main.procesoDemo ? <EnBandeja/> : (
         <div className="flex flex-wrap gap-2" onClick={(ev) => ev.stopPropagation()}>
           <button type="button" className={btn} onClick={() => openEvent(e)}>Editar</button>
-          {e.main.status === MOVEMENT_STATUS.BORRADOR && e.main.control === 'OK' && (
+          {e.main.status === MOVEMENT_STATUS.BORRADOR && e.main.control === 'OK' && puedeValidar(e.main) && (
             <button type="button" className={btn} onClick={() => void run(() => setEventStatus(idsOf(e), MOVEMENT_STATUS.VALIDADO))}>Validar</button>
           )}
         </div>
@@ -231,12 +237,12 @@ export function MovementsPage() {
     },
     {
       key: 'actions', header: 'Acciones', mobile: 'action',
-      render: (r) => (
+      render: (r) => r.procesoDemo ? <EnBandeja/> : (
         <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
-          <button type="button" className={btn}
+          {puedeValidar(r) && <button type="button" className={btn}
             onClick={() => void run(() => setMovementStatus(r.id, r.status === 'VALIDADO' ? 'BORRADOR' : 'VALIDADO'), r.status === 'VALIDADO' ? `${r.movement_code} pasó a borrador.` : `${r.movement_code} validado.`)}>
             {r.status === 'VALIDADO' ? 'A borrador' : 'Validar'}
-          </button>
+          </button>}
           <button type="button" className={btn} onClick={() => setModal({ kind: 'full', movement: r })}>Editar</button>
           {r.status === 'BORRADOR' && (
             <button type="button" className={`${btn} text-rust`} aria-label={`Eliminar ${r.movement_code}`}
@@ -281,7 +287,7 @@ export function MovementsPage() {
           }
         />
 
-        {PRESENTACION&&<BandejaGastos rows={rows} refetch={refetch} mes={month} desdeProcesos={params.has('procesos')}/>}
+        {PRESENTACION&&<BandejaGastos rows={rows} refetch={refetch} mes={month}/>}
         {PRESENTACION&&<Coincidencias rows={monthRows} refetch={refetch}/>}
         {(error || catalogs.error) && <ErrorBanner message={(error ?? catalogs.error) as string} onRetry={() => void refetch()} />}
         {actionError && <ErrorBanner message={actionError} onClose={() => setActionError(null)} />}
@@ -352,6 +358,7 @@ export function MovementsPage() {
           ) : view === 'simple' ? (
             <DataTable
               columns={simpleColumns}
+              inicial={50}
               rows={visibleEvents}
               getRowKey={(e) => e.main.id}
               onRowClick={openEvent}
@@ -361,9 +368,10 @@ export function MovementsPage() {
           ) : (
             <DataTable
               columns={accountingColumns}
+              inicial={50}
               rows={accountingRows}
               getRowKey={(r) => r.id}
-              onRowClick={(r) => setModal({ kind: 'full', movement: r })}
+              onRowClick={(r) => (r.procesoDemo ? document.getElementById('gastos-por-validar')?.scrollIntoView() : setModal({ kind: 'full', movement: r }))}
               emptyMessage="No hay movimientos con estos filtros."
               cardsBelow="xl"
             />

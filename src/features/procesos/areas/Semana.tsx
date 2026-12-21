@@ -1,14 +1,16 @@
 import { GastosSemana } from './GastosSemana';
+import { MisGastos } from './MisGastos';
 import type { Gasto } from './gastosDemo';
 import type { EnrichedMovement } from '../../movements/types';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Check, CircleCheck, Clock, Pencil } from 'lucide-react';
 import { periodo } from '../domain/objetivos';
 import { NOMBRES } from '../domain/mapa';
 import { fecha, numero, resumen, semanas, type Encargo, type Registro } from './modelo';
 
-type Props={movimientos?:EnrichedMovement[];unificado?:boolean;titulo:(area:string)=>string|undefined;tareas:Encargo[];lista:Registro[];mes:string;hoy:string;inicial:string;guardar:(r:Registro,gastos:Gasto[])=>Promise<void>;ver:()=>void};
-export function Semana({movimientos,unificado,titulo,tareas,lista,mes,hoy,inicial,guardar,ver}:Props){
+type Props={derivado?:boolean;usuario:number;refrescar:()=>void;movimientos?:EnrichedMovement[];unificado?:boolean;titulo:(area:string)=>string|undefined;tareas:Encargo[];lista:Registro[];mes:string;hoy:string;inicial:string;guardar:(r:Registro,gastos:Gasto[])=>Promise<void>;ver:()=>void};
+export function Semana({derivado,usuario,refrescar,movimientos,unificado,titulo,tareas,lista,mes,hoy,inicial,guardar,ver}:Props){
   const opciones=semanas(mes).filter(d=>d<=hoy);
   const [semana,cambiar]=useState(opciones.at(-1)??'');
   const existe=(a:Encargo)=>lista.find(r=>r.semana===semana&&r.id===a.id);
@@ -35,6 +37,8 @@ export function Semana({movimientos,unificado,titulo,tareas,lista,mes,hoy,inicia
       </div>
       <Ficha avanzar={siguiente?avanzar:undefined} movimientos={movimientos} unificado={unificado} key={semana+actual.id} {...{semana,a:actual,registro:existe(actual),lista,hoy,guardar,ver}}/>
     </div>
+    {derivado&&<p className="panel">M.02 Investigación no se registra aquí: sus horas y resultados se toman de lo que el equipo anota en <Link to="/investigacion">Investigación</Link>.</p>}
+    {unificado&&<MisGastos usuario={usuario} movimientos={movimientos??[]} refrescar={refrescar}/>}
     <p className="suave">La semana se suma al mes del lunes. Si corrige un registro, se reemplaza el anterior.</p>
   </>
 }

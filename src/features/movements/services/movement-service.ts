@@ -17,19 +17,32 @@ import { validateMovementForm } from '../domain/movement-validation';
 import { buildCashPair, buildMainMovement, type QuickCatalogs, type QuickEntryInput } from '../domain/quick-entry';
 import type { EnrichedMovement, MovementFormValues, MovementRow } from '../types';
 import { SEED_MOVEMENTS } from './seed-data';
+import { guardarDemo, leerDemo } from '../../equipo/datos/almacen';
+import { autorizarValidacion } from '../../equipo/datos/servicio';
+import { readStoredUserId } from '../../auth/services/auth-service';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- patrón del proyecto: filas tipadas en types/database.ts
 const sb = () => supabase as any;
 
 type Local = DbMovement & DatosBanco & {procesoDemo?:VinculoDemo};
-const mem: { rows: Local[] } = { rows: SEED_MOVEMENTS.map((r) => ({ ...r })) };
+const mem: { rows: Local[] } = { rows: leerDemo<Local[]>('movimientos') ?? SEED_MOVEMENTS.map((r) => ({ ...r })) };
+
+// ─── Demo: el libro se conserva al recargar y se comparte entre pestañas ───
+const releer = () => { mem.rows = leerDemo<Local[]>('movimientos') ?? mem.rows; };
+/** Si no hay espacio para guardar, el libro vuelve a como estaba. */
+function conservarLibro(previo: Local[]) {
+  try { guardarDemo('movimientos', mem.rows); } catch (e) { mem.rows = previo; throw e; }
+}
+/** En la demo solo Henry deja un gasto validado; lo que registran los demás queda por validar. */
+const validaHenry = () => { try { autorizarValidacion(readStoredUserId() ?? 0); return true; } catch { return false; } };
+const DESDE_PROCESOS = 'Este gasto viene de Procesos o Investigación. Revíselo en la bandeja «Gastos por validar»; su responsable puede corregirlo.';
 
 function toRow(r: DbMovement): DbMovement {
   return { ...r, amount: Number(r.amount) };
 }
 
 async function fetchRaw(): Promise<DbMovement[]> {
-  if (!isSupabaseConfigured()) return mem.rows.map((r) => ({ ...r }));
+  if (!isSupabaseConfigured()) { releer(); return mem.rows.map((r) => ({ ...r })); }
   const { data, error } = await sb().from('movements').select('*').order('movement_date', { ascending: false }).order('id', { ascending: false });
   if (error) throw new Error(`getMovements: ${error.message}`);
   return ((data ?? []) as DbMovement[]).map(toRow);
@@ -76,10 +89,13 @@ export async function createMovement(values: MovementFormValues,henry=false): Pr
     if(PRESENTACION){
       comprobarBanco(values,mem.rows,henry);
       if(values.justificacion&&henry)values.justificada_el=new Date().toISOString();
+      if(values.record_type===RECORD_TYPE.COSTO_RECONOCIDO&&!validaHenry())values={...values,status:MOVEMENT_STATUS.BORRADOR};
     }
     const nextId = mem.rows.reduce((mx, r) => Math.max(mx, r.id), 0) + 1;
     const row: DbMovement = { id: nextId, movement_code: code, ...values, created_at: new Date().toISOString() };
-    mem.rows.push(row);
+    const previo = mem.rows;
+    mem.rows = [...mem.rows, row];
+    conservarLibro(previo);
     return { ...row };
   }
 
@@ -91,16 +107,23 @@ export async function createMovement(values: MovementFormValues,henry=false): Pr
 export async function updateMovement(id: number, values: MovementFormValues,henry=false): Promise<DbMovement> {
   assertValid(values);
   if (!isSupabaseConfigured()) {
+    releer();
+    const previo = mem.rows;
     const i = mem.rows.findIndex((r) => r.id === id);
     if (i < 0) throw new Error('Movimiento no encontrado.');
     if(PRESENTACION){
       const anterior=mem.rows[i];
+      if(anterior.procesoDemo)throw Error(DESDE_PROCESOS);
+      // Cambiar un gasto validado exige que Henry lo vuelva a revisar.
+      if(values.record_type===RECORD_TYPE.COSTO_RECONOCIDO&&!validaHenry())values={...values,status:MOVEMENT_STATUS.BORRADOR};
       if(anterior.justificacion&&clave(anterior)!==clave(values))throw Error('No se puede cambiar el gasto justificado.');
       comprobarBanco({...anterior,...values},mem.rows.filter(x=>x.id!==id),henry);
       if(values.justificacion&&henry)values.justificada_el=new Date().toISOString();
     }
-    mem.rows[i] = { ...mem.rows[i], ...values, updated_at: new Date().toISOString() };
-    return { ...mem.rows[i] };
+    const nueva: Local = { ...mem.rows[i], ...values, updated_at: new Date().toISOString() };
+    mem.rows = previo.map((r) => (r.id === id ? nueva : r));
+    conservarLibro(previo);
+    return { ...nueva };
   }
   const { data, error } = await sb().from('movements')
     .update({ ...values, updated_at: new Date().toISOString() }).eq('id', id).select().single();
@@ -110,10 +133,17 @@ export async function updateMovement(id: number, values: MovementFormValues,henr
 
 export async function setMovementStatus(id: number, status: MovementStatus): Promise<void> {
   if (!isSupabaseConfigured()) {
+    releer();
+    const previo = mem.rows;
     const i = mem.rows.findIndex((r) => r.id === id);
     if (i < 0) throw new Error('Movimiento no encontrado.');
-    if(PRESENTACION&&status==='VALIDADO')comprobarBanco(mem.rows[i],mem.rows.filter(x=>x.id!==id),false);
-    mem.rows[i] = { ...mem.rows[i], status, updated_at: new Date().toISOString() };
+    if(PRESENTACION){
+      if(mem.rows[i].procesoDemo)throw Error(DESDE_PROCESOS);
+      if(mem.rows[i].record_type===RECORD_TYPE.COSTO_RECONOCIDO&&!validaHenry())throw Error('Solo Henry puede validar gastos o devolverlos a borrador.');
+      if(status==='VALIDADO')comprobarBanco(mem.rows[i],mem.rows.filter(x=>x.id!==id),false);
+    }
+    mem.rows = previo.map((r) => (r.id === id ? { ...r, status, updated_at: new Date().toISOString() } : r));
+    conservarLibro(previo);
     return;
   }
   const { error } = await sb().from('movements')
@@ -130,7 +160,9 @@ export async function deleteMovement(id: number): Promise<void> {
     throw new Error('No se puede eliminar un movimiento VALIDADO: vuelve a BORRADOR primero.');
   }
   if (!isSupabaseConfigured()) {
-    mem.rows = mem.rows.filter((r) => r.id !== id);
+    const previo = mem.rows;
+    mem.rows = previo.filter((r) => r.id !== id);
+    conservarLibro(previo);
     return;
   }
   const { error } = await sb().from('movements').delete().eq('id', id);
@@ -206,6 +238,8 @@ export async function deleteEvent(ids: number[]): Promise<void> {
 // En la presentación el lote se publica completo o no se modifica el libro.
 export function editarLibroDemo(editar:(filas:Local[],crear:(valores:MovementFormValues)=>Local)=>void){
   if(!PRESENTACION||isSupabaseConfigured())throw Error('Solo disponible en la demo local.');
+  releer();
+  const previo=mem.rows;
   const filas=mem.rows.map(m=>({...m}));
   editar(filas,valores=>{
     assertValid(valores);
@@ -216,10 +250,11 @@ export function editarLibroDemo(editar:(filas:Local[],crear:(valores:MovementFor
     return nuevo;
   });
   mem.rows=filas;
+  conservarLibro(previo);
 }
 
 export async function justificar(m:MovementRow,operacion:string,justificacion:string,henry:boolean){
-  if(!henry||!operacion||justificacion.trim().length<10)throw Error('Solo Henry puede justificar con una operación y un motivo.');
+  if(!henry||!validaHenry()||!operacion||justificacion.trim().length<10)throw Error('Solo Henry puede justificar con una operación y un motivo.');
   editarLibroDemo(filas=>{
     const fila=filas.find(x=>x.id===m.id);
     if(!fila||fila.justificacion||fila.operacion&&fila.operacion!==operacion)throw Error('Actualice el movimiento.');

@@ -1,52 +1,55 @@
-import { requiereRevision } from '../../movements/domain/operaciones';
+// Bandeja única de gastos que nacen en Procesos o Investigación. Validar u observar es exclusivo de Henry.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAvisos, useDialogos } from '../../../components/ui/kit';
+import { requiereRevision } from '../../movements/domain/operaciones';
 import { useAuth } from '../../auth/hooks/useAuth';
-import type { MovementRow } from '../../movements/types';
-import { areaDe, estado, revisar } from './gastosDemo';
+import type { Adjunto, MovementRow } from '../../movements/types';
+import { useEquipo, useFicha } from '../../equipo/datos/servicio';
+import { puede } from '../../equipo/dominio/permisos';
+import { anularGasto, areaDe, estado, porValidar, revisar } from './gastosDemo';
 import { estructura, fecha, soles } from './modelo';
-import './areas.css';
+import '../../equipo/equipo.css';
 
-export function BandejaGastos({rows,refetch,mes,desdeProcesos}:{rows:MovementRow[];refetch:()=>void;mes:string;desdeProcesos:boolean}){
-  const {user}=useAuth();
-  const [error,avisar]=useState('');
-  const [abierto,abrir]=useState(0);
-  const gastos=rows.filter(m=>m.procesoDemo&&(!mes||m.mes===mes)).sort((a,b)=>a.status.localeCompare(b.status));
-  if(user?.role!=='admin'||(!gastos.length&&!desdeProcesos))return null;
-  function resolver(id:number,motivo=''){
-    try{revisar(id,motivo);avisar('');abrir(0);refetch()}
-    catch(e){avisar((e as Error).message)}
+function descargar(a: Adjunto) { const l = document.createElement('a'); l.href = a.datos!; l.download = a.nombre; l.click(); }
+
+export function BandejaGastos({ rows, refetch, mes }: { rows: MovementRow[]; refetch: () => void; mes: string }) {
+  const { user } = useAuth(); const yo = useFicha(user?.id); const equipo = useEquipo(user?.id);
+  const avisos = useAvisos(); const dialogo = useDialogos(); const [ocupado, bloquear] = useState(0);
+  if (!yo || !puede(yo, 'ver_costos')) return null;
+  const decide = puede(yo, 'validar_gasto');
+  const deProcesos = rows.filter((m) => m.procesoDemo);
+  const pendientes = deProcesos.filter(porValidar).sort((a, b) => Number(!!a.procesoDemo!.observacion) - Number(!!b.procesoDemo!.observacion) || a.movement_date.localeCompare(b.movement_date));
+  const resueltos = deProcesos.filter((m) => !porValidar(m) && (!mes || m.mes === mes));
+  const listos = pendientes.filter((m) => !m.procesoDemo!.observacion);
+  function hacer(id: number, accion: () => void, exito: string) {
+    if (ocupado) return; bloquear(id);
+    try { accion(); avisos.ok(exito); refetch(); } catch (e) { avisos.error((e as Error).message); } finally { bloquear(0); }
   }
-  const pendientes=gastos.filter(m=>m.status==='BORRADOR');
-  return <section className="bb-areas bandeja-demo">
-    <div className="panel">
-      <div className="fila"><h3>Gastos de Procesos · {pendientes.length} {pendientes.length===1?'pendiente':'pendientes'}</h3>
-        <Link className="linea" to={'/procesos?simulacion=presentacion&vista=areas&mes='+mes}>Ver costos por área →</Link></div>
-      <small>{mes||'Todos los meses'} · {soles(pendientes.reduce((s,m)=>s+m.amount,0))} por revisar. Validar reconoce el costo una sola vez.</small>
-      {error&&<p role="alert">{error}</p>}
-      {gastos.map(m=>{
-        const v=m.procesoDemo!;
-        return <article className="gasto-ficha" key={m.id}>
-          <div className="fila"><b>{m.detail} · {soles(m.amount)}</b><b>{estado(m)}</b></div>
-          <span>{v.persona} · {estructura.find(g=>g.code===areaDe(m))?.name} · {v.tarea.split('/')[1]} · Semana del {fecha(v.semana)}</span>
-          <small>{m.movement_code} · {fecha(m.movement_date)} · {m.categoryCode} · {m.payment_method||'Sin método'} {m.voucher_number}{m.operacion&&' · Op. '+m.operacion}</small>
-          {v.archivo&&<button className="enlace" onClick={()=>{
-            const url=URL.createObjectURL(v.archivo!);
-            const link=document.createElement('a');link.href=url;link.download=v.archivo!.name;link.click();
-            setTimeout(()=>URL.revokeObjectURL(url),30000);
-          }}>Descargar {v.archivo.name}</button>}
-          {m.status==='BORRADOR'&&<>
-            {v.observacion&&<p>{v.observacion}</p>}
-            {requiereRevision(m,rows)&&<small>Coincidencia pendiente. Henry debe revisarla en «Gastos coincidentes» antes de validar.</small>}
-            <div className="acciones"><button disabled={requiereRevision(m,rows)} className="accion" onClick={()=>resolver(m.id)}>Validar gasto</button>
-              <button className="linea" onClick={()=>abrir(abierto===m.id?0:m.id)}>Observar</button></div>
-            {abierto===m.id&&<form className="acciones" onSubmit={e=>{
-              e.preventDefault();const motivo=String(new FormData(e.currentTarget).get('motivo')).trim();
-              if(motivo)resolver(m.id,motivo);else avisar('Indique qué debe revisar el responsable.');
-            }}><input aria-label="Motivo" name="motivo" required maxLength={220} placeholder="Indique qué falta"/><button className="linea">Enviar observación</button></form>}
-          </>}
-        </article>;
-      })}
-    </div>
+  const quien = (m: MovementRow) => equipo.personas.find((p) => p.id === m.procesoDemo!.personaId)?.nombre ?? m.procesoDemo!.persona;
+  const ficha = (m: MovementRow) => {
+    const v = m.procesoDemo!; const proyecto = equipo.proyectos.find((p) => p.id === v.proyectoId); const coincide = porValidar(m) && requiereRevision(m, rows);
+    return <li key={m.id} className={v.observacion ? 'alerta' : ''}>
+      <div><b>{m.detail}, {soles(m.amount)}</b>
+        <small>{quien(m)}. {estructura.find((g) => g.code === areaDe(m))?.name}{proyecto ? `, ${proyecto.nombre}` : ''}. {fecha(m.movement_date)}{m.operacion ? `. Operación ${m.operacion}` : '. Sin número de operación'}</small>
+        <span className={`eq-chip ${v.anulado ? '' : m.status === 'VALIDADO' ? 'ok' : 'alerta'}`}>{estado(m)}</span>
+        {v.observacion && <p>Observación enviada: {v.observacion}</p>}
+        {v.anulado && <p>Motivo: {v.anulado}</p>}
+        {coincide && <p>Coincide con otro gasto. Revíselo en «Gastos coincidentes» antes de validar.</p>}
+        {v.archivo && (v.archivo.datos ? <button type="button" className="eq-btn liso" onClick={() => descargar(v.archivo!)}>Ver comprobante: {v.archivo.nombre}</button> : <small>Comprobante: {v.archivo.nombre}. En la demo no se guarda el archivo completo si pesa más de 300 KB.</small>)}
+        {!!v.historial?.length && <details><summary>Historial</summary><ol className="eq-historial">{v.historial.map((h, i) => <li key={i}>{fecha(h.fecha.slice(0, 10))}: {equipo.personas.find((p) => p.id === h.actorId)?.nombre ?? 'Sin dato'}. {h.accion}{h.detalle && `. ${h.detalle}`}</li>)}</ol></details>}
+      </div>
+      {decide && !v.anulado && <div className="eq-acciones">
+        {porValidar(m) && !v.observacion && <button type="button" className="eq-btn pri" disabled={coincide || ocupado === m.id} onClick={() => hacer(m.id, () => revisar(user!.id, m.id), `${m.detail}: validado. Ya cuenta en el costo.`)}>Validar</button>}
+        {porValidar(m) && <button type="button" className="eq-btn" onClick={async () => { const t = await dialogo.pedirTexto({ titulo: 'Observar el gasto', etiqueta: '¿Qué debe corregir?', minimo: 5, boton: 'Enviar observación' }); if (t) hacer(m.id, () => revisar(user!.id, m.id, t), 'Observación enviada al responsable.'); }}>Observar</button>}
+        <button type="button" className="eq-btn liso" onClick={async () => { const t = await dialogo.pedirTexto({ titulo: v.existente ? 'Quitar el vínculo' : 'Anular el gasto', texto: 'No se borra: queda en el historial y deja de contar.', etiqueta: 'Motivo', minimo: 5, boton: 'Confirmar', peligro: true }); if (t) hacer(m.id, () => anularGasto(user!.id, m.id, t), 'Hecho. El historial se conserva.'); }}>{v.existente ? 'Quitar vínculo' : 'Anular'}</button>
+      </div>}
+    </li>;
+  };
+  return <section className="eq eq-panel" id="gastos-por-validar" aria-label="Gastos por validar">
+    <div className="eq-cab"><h2>Gastos por validar</h2><Link className="eq-btn liso" to={`/procesos?vista=areas&mes=${mes}`}>Ver costos por área</Link></div>
+    <p className="eq-suave">{listos.length ? `${listos.length} por decidir, ${soles(listos.reduce((s, m) => s + m.amount, 0))}. ` : 'No hay gastos por decidir. '}{pendientes.length - listos.length ? `${pendientes.length - listos.length} en espera de corrección. ` : ''}{!decide && 'Solo Henry puede validar u observar.'}</p>
+    {!!pendientes.length && <ul className="eq-filas">{pendientes.map(ficha)}</ul>}
+    {!!resueltos.length && <details><summary>Resueltos {mes ? 'del mes' : ''} ({resueltos.length})</summary><ul className="eq-filas">{resueltos.map(ficha)}</ul></details>}
   </section>;
 }

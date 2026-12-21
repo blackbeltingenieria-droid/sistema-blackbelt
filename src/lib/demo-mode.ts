@@ -7,8 +7,9 @@ export const DEMO_MODE: boolean = import.meta.env.MODE === 'demo' || (import.met
 // (solo catálogos, Henry y los especialistas) para probar a mano cargar el Excel por la página.
 export const EMPTY_MODE: boolean = (import.meta.env.VITE_EMPTY_DATA as string | undefined) === '1';
 
-export const PRESENTACION = DEMO_MODE && typeof window !== 'undefined' &&
-  new URLSearchParams(window.location.search).get('simulacion') === 'presentacion';
+const parametro = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('simulacion');
+const simulacion = DEMO_MODE ? parametro ?? (import.meta.env.VITE_SIMULACION as string | undefined) ?? '' : '';
 
-export const CIERRE_DEMO = PRESENTACION || DEMO_MODE && typeof window !== 'undefined' &&
-  new URLSearchParams(window.location.search).get('simulacion') === 'cierre';
+/** Demo completa: equipo, investigación, gastos y herramientas de simulación. Solo existe en modo demo. */
+export const PRESENTACION = simulacion === 'presentacion';
+export const CIERRE_DEMO = PRESENTACION || simulacion === 'cierre';

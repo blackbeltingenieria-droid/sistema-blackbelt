@@ -1,8 +1,9 @@
 // features/demo/demo-data.ts — conjunto demo para el modo en memoria (solo si DEMO_MODE).
 import { DEMO_MODE, PRESENTACION } from '../../lib/demo-mode';
+import { trasladar } from '../../lib/reloj';
 import { buildDemoDataset, toDbUsers, type DemoDataset } from './index';
 
-export const demoData: DemoDataset | null = DEMO_MODE ? buildDemoDataset(PRESENTACION) : null;
+export const demoData: DemoDataset | null = DEMO_MODE ? trasladar(buildDemoDataset(PRESENTACION)) : null;
 export const demoUsers = demoData ? toDbUsers({ admin: 1, colaborador: 2 }) : null;
 
 if (demoUsers) {

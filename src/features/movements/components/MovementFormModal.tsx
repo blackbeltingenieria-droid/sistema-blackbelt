@@ -1,3 +1,4 @@
+import { todayIso } from '../../../lib/autofill';
 import { DatosOperacion } from './DatosOperacion';
 // features/movements/components/MovementFormModal.tsx
 // Alta y edición de un movimiento (ModalShell: hoja a pantalla completa en mobile).
@@ -51,7 +52,7 @@ function toValues(m: MovementRow): MovementFormValues {
 export function MovementFormModal({ movement, units, areas, categories, projects, onSubmit, onClose }: MovementFormModalProps) {
   const corpId = units.find((u) => u.code === 'CORP')?.id ?? 0;
   const [v, setV] = useState<MovementFormValues>(
-    () => (movement ? toValues(movement) : emptyMovementForm(corpId, new Date().toISOString().slice(0, 10))),
+    () => (movement ? toValues(movement) : emptyMovementForm(corpId, todayIso())),
   );
   const [amountText, setAmountText] = useState(movement ? String(movement.amount) : '');
   const [submitting, setSubmitting] = useState(false);

@@ -258,7 +258,7 @@ export const TABLAS: Record<NombreTabla, DefTabla> = {
       { key: 'indicador', label: 'Indicador', tipo: 'opcion', requerido: true, enLista: true, opciones: MANUALES.map(opcionIndicador) },
       { key: 'periodo', label: 'Mes', tipo: 'mes', requerido: true, enLista: true, ayuda: 'Seleccione el mes que corresponde a los resultados.' },
       { key: 'valor', label: 'Valor', tipo: 'numero', requerido: true, enLista: true },
-      { key: 'numerador', label: 'Numerador', tipo: 'numero', min: 0, ayuda: 'Opcional: p. ej. hitos cobrados a tiempo.' },
+      { key: 'numerador', label: 'Numerador', tipo: 'numero', ayuda: 'Opcional: p. ej. hitos cobrados a tiempo.' },
       { key: 'denominador', label: 'Denominador', tipo: 'numero', min: 0, ayuda: 'Opcional: p. ej. hitos vencidos.' },
       { key: 'comentario', label: 'Comentario', tipo: 'textoLargo', enLista: true },
     ],
@@ -292,7 +292,7 @@ export function validar(def: DefTabla, r: Registro): string | null {
   if (def.tabla === 'mediciones') {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(r.periodo))) return 'Mes: usa el formato AAAA-MM';
     const ind = CATALOGO_POR_COD.get(String(r.indicador));
-    if (ind?.unidad === '%' && (Number(r.valor) < 0 || Number(r.valor) > 100)) return 'Valor: un porcentaje va de 0 a 100';
+    if (ind?.unidad === '%' && (Number(r.valor) > 100 || (Number(r.valor) < 0 && !/margen/i.test(ind.nombre)))) return 'Valor: un porcentaje va de 0 a 100';
     if (ind?.cod === 'E.03.I02' && (r.numerador != null && r.numerador !== '' || r.denominador != null && r.denominador !== '')) {
       if (r.numerador == null || r.numerador === '' || !Number.isInteger(Number(r.denominador)) || Number(r.denominador) <= 0)
         return 'Indique la inversión y una cantidad de contratos mayor que cero';

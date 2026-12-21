@@ -21,6 +21,7 @@ export function useSeguimiento() {
   return useSyncExternalStore(suscribir, () => mensajes);
 }
 
+export const leerMensajes = () => mensajes;
 export function publicar(lista: Mensaje[]) {
   mensajes = lista;
   oyentes.forEach(fn => fn());

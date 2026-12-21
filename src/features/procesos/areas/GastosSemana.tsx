@@ -1,6 +1,8 @@
 import { SEED_COST_CATEGORIES } from '../../catalogs/services/seed-data';
 import type { EnrichedMovement } from '../../movements/types';
-import { disponible, estado, vinculado, type Gasto } from './gastosDemo';
+import { addDays } from '../../../lib/autofill';
+import { useState } from 'react';
+import { disponible, estado, leerAdjunto, vinculado, type Gasto } from './gastosDemo';
 import { fecha, soles, type Encargo } from './modelo';
 
 type Props={a:Encargo;semana:string;hoy:string;movimientos:EnrichedMovement[];gastos:Gasto[];cambiar:(g:Gasto[])=>void};
@@ -9,7 +11,10 @@ export function GastosSemana({a,semana,hoy,movimientos,gastos,cambiar}:Props){
   const opciones=movimientos.filter(m=>disponible(m,a,semana)).sort((x,y)=>y.status.localeCompare(x.status));
   const mes=semana.slice(0,7);
   const ultimo=new Date(Date.UTC(+mes.slice(0,4),+mes.slice(5),0)).toISOString().slice(0,10);
-  const max=hoy<ultimo?hoy:ultimo;
+  const finSemana=addDays(semana,6);
+  const tope=finSemana>ultimo?finSemana:ultimo;
+  const max=hoy<tope?hoy:tope;
+  const [aviso,avisar]=useState('');
   const nuevo=()=>cambiar([...gastos,{concepto:'',importe:'',fecha:hoy>=semana&&hoy<=max&&Date.parse(hoy)-Date.parse(semana)<7*86400000?hoy:semana,categoria:0,metodo:'',numero:''}]);
   return <section className="gastos-semana">
     <h3>Gastos de la semana</h3>
@@ -37,9 +42,10 @@ export function GastosSemana({a,semana,hoy,movimientos,gastos,cambiar}:Props){
           <label>Número de operación bancaria (opcional)<input maxLength={60} value={g.operacion??''} onChange={e=>editar({operacion:e.target.value})} placeholder="Tal como figura en el banco"/></label>
           <small>Si coinciden la fecha, el concepto y el importe, indique una operación distinta para que Henry la revise.</small>
           <label>Número de comprobante (opcional)<input maxLength={50} value={g.numero} onChange={e=>editar({numero:e.target.value})}/></label>
-          <label>Adjuntar comprobante (opcional)<input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e=>{editar({archivo:e.target.files?.[0]});e.target.value=''}}/></label>
+          <label>Adjuntar comprobante (opcional)<input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;try{const archivo=await leerAdjunto(f);avisar('');editar({archivo})}catch(err){avisar((err as Error).message)}}}/></label>
           {g.archivo&&<button type="button" className="enlace" onClick={()=>editar({archivo:undefined})}>Quitar archivo</button>}
-          <small>{g.archivo?.name||'PDF, JPG o PNG hasta 5 MB'} · Solo en esta sesión local</small>
+          {aviso&&<p role="alert">{aviso}</p>}
+          <small>{g.archivo?.nombre||'PDF, JPG o PNG de hasta 5 MB'}</small>
         </>}
       </div>;
     })}

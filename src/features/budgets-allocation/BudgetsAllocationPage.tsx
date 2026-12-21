@@ -3,6 +3,7 @@
 // Pestañas: ¿Cómo voy? (por defecto) · Mis metas · Reparto de gastos comunes (CORP → unidades).
 // Misma tabla de metas del Modelo C; la comparación exacta tipo Excel sigue en "Mis metas → detalle".
 
+import { todayIso } from '../../lib/autofill';
 import { useEffect, useMemo, useState } from 'react';
 import { Card } from '../../components/ui/Card';
 import { DataTable, type Column } from '../../components/ui/DataTable';
@@ -81,7 +82,7 @@ export function BudgetsAllocationPage() {
     budgetSuggestion({ prevMes, prevBudgets, movements: data.movements, unitId, categoryId, generalCategoryId });
   const status = useMemo(
     () => buildBudgetStatus({
-      mes: month, today: new Date().toISOString().slice(0, 10), budgets, movements: data.movements, units, categories,
+      mes: month, today: todayIso(), budgets, movements: data.movements, units, categories,
       categoryName: (c, id) => (c ? CATEGORY_SHORT[c.code] ?? c.name : `Categoría ${id}`),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- budgets se deriva de comparisons

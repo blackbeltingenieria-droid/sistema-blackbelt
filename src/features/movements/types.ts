@@ -28,7 +28,16 @@ export type ControlStatus = (typeof CONTROL_STATUS)[keyof typeof CONTROL_STATUS]
  * Movimiento con sus campos CALCULADOS (nunca guardados): mes y control.
  * Es la única forma que consumen presupuestos, resultados, caja y dashboard.
  */
-export type VinculoDemo = { tarea:string; semana:string; persona:string; archivo?:File; observacion?:string };
+/** Comprobante de la demo: se conserva la imagen si es pequeña; siempre su nombre, tipo y tamaño. */
+export interface Adjunto { nombre: string; tipo: string; tamano: number; datos: string | null }
+export interface PasoGasto { fecha: string; actorId: number; accion: string; detalle: string }
+/** Origen de un gasto que nació en Procesos o Investigación, y su recorrido hasta quedar validado. */
+export type VinculoDemo = {
+  tarea: string; semana: string; persona: string; personaId?: number; proyectoId?: number | null;
+  /** El movimiento ya existía en Finanzas: solo se enlazó, no se creó otro. */
+  existente?: boolean;
+  archivo?: Adjunto; observacion?: string; anulado?: string; historial?: PasoGasto[];
+};
 export type DatosBanco={operacion?:string;justificacion?:string;justificada_el?:string};
 export interface EnrichedMovement extends DbMovement, DatosBanco {
   procesoDemo?: VinculoDemo;

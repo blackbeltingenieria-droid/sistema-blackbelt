@@ -285,7 +285,7 @@ function EspacioProcesos() {
     return !DEMO_MODE||CIERRE_DEMO||vista==='areas'?'areas':'registro';
   });
   const [soloAlertas, setSoloAlertas] = useState(false);
-  const [mes, setMes] = useState(PRESENTACION&&new URLSearchParams(location.search).get('mes') || (CIERRE_DEMO ? '2026-12' : currentMonth()));
+  const [mes, setMes] = useState(PRESENTACION&&new URLSearchParams(location.search).get('mes') || (CIERRE_DEMO && !PRESENTACION ? '2026-12' : currentMonth()));
 
 
   const cargar = useCallback(async () => {
@@ -319,7 +319,7 @@ function EspacioProcesos() {
   const vista = opciones.find((opcion) => opcion.id === pestana)?.id ?? 'registro';
   return (
     <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-7" data-testid="procesos">
-      <PageHeader title="Procesos y calidad" subtitle={DEMO_MODE ? 'Demo local · Los cambios se restablecen al recargar.' : undefined}
+      <PageHeader title="Procesos y calidad" subtitle={undefined}
         actions={vista !== 'areas' && vista !== 'objetivos' && vista !== 'avisos' && (vista !== 'archivos' || !esAdmin) && <MonthSelect id="procesos-mes" label="Mes de seguimiento" value={mes} months={meses} onChange={setMes} className="flex items-center gap-2 [&>label]:sr-only" />} />
       {error && <ErrorBanner message={error} onRetry={() => void cargar()} />}
       {aviso && <Card className="mb-4"><p className="bb-body text-sm text-ink-soft">{aviso}</p></Card>}

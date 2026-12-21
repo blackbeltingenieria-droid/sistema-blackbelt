@@ -62,9 +62,24 @@ export function semaforo(valor: number | null, meta: Registro | undefined): Sema
   return valor >= verde ? 'verde' : valor >= amarillo ? 'amarillo' : 'rojo';
 }
 
+type MetaAnterior = { hasta: string; verde: unknown; amarillo: unknown; sentido: unknown; estado: unknown };
+/** Meta que regía en `mes`. Cambiar una meta no altera los meses cerrados. */
+export function metaDelMes(meta: Registro, mes: string): Registro {
+  const previas = (meta.anteriores as MetaAnterior[] | null | undefined) ?? [];
+  const previa = previas.filter((m) => m.hasta >= mes).sort((a, b) => a.hasta.localeCompare(b.hasta))[0];
+  return previa ? { ...meta, ...previa } : meta;
+}
+/** Conserva la meta vigente hasta `hasta` (AAAA-MM) cuando sus valores cambian. */
+export function reemplazarMeta(actual: Registro, nueva: Registro, hasta: string): Registro {
+  const previas = (actual.anteriores as MetaAnterior[] | null | undefined) ?? [];
+  const igual = ['verde', 'amarillo', 'sentido'].every((k) => String(actual[k]) === String(nueva[k]));
+  if (igual || previas.some((m) => m.hasta === hasta)) return { ...actual, ...nueva, anteriores: previas };
+  return { ...actual, ...nueva, anteriores: [...previas, { hasta, verde: actual.verde, amarillo: actual.amarillo, sentido: actual.sentido, estado: actual.estado }] };
+}
+
 /** Indicadores del mes `mes` (AAAA-MM). `hoy` (AAAA-MM-DD) decide qué plazos ya vencieron. */
 export function calcularIndicadores(d: Datos, mes: string, hoy: string): Indicador[] {
-  const metas = new Map(d.metas.map((m) => [String(m.indicador), m]));
+  const metas = new Map(d.metas.map((m) => [String(m.indicador), metaDelMes(m, mes)]));
   const casoPorId = new Map(d.casos.map((c) => [Number(c.id), c]));
   const contactoPorId = new Map(d.contactos.map((c) => [Number(c.id), c]));
   const fechaParte = new Map(d.partes.map((p) => [`${p.caso_id}-${p.numero}`, dia(p.fecha_comprometida)]));
@@ -130,11 +145,17 @@ export function calcularIndicadores(d: Datos, mes: string, hoy: string): Indicad
     casosCerradosMes.length ? Math.round((10 * correcciones) / casosCerradosMes.length) / 10 : null, correcciones, casosCerradosMes.length,
     `${correcciones} reenvíos en ${casosCerradosMes.length} casos cerrados`, 'menor');
 
-  const conFecha = entregasMes.map((e) => ({ e, limite: dia(e.fecha_comprometida) ?? fechaParte.get(`${e.caso_id}-${e.parte_numero}`) ?? null }))
-    .filter((x) => x.limite && Number(x.e.ronda) === 1);
-  const aTiempo = conFecha.filter((x) => String(dia(x.e.fecha_envio)) <= String(x.limite)).length;
+  // Se cuentan los compromisos del mes, también los que vencieron sin entrega: omitirlos mejoraría el resultado.
+  const compromisos = new Map<string, { limite: string; enviada: string | null }>();
+  for (const [clave, limite] of fechaParte) if (limite) compromisos.set(clave, { limite, enviada: null });
+  for (const e of d.entregas.filter((x) => Number(x.ronda) === 1)) {
+    const clave = `${e.caso_id}-${e.parte_numero}`; const limite = dia(e.fecha_comprometida) ?? fechaParte.get(clave);
+    if (limite) compromisos.set(clave, { limite, enviada: dia(e.fecha_envio) });
+  }
+  const conFecha = [...compromisos.values()].filter((x) => mesDe(x.limite) === mes && (x.enviada || x.limite < hoy));
+  const aTiempo = conFecha.filter((x) => x.enviada && x.enviada <= x.limite).length;
   add('M.02.I03', 'Entregas a tiempo', 'M.02', '%', pct(aTiempo, conFecha.length), aTiempo, conFecha.length,
-    `${aTiempo} de ${conFecha.length} primeras entregas con fecha comprometida`);
+    `${aTiempo} de ${conFecha.length} entregas comprometidas para el mes`);
 
   const sv = new Set(['SV-01', 'SV-02', 'SV-03']);
   const entregasConReporte = entregasMes.filter((e) => sv.has(String(casoPorId.get(Number(e.caso_id))?.servicio)));

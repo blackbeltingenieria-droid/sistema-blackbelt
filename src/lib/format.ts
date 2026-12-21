@@ -1,5 +1,7 @@
 // lib/format.ts — formateo compartido (soles, fechas, mes AAAA-MM).
 
+import { ahora } from './reloj';
+
 const PEN = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN', minimumFractionDigits: 2 });
 
 export function formatPen(amount: number): string {
@@ -17,7 +19,7 @@ export function formatDateShort(iso: string | null | undefined): string {
 }
 
 /** Mes actual como AAAA-MM (hora local). */
-export function currentMonth(now: Date = new Date()): string {
+export function currentMonth(now: Date = ahora()): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 }
 

@@ -1,7 +1,8 @@
 import { PRESENTACION } from '../../../lib/demo-mode';
+import { conservar, leerDemo } from '../../equipo/datos/almacen';
 import { isSupabaseConfigured } from '../../../lib/supabase';
 import { leerPlan } from './plan-remoto';
-import { publicar } from './seguimiento-demo';
+import { leerMensajes, publicar, type Mensaje } from './seguimiento-demo';
 import { todayIso } from '../../../lib/autofill';
 import { demoUsers } from '../../demo/demo-data';
 import { NOMBRES } from '../domain/mapa';
@@ -46,7 +47,14 @@ const ejemplos: Record<string, Ejemplo[]> = {
   ],
 };
 
-if (demoUsers) {
+// Lo que se cambió en la demo se conserva al recargar; si no hay nada guardado se crean los ejemplos.
+const previo = leerDemo<{ objetivos: Objetivo[]; procesos: Proceso[]; nombres: Record<string, string>; mensajes: Mensaje[] }>('plan');
+if (previo) {
+  objetivos.push(...previo.objetivos);
+  procesos.splice(0, procesos.length, ...previo.procesos);
+  Object.assign(NOMBRES, previo.nombres);
+  publicar(previo.mensajes);
+} else if (demoUsers) {
   const hoy = todayIso();
   for (const [autor, planes] of Object.entries(ejemplos)) {
     const responsable = cuenta(autor);
@@ -85,7 +93,8 @@ if (demoUsers) {
   }
 }
 
-if(PRESENTACION){
+if (PRESENTACION) conservar('plan', () => ({ objetivos, procesos, nombres: NOMBRES, mensajes: leerMensajes() }));
+if(PRESENTACION&&!previo){
   const hoy=todayIso();
   const actual=periodo(hoy,'Semana');
   const textos:Record<string,string>={

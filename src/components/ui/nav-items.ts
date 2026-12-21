@@ -12,6 +12,8 @@ export interface NavItem {
   to: string;
   icon: LucideIcon;
   primary?: boolean;
+  /** Sección plegable del menú lateral. Sin grupo, siempre visible. */
+  grupo?: string;
 }
 
 export const NAV_ITEMS: NavItem[] = [

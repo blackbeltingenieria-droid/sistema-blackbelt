@@ -1,3 +1,4 @@
+import { todayIso } from '../../../lib/autofill';
 import { DatosOperacion } from './DatosOperacion';
 // features/movements/components/QuickMovementModal.tsx
 // Registro rápido: Ingreso o Egreso, monto, qué fue y si ya se pagó. Todo lo demás es opcional
@@ -42,7 +43,7 @@ interface QuickMovementModalProps {
 }
 
 const FORM_ID = 'quick-movement-form';
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayIso();
 
 const chip = (active: boolean) =>
   `px-3 py-2 min-h-[40px] rounded-card border bb-body text-sm text-left transition-colors ${
