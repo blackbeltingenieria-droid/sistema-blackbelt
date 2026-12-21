@@ -91,4 +91,4 @@
 @media (max-width: 420px) { .eq-dos { grid-template-columns: minmax(0, 1fr); } }
 
 /* En celular manda «Ver como»: la fecha ya está en el saludo. */
-@media (max-width: 520px) { .eq-cromo > div { flex-wrap: nowrap; } .eq-cromo span { display: none; } .eq-cromo label { min-width: 120px; } }
+@media (max-width: 520px) { .eq-cromo > div { flex-wrap: nowrap; } .eq-cromo span { display: none; } .eq-cromo > div { gap: 8px; } .eq-cromo button { flex: none; } }
