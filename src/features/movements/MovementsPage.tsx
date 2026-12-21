@@ -1,4 +1,6 @@
+import { useAuth } from '../auth/hooks/useAuth';
 import { PRESENTACION } from '../../lib/demo-mode';
+import { Coincidencias } from './components/Coincidencias';
 import { BandejaGastos } from '../procesos/areas/BandejaGastos';
 // features/movements/MovementsPage.tsx
 // Ingresos y egresos. Vista simple por defecto: una fila por evento (el pago/cobro enlazado va
@@ -47,6 +49,8 @@ type Modal =
 const btn = 'px-3 py-1.5 min-h-[36px] border border-line rounded-card bb-body text-xs hover:bg-canvas whitespace-nowrap';
 
 export function MovementsPage() {
+  const {user}=useAuth();
+  const henry=user?.role==='admin'&&user.email.startsWith('henry@');
   const { rows, loading, error, refetch } = useMovements();
   const catalogs = useMovementCatalogs();
   const [month, setMonth] = useState((PRESENTACION && new URLSearchParams(window.location.search).get('procesos')) || currentMonth());
@@ -90,7 +94,7 @@ export function MovementsPage() {
       });
       setModal({
         kind: 'quick', event: null,
-        prefill: { ...base, date: new Date().toISOString().slice(0, 10), settled: true, paymentMethod: ev.pair?.payment_method ?? base.paymentMethod, notes: null },
+        prefill: { ...base, operacion:undefined, comprobante:null, date: new Date().toISOString().slice(0, 10), settled: true, paymentMethod: ev.pair?.payment_method ?? base.paymentMethod, notes: null },
       });
     }
     setParams({}, { replace: true });
@@ -156,7 +160,7 @@ export function MovementsPage() {
       render: (e) => (
         <div>
           <p className="bb-body text-sm font-medium text-ink">{e.main.detail || e.main.counterparty || SIMPLE_TYPE[e.main.record_type].label}</p>
-          <p className="bb-mono text-[length:var(--fs-mini)] text-ink-soft">{formatDateShort(e.main.movement_date)} · {e.main.movement_code}</p>
+          <p className="bb-mono text-[length:var(--fs-mini)] text-ink-soft">{formatDateShort(e.main.movement_date)} · {e.main.movement_code}{e.main.operacion&&' · Op. '+e.main.operacion}</p>
         </div>
       ),
     },
@@ -218,7 +222,7 @@ export function MovementsPage() {
     { key: 'class', header: 'Clase', mobile: 'detail', render: (r) => <span className="bb-mono text-xs text-ink">{r.expense_class}</span> },
     {
       key: 'detail', header: 'Detalle', mobile: 'detail',
-      render: (r) => <span className="bb-body text-xs text-ink-soft">{[r.counterparty, r.detail, r.projectCode].filter(Boolean).join(' · ') || '—'}</span>,
+      render: (r) => <span className="bb-body text-xs text-ink-soft">{[r.counterparty, r.detail, r.projectCode, r.operacion&&'Op. '+r.operacion].filter(Boolean).join(' · ') || '—'}</span>,
     },
     { key: 'amount', header: 'Importe', mobile: 'highlight', className: 'text-right', render: (r) => <span className="bb-mono text-sm font-medium text-ink">{formatPen(r.amount)}</span> },
     {
@@ -252,14 +256,14 @@ export function MovementsPage() {
   );
 
   async function submitQuick(input: QuickEntryInput) {
-    if (modal.kind === 'quick' && modal.event) await updateQuickMovement(modal.event.main, modal.event.pair, input, quickCatalogs);
-    else await createQuickMovement(input, quickCatalogs);
+    if (modal.kind === 'quick' && modal.event) await updateQuickMovement(modal.event.main, modal.event.pair, input, quickCatalogs,henry);
+    else await createQuickMovement(input, quickCatalogs,henry);
     await refetch();
     catalogs.refetch();
   }
   async function submitFull(values: MovementFormValues) {
-    if (modal.kind === 'full' && modal.movement) await updateMovement(modal.movement.id, values);
-    else await createMovement(values);
+    if (modal.kind === 'full' && modal.movement) await updateMovement(modal.movement.id, values,henry);
+    else await createMovement(values,henry);
     await refetch();
   }
 
@@ -278,6 +282,7 @@ export function MovementsPage() {
         />
 
         {PRESENTACION&&<BandejaGastos rows={rows} refetch={refetch} mes={month} desdeProcesos={params.has('procesos')}/>}
+        {PRESENTACION&&<Coincidencias rows={monthRows} refetch={refetch}/>}
         {(error || catalogs.error) && <ErrorBanner message={(error ?? catalogs.error) as string} onRetry={() => void refetch()} />}
         {actionError && <ErrorBanner message={actionError} onClose={() => setActionError(null)} />}
 

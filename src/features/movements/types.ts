@@ -29,7 +29,8 @@ export type ControlStatus = (typeof CONTROL_STATUS)[keyof typeof CONTROL_STATUS]
  * Es la única forma que consumen presupuestos, resultados, caja y dashboard.
  */
 export type VinculoDemo = { tarea:string; semana:string; persona:string; archivo?:File; observacion?:string };
-export interface EnrichedMovement extends DbMovement {
+export type DatosBanco={operacion?:string;justificacion?:string;justificada_el?:string};
+export interface EnrichedMovement extends DbMovement, DatosBanco {
   procesoDemo?: VinculoDemo;
   unitCode: string;     // UN01…UN05 | CORP (de business_unit_id)
   mes: string;          // 'AAAA-MM' (calculado)
@@ -45,7 +46,7 @@ export interface MovementRow extends EnrichedMovement {
   projectCode: string | null;
 }
 
-export interface MovementFormValues {
+export interface MovementFormValues extends DatosBanco {
   movement_date: string;
   record_type: RecordType;
   amount: number;

@@ -1,3 +1,5 @@
+import { comprobarBanco, clave } from '../domain/operaciones';
+import type { DatosBanco } from '../types';
 // features/movements/services/movement-service.ts
 // Capa de datos del libro único de movimientos. Los componentes nunca llaman a supabase.from().
 // Sin Supabase configurado (desarrollo local) opera sobre datos de ejemplo en memoria.
@@ -19,7 +21,7 @@ import { SEED_MOVEMENTS } from './seed-data';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- patrón del proyecto: filas tipadas en types/database.ts
 const sb = () => supabase as any;
 
-type Local = DbMovement & {procesoDemo?:VinculoDemo};
+type Local = DbMovement & DatosBanco & {procesoDemo?:VinculoDemo};
 const mem: { rows: Local[] } = { rows: SEED_MOVEMENTS.map((r) => ({ ...r })) };
 
 function toRow(r: DbMovement): DbMovement {
@@ -65,12 +67,16 @@ function assertValid(values: MovementFormValues): void {
   if (first) throw new Error(first);
 }
 
-export async function createMovement(values: MovementFormValues): Promise<DbMovement> {
+export async function createMovement(values: MovementFormValues,henry=false): Promise<DbMovement> {
   assertValid(values);
   const existing = await fetchRaw();
   const code = nextMovementCode(existing.map((r) => r.movement_code), values.movement_date);
 
   if (!isSupabaseConfigured()) {
+    if(PRESENTACION){
+      comprobarBanco(values,mem.rows,henry);
+      if(values.justificacion&&henry)values.justificada_el=new Date().toISOString();
+    }
     const nextId = mem.rows.reduce((mx, r) => Math.max(mx, r.id), 0) + 1;
     const row: DbMovement = { id: nextId, movement_code: code, ...values, created_at: new Date().toISOString() };
     mem.rows.push(row);
@@ -82,11 +88,17 @@ export async function createMovement(values: MovementFormValues): Promise<DbMove
   return toRow(data as DbMovement);
 }
 
-export async function updateMovement(id: number, values: MovementFormValues): Promise<DbMovement> {
+export async function updateMovement(id: number, values: MovementFormValues,henry=false): Promise<DbMovement> {
   assertValid(values);
   if (!isSupabaseConfigured()) {
     const i = mem.rows.findIndex((r) => r.id === id);
     if (i < 0) throw new Error('Movimiento no encontrado.');
+    if(PRESENTACION){
+      const anterior=mem.rows[i];
+      if(anterior.justificacion&&clave(anterior)!==clave(values))throw Error('No se puede cambiar el gasto justificado.');
+      comprobarBanco({...anterior,...values},mem.rows.filter(x=>x.id!==id),henry);
+      if(values.justificacion&&henry)values.justificada_el=new Date().toISOString();
+    }
     mem.rows[i] = { ...mem.rows[i], ...values, updated_at: new Date().toISOString() };
     return { ...mem.rows[i] };
   }
@@ -100,6 +112,7 @@ export async function setMovementStatus(id: number, status: MovementStatus): Pro
   if (!isSupabaseConfigured()) {
     const i = mem.rows.findIndex((r) => r.id === id);
     if (i < 0) throw new Error('Movimiento no encontrado.');
+    if(PRESENTACION&&status==='VALIDADO')comprobarBanco(mem.rows[i],mem.rows.filter(x=>x.id!==id),false);
     mem.rows[i] = { ...mem.rows[i], status, updated_at: new Date().toISOString() };
     return;
   }
@@ -135,8 +148,8 @@ const isProjectIncome = (m: Pick<DbMovement, 'record_type' | 'project_id'>) =>
 
 /** Crea el ingreso/gasto y, si ya se cobró/pagó, su fila de caja enlazada.
  *  Si es el cobro de un proyecto, también lo anota en los pagos del proyecto (baja el "falta pagar"). */
-export async function createQuickMovement(input: QuickEntryInput, c: QuickCatalogs): Promise<DbMovement> {
-  const main = await createMovement(buildMainMovement(input, c));
+export async function createQuickMovement(input: QuickEntryInput, c: QuickCatalogs,henry=false): Promise<DbMovement> {
+  const main = await createMovement(buildMainMovement(input, c),henry);
   if (input.settled) {
     await createMovement(buildCashPair(main, main.movement_code, c));
     if (isProjectIncome(main)) {
@@ -147,12 +160,12 @@ export async function createQuickMovement(input: QuickEntryInput, c: QuickCatalo
 }
 
 /** Edita un evento del formulario rápido y crea, actualiza o quita su cobro/pago (y el pago del proyecto). */
-export async function updateQuickMovement(main: EventMain, pair: EventPair | null, input: QuickEntryInput, c: QuickCatalogs): Promise<void> {
+export async function updateQuickMovement(main: EventMain, pair: EventPair | null, input: QuickEntryInput, c: QuickCatalogs,henry=false): Promise<void> {
   if (pair && isProjectIncome(main)) {
     await removeProjectPayment({ project_id: main.project_id as number, amount: pair.amount, payment_date: pair.movement_date });
   }
   const values = buildMainMovement(input, c);
-  await updateMovement(main.id, values);
+  await updateMovement(main.id, values,henry);
   let cashDate: string | null = null;
   if (input.settled && pair) {
     await updateMovement(pair.id, buildCashPair(values, main.movement_code, c, pair.movement_date));
@@ -203,4 +216,14 @@ export function editarLibroDemo(editar:(filas:Local[],crear:(valores:MovementFor
     return nuevo;
   });
   mem.rows=filas;
+}
+
+export async function justificar(m:MovementRow,operacion:string,justificacion:string,henry:boolean){
+  if(!henry||!operacion||justificacion.trim().length<10)throw Error('Solo Henry puede justificar con una operación y un motivo.');
+  editarLibroDemo(filas=>{
+    const fila=filas.find(x=>x.id===m.id);
+    if(!fila||fila.justificacion||fila.operacion&&fila.operacion!==operacion)throw Error('Actualice el movimiento.');
+    comprobarBanco({...fila,operacion,justificacion},filas.filter(x=>x.id!==m.id),true);
+    Object.assign(fila,{operacion,justificacion,justificada_el:new Date().toISOString()});
+  });
 }

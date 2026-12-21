@@ -1,3 +1,4 @@
+import { requiereRevision } from '../../movements/domain/operaciones';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/hooks/useAuth';
@@ -28,7 +29,7 @@ export function BandejaGastos({rows,refetch,mes,desdeProcesos}:{rows:MovementRow
         return <article className="gasto-ficha" key={m.id}>
           <div className="fila"><b>{m.detail} · {soles(m.amount)}</b><b>{estado(m)}</b></div>
           <span>{v.persona} · {estructura.find(g=>g.code===areaDe(m))?.name} · {v.tarea.split('/')[1]} · Semana del {fecha(v.semana)}</span>
-          <small>{m.movement_code} · {fecha(m.movement_date)} · {m.categoryCode} · {m.payment_method||'Sin método'} {m.voucher_number}</small>
+          <small>{m.movement_code} · {fecha(m.movement_date)} · {m.categoryCode} · {m.payment_method||'Sin método'} {m.voucher_number}{m.operacion&&' · Op. '+m.operacion}</small>
           {v.archivo&&<button className="enlace" onClick={()=>{
             const url=URL.createObjectURL(v.archivo!);
             const link=document.createElement('a');link.href=url;link.download=v.archivo!.name;link.click();
@@ -36,7 +37,8 @@ export function BandejaGastos({rows,refetch,mes,desdeProcesos}:{rows:MovementRow
           }}>Descargar {v.archivo.name}</button>}
           {m.status==='BORRADOR'&&<>
             {v.observacion&&<p>{v.observacion}</p>}
-            <div className="acciones"><button className="accion" onClick={()=>resolver(m.id)}>Validar gasto</button>
+            {requiereRevision(m,rows)&&<small>Coincidencia pendiente. Henry debe revisarla en «Gastos coincidentes» antes de validar.</small>}
+            <div className="acciones"><button disabled={requiereRevision(m,rows)} className="accion" onClick={()=>resolver(m.id)}>Validar gasto</button>
               <button className="linea" onClick={()=>abrir(abierto===m.id?0:m.id)}>Observar</button></div>
             {abierto===m.id&&<form className="acciones" onSubmit={e=>{
               e.preventDefault();const motivo=String(new FormData(e.currentTarget).get('motivo')).trim();

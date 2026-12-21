@@ -16,6 +16,9 @@ import { CONTROL_STATUS, type ControlStatus, type EnrichedMovement, type Movemen
 export type QuickKind = 'INGRESO' | 'EGRESO';
 
 export interface QuickEntryInput {
+  operacion?:string;
+  justificacion?:string;
+  comprobante?:string|null;
   kind: QuickKind;
   date: string;
   amount: number;
@@ -139,7 +142,9 @@ export function buildMainMovement(input: QuickEntryInput, c: QuickCatalogs): Mov
     counterparty: input.counterparty?.trim() || null,
     detail: input.concept.trim(),
     payment_method: input.paymentMethod,
-    voucher_number: null,
+    ...(!isIncome&&input.operacion?{operacion:input.operacion}:{}),
+    ...(!isIncome&&input.justificacion?{justificacion:input.justificacion}:{}),
+    voucher_number: input.comprobante??null,
     status: MOVEMENT_STATUS.BORRADOR,
     notes: input.notes ?? null,
   };
@@ -190,7 +195,7 @@ export function buildCashPair(
 
 /** Valores del formulario rápido a partir de un movimiento guardado (para editar). */
 export function quickInputFromMovement(
-  m: Pick<MovementFormValues, 'record_type' | 'movement_date' | 'amount' | 'business_unit_id' | 'project_id' | 'cost_category_id' | 'counterparty' | 'detail' | 'payment_method'> & { notes?: string | null },
+  m: Pick<MovementFormValues, 'record_type' | 'movement_date' | 'amount' | 'business_unit_id' | 'project_id' | 'cost_category_id' | 'counterparty' | 'detail' | 'payment_method'> & { notes?: string | null; operacion?:string; voucher_number?:string|null },
   hasPair: boolean,
   c: QuickCatalogs,
 ): QuickEntryInput {
@@ -201,6 +206,8 @@ export function quickInputFromMovement(
     amount: m.amount,
     concept: m.detail ?? '',
     settled: hasPair,
+    ...(m.operacion?{operacion:m.operacion}:{}),
+    ...(m.voucher_number?{comprobante:m.voucher_number}:{}),
     paymentMethod: m.payment_method,
     counterparty: m.counterparty,
     unitId: m.business_unit_id === corpId ? null : m.business_unit_id,
