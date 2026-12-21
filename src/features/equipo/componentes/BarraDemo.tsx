@@ -23,7 +23,7 @@ export function BarraDemo() {
   }) : [];
   return <><aside className="eq-cromo" aria-label="Herramientas de la demostración"><div>
     <strong>Demostración<i> con datos ficticios</i></strong>
-    <span>{dia(hoy)} {hoy.slice(0, 4)}{adelanto ? ` (adelantada ${adelanto} días)` : ''}{enLinea ? '' : '. Sin conexión'}</span>
+    <span className={adelanto || !enLinea ? 'aviso' : undefined}>{dia(hoy)} {hoy.slice(0, 4)}{adelanto ? ` (adelantada ${adelanto} días)` : ''}{enLinea ? '' : '. Sin conexión'}</span>
     <label><i>Ver como </i><select aria-label="Ver como" value={user?.id} onChange={(ev) => void refresh(Number(ev.target.value))}>{users.filter((u) => tieneFicha(u.id)).map((u) => <option key={u.id} value={u.id}>{u.fullName.replace(/^DEMO - /, '')}</option>)}</select></label>
     <button type="button" onClick={() => abrir(true)}>Herramientas</button>
   </div></aside>
