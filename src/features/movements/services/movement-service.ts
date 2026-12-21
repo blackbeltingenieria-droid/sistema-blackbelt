@@ -1,3 +1,4 @@
+import { enlaces } from '../../procesos/areas/gastos';
 // features/movements/services/movement-service.ts
 // Capa de datos del libro único de movimientos. Los componentes nunca llaman a supabase.from().
 // Sin Supabase configurado (desarrollo local) opera sobre datos de ejemplo en memoria.
@@ -42,12 +43,14 @@ export async function getMovementRows(): Promise<MovementRow[]> {
   const [movs, units, areas, cats, projects] = await Promise.all([
     getMovements(), getBusinessUnits(), getAreas(), getCostCategories(), getProjectRows(),
   ]);
+  const vinculos=isSupabaseConfigured()?await enlaces():null;
   const u = new Map(units.map((x) => [x.id, x]));
   const a = new Map(areas.map((x) => [x.id, x]));
   const c = new Map(cats.map((x) => [x.id, x]));
   const p = new Map(projects.map((x) => [x.id, x]));
   return movs.map((r) => ({
     ...r,
+    vinculo:vinculos?.[r.id],
     unitName: u.get(r.business_unit_id)?.name ?? '—',
     unitColor: u.get(r.business_unit_id)?.color ?? '',
     areaCode: a.get(r.area_id)?.code ?? '—',
@@ -62,6 +65,13 @@ function assertValid(values: MovementFormValues): void {
   if (first) throw new Error(first);
 }
 
+async function guardarCosto(valores:MovementFormValues & {movement_code?:string},editar:number|null){
+  const {data,error}=await sb().schema('procesos').rpc('costo_finanzas',{valores,editar}).single();
+  if(error?.code==='23505')throw Error('Posible duplicado. Revise el comprobante, fecha, concepto e importe en Finanzas.');
+  if(error||!data)throw Error('No se pudo guardar el costo. Revise su clasificación y permisos.');
+  return toRow(data);
+}
+
 export async function createMovement(values: MovementFormValues): Promise<DbMovement> {
   assertValid(values);
   const existing = await fetchRaw();
@@ -74,6 +84,7 @@ export async function createMovement(values: MovementFormValues): Promise<DbMove
     return { ...row };
   }
 
+  if(values.record_type==='COSTO_RECONOCIDO')return guardarCosto({...values,movement_code:code},null);
   const { data, error } = await sb().from('movements').insert({ movement_code: code, ...values }).select().single();
   if (error) throw new Error(`createMovement: ${error.message}`);
   return toRow(data as DbMovement);
@@ -87,6 +98,7 @@ export async function updateMovement(id: number, values: MovementFormValues): Pr
     mem.rows[i] = { ...mem.rows[i], ...values, updated_at: new Date().toISOString() };
     return { ...mem.rows[i] };
   }
+  if(values.record_type==='COSTO_RECONOCIDO')return guardarCosto(values,id);
   const { data, error } = await sb().from('movements')
     .update({ ...values, updated_at: new Date().toISOString() }).eq('id', id).select().single();
   if (error) throw new Error(`updateMovement: ${error.message}`);
@@ -167,6 +179,7 @@ export async function updateQuickMovement(main: EventMain, pair: EventPair | nul
 
 /** Elimina el evento completo (ingreso/gasto + cobro/pago + pago del proyecto). */
 export async function deleteQuickEvent(main: EventMain, pair: EventPair | null): Promise<void> {
+  if(isSupabaseConfigured()&&(await enlaces())[main.id])throw Error('Movimiento vinculado a Procesos.');
   const ids = [main.id, ...(pair ? [pair.id] : [])];
   await setEventStatus(ids, MOVEMENT_STATUS.BORRADOR);
   await deleteEvent(ids);

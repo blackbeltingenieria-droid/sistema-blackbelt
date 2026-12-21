@@ -3,7 +3,7 @@ import { SEED_AREAS, SEED_BUSINESS_UNITS } from '../../catalogs/services/seed-da
 import { buildMovements,buildBudgets } from '../../demo/finance';
 import { enrichMovement } from '../../movements/domain/movement-rules';
 import { NOMBRES } from '../domain/mapa';
-import { asignaciones, demoRegistros, equipo, finanzas, guardarSemana, mapa, resumen, semanas } from './modelo';
+import { procesosUnicos, avanceArea, estructura, asignaciones, demoRegistros, equipo, finanzas, guardarSemana, mapa, resumen, semanas } from './modelo';
 
 const mes='2026-12',hoy='2026-12-19';
 const filas=demoRegistros(mes,hoy);
@@ -45,4 +45,15 @@ it('reconcilia el costo con movimientos validados y presupuestos del sistema',()
   expect(finanzas(mes,[],movs,presupuestos).uso).toBeNull();
   const x=total.filas[0];
   expect(finanzas(mes,[x.area_id],[x,{...x,record_type:'PAGO'},{...x,control:'INCOMPLETO'}],[]).costo).toBe(x.amount);
+});
+
+it('agrupa las áreas sin repetir procesos ni sumar sobrecumplimiento',()=>{
+  expect(estructura.flatMap(g=>g.codigos).sort()).toEqual(SEED_AREAS.map(a=>a.code).sort());
+  expect(procesosUnicos).toHaveLength(Object.keys(NOMBRES).length);
+  const [a,b,c]=procesosUnicos;
+  const datos=[{...filas[0],id:a.id,cantidad:a.meta*2},{...filas[0],id:b.id,cantidad:b.meta/2}];
+  const area=avanceArea([a,b,{...c,meta:0}],datos,'2026-12-14');
+  expect(area).toMatchObject({promedio:75,cumplidas:1,total:2});
+  expect(area.personas.flatMap(p=>p.sinMeta)).toHaveLength(1);
+  expect(area.personas.flatMap(p=>p.sinSemana).length).toBeGreaterThan(0);
 });

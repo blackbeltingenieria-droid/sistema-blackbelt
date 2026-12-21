@@ -3,7 +3,7 @@ import { CalendarDays, Plus } from 'lucide-react';
 import { Modal } from '../../../components/ui/kit';
 import { todayIso } from '../../../lib/autofill';
 import type { Area } from '../../catalogs/types';
-import { equipo, fecha, type Persona } from './modelo';
+import { grupoDe, equipo, fecha, type Persona } from './modelo';
 
 import type { Reunion } from './remoto';
 import { DEMO_MODE } from '../../../lib/demo-mode';
@@ -16,7 +16,7 @@ const ejemplos:Reunion[]=DEMO_MODE?[
   {id:3,area:'U03-MET',asunto:'Revisión de entregables',dia:siguiente(1),hora:'15:00',invitados:['Teddy','Henry'],autor:'Henry',estado:'Programada',nota:''},
 ]:[];
 export function Agenda({areas,area,actor,gerente,revision,agenda,persistir}:{agenda:Reunion[];persistir:(r:Reunion)=>Promise<void>;areas:Area[];area:string;actor:Persona;gerente:boolean;revision:()=>void}){
-  const reuniones=DEMO_MODE?ejemplos:agenda;
+  const reuniones=DEMO_MODE?ejemplos:agenda.map(r=>({...r,area:grupoDe(r.area)}));
   const [ocupado,bloquear]=useState(false);
   const [editar,abrir]=useState<Reunion|null>(null);
   const [aviso,informar]=useState('');

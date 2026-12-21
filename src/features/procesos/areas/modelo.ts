@@ -18,6 +18,14 @@ export const mapa:Record<string,string[]>={
   'U04-CAM':['M.03'], 'U04-INT':['M.02'], 'U05-INN':['M.05'],
   'U05-CON':['M.06'], 'U05-CAP':['M.08'], 'U05-MER':['E.03'],
 };
+// El panel agrupa el catálogo financiero sin modificar sus códigos de origen.
+export const estructura=[
+  {code:'DIR',name:'Dirección y alianzas',codigos:['DIR']},
+  {code:'MKT',name:'Marketing y ventas',codigos:['MKT','U05-MER']},
+  {code:'U03-MET',name:'Investigación y proyectos',codigos:['U01-OPS','U01-MEJ','U02-DEV','U02-DAT','U02-IMP','U03-MET','U03-TEC','U04-CAM','U04-INT','U05-INN','U05-CON','U05-CAP']},
+  {code:'CAL',name:'Administración y calidad',codigos:['ADM','FIN','RRHH','CAL','U01-CAL','U03-REV']},
+];
+export const grupoDe=(codigo:string)=>estructura.find(g=>g.codigos.includes(codigo))?.code??codigo;
 type Definicion=[Persona,string,string,number,string[]];
 const fichas:Record<string,Definicion>={
   'E.01':['Henry','Acuerdos cumplidos','acuerdo',10,['Definir objetivos','Revisar acuerdos','Coordinar el equipo']],
@@ -49,6 +57,25 @@ export function semanas(mes:string){
   for(let d=periodo(inicio,'Semana').inicio;d<=fin;d=periodo(d,'Semana',1).inicio) if(d>=inicio) lista.push(d);
   return lista;
 }
+// En el panel hay una meta y una ficha semanal por proceso y responsable.
+export const procesosUnicos=asignaciones.filter((a,i)=>asignaciones.findIndex(b=>
+  b.codigo===a.codigo && b.persona===a.persona)===i);
+
+export function avanceArea(tareas:Encargo[],lista:Registro[],semana:string){
+  const todas=tareas.map(t=>{
+    const {cantidad,registros}=resumen(lista,[t]);
+    return {t,aporte:Math.min(1,cantidad/t.meta),faltan:Math.max(0,t.meta-cantidad),
+      sinSemana:!!semana&&!registros.some(r=>r.semana===semana)};
+  });
+  const metas=todas.filter(m=>m.t.meta>0);
+  const promedio=metas.length?100*metas.reduce((s,m)=>s+m.aporte,0)/metas.length:null;
+  const personas=[...new Set(todas.map(m=>m.t.persona))].map(persona=>{
+    const propias=todas.filter(m=>m.t.persona===persona);
+    return {persona,sinMeta:propias.filter(m=>!m.t.meta),pendientes:propias.filter(m=>m.faltan),sinSemana:propias.filter(m=>m.sinSemana)};
+  });
+  return {promedio,personas,cumplidas:metas.filter(m=>!m.faltan).length,total:metas.length};
+}
+
 export function demoRegistros(mes:string,hoy:string){
   const lista:Registro[]=[];
   const actual=periodo(hoy,'Semana').inicio;

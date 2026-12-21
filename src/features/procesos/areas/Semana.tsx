@@ -1,11 +1,14 @@
+import { GastosSemana } from './GastosSemana';
+import type { Gasto } from './gastos';
+import type { GastoPanel } from './gastos';
 import { useState } from 'react';
 import { Check, CircleCheck, Clock, Pencil } from 'lucide-react';
 import { periodo } from '../domain/objetivos';
 import { NOMBRES } from '../domain/mapa';
 import { fecha, numero, resumen, semanas, type Encargo, type Registro } from './modelo';
 
-type Props={titulo:(area:string)=>string|undefined;tareas:Encargo[];lista:Registro[];mes:string;hoy:string;inicial:string;guardar:(r:Registro)=>Promise<void>;ver:()=>void};
-export function Semana({titulo,tareas,lista,mes,hoy,inicial,guardar,ver}:Props){
+type Props={movimientos?:GastoPanel[];unificado?:boolean;titulo:(area:string)=>string|undefined;tareas:Encargo[];lista:Registro[];mes:string;hoy:string;inicial:string;guardar:(r:Registro,gastos:Gasto[])=>Promise<void>;ver:()=>void};
+export function Semana({movimientos,unificado,titulo,tareas,lista,mes,hoy,inicial,guardar,ver}:Props){
   const opciones=semanas(mes).filter(d=>d<=hoy);
   const [semana,cambiar]=useState(opciones.at(-1)??'');
   const existe=(a:Encargo)=>lista.find(r=>r.semana===semana&&r.id===a.id);
@@ -14,6 +17,8 @@ export function Semana({titulo,tareas,lista,mes,hoy,inicial,guardar,ver}:Props){
   if(!actual)return <p className="panel">No tiene procesos asignados en esta área. Seleccione otra área.</p>;
   if(!semana)return <p className="panel">Aún no ha empezado ninguna semana de este mes. Seleccione otro mes.</p>;
   const registrados=tareas.filter(existe).length;
+  const siguiente=tareas.find(t=>!existe(t)&&t.id!==actual.id);
+  const avanzar=()=>{if(siguiente){elegir(siguiente.id);document.querySelector('.bb-areas .doble')?.scrollIntoView({block:'start'})}};
   return <>
     <div className="fila"><h2>Mi registro semanal</h2>
     <select aria-label="Semana de registro" value={semana} onChange={e=>cambiar(e.target.value)}>
@@ -22,17 +27,19 @@ export function Semana({titulo,tareas,lista,mes,hoy,inicial,guardar,ver}:Props){
     <div className="doble">
       <div className="panel">
         <div className="fila"><h3>1. Elija el proceso</h3><span className="etiqueta">{registrados} de {tareas.length} registrados</span></div>
+        <small>{registrados===tareas.length?'Semana completa. Puede revisar sus registros.':'Elija un pendiente y anote solo lo realizado esta semana.'}</small>
         {tareas.map(a=><button key={a.id} className="renglon" aria-pressed={actual===a} onClick={()=>elegir(a.id)}>
           <span><b>{a.codigo} · {NOMBRES[a.codigo]}</b><small>{titulo(a.area)}</small></span>
           <span className={existe(a)?'positivo':'suave'}>{existe(a)?<><CircleCheck size={18}/> Listo</>:<><Clock size={18}/> Pendiente</>}</span>
         </button>)}
       </div>
-      <Ficha key={semana+actual.id} {...{semana,a:actual,registro:existe(actual),lista,hoy,guardar,ver}}/>
+      <Ficha avanzar={siguiente?avanzar:undefined} movimientos={movimientos} unificado={unificado} key={semana+actual.id} {...{semana,a:actual,registro:existe(actual),lista,hoy,guardar,ver}}/>
     </div>
     <p className="suave">La semana se suma al mes del lunes. Si corrige un registro, se reemplaza el anterior.</p>
   </>
 }
-function Ficha({a,semana,registro,lista,hoy,guardar,ver}:{a:Encargo;semana:string;registro?:Registro;lista:Registro[];hoy:string;guardar:Props['guardar'];ver:Props['ver']}){
+function Ficha({avanzar,movimientos,unificado,a,semana,registro,lista,hoy,guardar,ver}:{avanzar?:(()=>void);movimientos?:GastoPanel[];unificado?:boolean;a:Encargo;semana:string;registro?:Registro;lista:Registro[];hoy:string;guardar:Props['guardar'];ver:Props['ver']}){
+  const [gastos,cambiar]=useState<Gasto[]>([]);
   const [cantidad,poner]=useState(registro?.cantidad.toString()??'');
   const [ocupado,bloquear]=useState(false);
   const [mensaje,informar]=useState('');
@@ -45,27 +52,31 @@ function Ficha({a,semana,registro,lista,hoy,guardar,ver}:{a:Encargo;semana:strin
     if(ocupado)return;
     bloquear(true);
     try{
-      await guardar({version:registro?.version,semana,id:a.id,cantidad:Number(cantidad),horas:Number(datos.get('horas')),gasto:Number(datos.get('gasto')),
-        actividades:datos.getAll('actividad').map(String),nota:String(datos.get('nota')).trim(),fecha:hoy});
+      await guardar({version:registro?.version,semana,id:a.id,cantidad:Number(cantidad),horas:Number(datos.get('horas')),gasto:unificado?registro?.gasto??0:Number(datos.get('gasto')),
+        actividades:datos.getAll('actividad').map(String),nota:String(datos.get('nota')).trim(),fecha:hoy},gastos);
+      cambiar([]);
       informar('Semana guardada. Los indicadores ya se actualizaron.');
     }catch(err){fallo((err as Error).message)}finally{bloquear(false)}
   }}>
-    <div className="fila"><h3>2. Anote la semana</h3><span className="etiqueta">{a.area} · {a.codigo}</span></div>
+    <div className="fila"><h3>2. Anote la semana</h3><span className="etiqueta">{!unificado&&a.area+' · '}{a.codigo}</span></div>
     <p>{NOMBRES[a.codigo]} · {a.persona}</p>
+    <div className="paso-meta" aria-live="polite"><b>{!a.meta?'Meta mensual por definir':valor>=a.meta?'Meta mensual alcanzada':'Pendiente del mes · '+numero(Math.max(0,a.meta-valor))}</b><small>{a.resultado} · {numero(anteriores)} de otras semanas. Anote 0 si aún no obtuvo resultados.</small></div>
     <label>Horas trabajadas<input type="number" min="0" max="168" step="0.25" name="horas" placeholder="Ej. 8" required defaultValue={registro?.horas}/></label>
     <label>{a.resultado}<input type="number" required min="0" step="1" name="cantidad" placeholder="Ej. 4" value={cantidad} onChange={e=>poner(e.target.value)}/></label>
     <fieldset><legend>Actividades realizadas (opcional)</legend>
       {a.actividades.map(t=><label key={t} className="casilla"><input type="checkbox" name="actividad" value={t} defaultChecked={registro?.actividades.includes(t)}/> {t}</label>)}
     </fieldset>
-    <details open={!!(registro?.gasto||registro?.nota)}><summary>Gasto adicional o evidencia</summary>
-      <label>Gasto sin registrar en Finanzas (S/)<input type="number" min="0" step=".01" name="gasto" defaultValue={registro?.gasto||''} placeholder="0"/></label>
+    {unificado&&!!registro?.gasto&&<small>Gasto anterior incluido en el estimado · S/ {registro.gasto}. Vincule el movimiento existente si ya está en Finanzas.</small>}
+    {unificado&&<GastosSemana {...{a,semana,hoy,gastos,cambiar}} movimientos={movimientos??[]}/>}
+    <details open={!!(registro?.gasto||registro?.nota)}><summary>{unificado?'Nota o evidencia':'Gasto adicional o evidencia'}</summary>
+      {!unificado&&<label>Gasto sin registrar en Finanzas (S/)<input type="number" min="0" step=".01" name="gasto" defaultValue={registro?.gasto||''} placeholder="0"/></label>}
       <label>Nota o enlace<input name="nota" maxLength={300} defaultValue={registro?.nota}/></label>
     </details>
     {a.meta>0?<><div className="fila"><span>Meta del mes</span><b>{numero(valor)} de {a.meta}</b></div>
     <progress max={a.meta} value={Math.min(a.meta,Math.max(0,valor))}/>
-    <small>{anteriores} de otras semanas · {valor>=a.meta?'Meta alcanzada':'Faltan '+(a.meta-valor)}</small></>:<small>Acumulado mensual · {valor}. Meta pendiente de definir.</small>}
+    <small>{numero(100*valor/a.meta)} % de la meta mensual</small></>:<small>Acumulado mensual · {valor}. Meta pendiente de definir.</small>}
     {error&&<p role="alert">{error}</p>}
     <button className="accion" type="submit" disabled={ocupado}>{registro?<Pencil size={19}/>:<Check size={20}/>}{registro?'Actualizar semana':'Guardar semana'}</button>
-    {mensaje&&<div className="aviso" role="status">{mensaje} <button type="button" className="enlace" onClick={ver}>Ver actividades</button></div>}
+    {mensaje&&<div className="aviso" role="status">{mensaje} {avanzar&&<button type="button" className="accion" onClick={avanzar}>Siguiente pendiente →</button>} <button type="button" className="enlace" onClick={ver}>Ver actividades</button></div>}
   </form>
 }
