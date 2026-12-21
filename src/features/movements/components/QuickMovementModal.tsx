@@ -1,3 +1,4 @@
+import { DatosOperacion } from './DatosOperacion';
 // features/movements/components/QuickMovementModal.tsx
 // Registro rápido: Ingreso o Egreso, monto, qué fue y si ya se pagó. Todo lo demás es opcional
 // y se completa solo (unidad, área, categoría, clase). Traducción a Modelo C en domain/quick-entry.ts.
@@ -364,6 +365,7 @@ export function QuickMovementModal({ catalogs, initial, editingCode, onSubmit, o
           </div>
         )}
 
+        {!isIncome&&<DatosOperacion v={v} patch={patch} error={error} bloqueada={!!initial?.operacion}/>}
         {/* 7. Clasificar (opcional) */}
         <div className="border-t border-line pt-4">
           <button type="button" onClick={() => setShowMore((s) => !s)} aria-expanded={showMore}

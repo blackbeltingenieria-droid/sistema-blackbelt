@@ -1,3 +1,4 @@
+import { DatosOperacion } from './DatosOperacion';
 // features/movements/components/MovementFormModal.tsx
 // Alta y edición de un movimiento (ModalShell: hoja a pantalla completa en mobile).
 // Las 4 dimensiones van separadas: unidad beneficiaria, área gestora, categoría y clase.
@@ -43,7 +44,7 @@ function toValues(m: MovementRow): MovementFormValues {
     business_unit_id: m.business_unit_id, area_id: m.area_id, responsible: m.responsible,
     cost_category_id: m.cost_category_id, expense_class: m.expense_class, project_id: m.project_id,
     counterparty: m.counterparty, detail: m.detail, payment_method: m.payment_method,
-    voucher_number: m.voucher_number, status: m.status, notes: m.notes,
+    ...(m.operacion?{operacion:m.operacion}:{}), voucher_number: m.voucher_number, status: m.status, notes: m.notes,
   };
 }
 
@@ -80,7 +81,9 @@ export function MovementFormModal({ movement, units, areas, categories, projects
     if (Object.keys(errors).length) { setError(Object.values(errors)[0] ?? null); return; }
     setSubmitting(true);
     try {
-      await onSubmit(v);
+      const datos={...v};
+      if(!isCost){delete datos.operacion;delete datos.justificacion}
+      await onSubmit(datos);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo guardar.');
@@ -183,6 +186,7 @@ export function MovementFormModal({ movement, units, areas, categories, projects
           <div><label className="bb-label" htmlFor="mv-cp">Tercero / proveedor</label><input id="mv-cp" className="bb-input" {...text('counterparty')} /></div>
           <div><label className="bb-label" htmlFor="mv-resp">Responsable</label><input id="mv-resp" className="bb-input" {...text('responsible')} /></div>
           <div><label className="bb-label" htmlFor="mv-pay">Medio de pago</label><input id="mv-pay" className="bb-input" {...text('payment_method')} /></div>
+          {isCost&&<DatosOperacion v={v} patch={patch} error={error} bloqueada={!!movement?.operacion}/>}
           <div><label className="bb-label" htmlFor="mv-vch">N.º comprobante</label><input id="mv-vch" className="bb-input" {...text('voucher_number')} /></div>
         </div>
         <div><label className="bb-label" htmlFor="mv-detail">Detalle / concepto</label><input id="mv-detail" className="bb-input" {...text('detail')} /></div>
