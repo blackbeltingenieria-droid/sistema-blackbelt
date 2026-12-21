@@ -17,6 +17,8 @@ export function Semana({movimientos,unificado,titulo,tareas,lista,mes,hoy,inicia
   if(!actual)return <p className="panel">No tiene procesos asignados en esta área. Seleccione otra área.</p>;
   if(!semana)return <p className="panel">Aún no ha empezado ninguna semana de este mes. Seleccione otro mes.</p>;
   const registrados=tareas.filter(existe).length;
+  const siguiente=tareas.find(t=>!existe(t)&&t.id!==actual.id);
+  const avanzar=()=>{if(siguiente){elegir(siguiente.id);document.querySelector('.bb-areas .doble')?.scrollIntoView({block:'start'})}};
   return <>
     <div className="fila"><h2>Mi registro semanal</h2>
     <select aria-label="Semana de registro" value={semana} onChange={e=>cambiar(e.target.value)}>
@@ -25,17 +27,18 @@ export function Semana({movimientos,unificado,titulo,tareas,lista,mes,hoy,inicia
     <div className="doble">
       <div className="panel">
         <div className="fila"><h3>1. Elija el proceso</h3><span className="etiqueta">{registrados} de {tareas.length} registrados</span></div>
+        <small>{registrados===tareas.length?'Semana completa. Puede revisar sus registros.':'Elija un pendiente y anote solo lo realizado esta semana.'}</small>
         {tareas.map(a=><button key={a.id} className="renglon" aria-pressed={actual===a} onClick={()=>elegir(a.id)}>
           <span><b>{a.codigo} · {NOMBRES[a.codigo]}</b><small>{titulo(a.area)}</small></span>
           <span className={existe(a)?'positivo':'suave'}>{existe(a)?<><CircleCheck size={18}/> Listo</>:<><Clock size={18}/> Pendiente</>}</span>
         </button>)}
       </div>
-      <Ficha movimientos={movimientos} unificado={unificado} key={semana+actual.id} {...{semana,a:actual,registro:existe(actual),lista,hoy,guardar,ver}}/>
+      <Ficha avanzar={siguiente?avanzar:undefined} movimientos={movimientos} unificado={unificado} key={semana+actual.id} {...{semana,a:actual,registro:existe(actual),lista,hoy,guardar,ver}}/>
     </div>
     <p className="suave">La semana se suma al mes del lunes. Si corrige un registro, se reemplaza el anterior.</p>
   </>
 }
-function Ficha({movimientos,unificado,a,semana,registro,lista,hoy,guardar,ver}:{movimientos?:EnrichedMovement[];unificado?:boolean;a:Encargo;semana:string;registro?:Registro;lista:Registro[];hoy:string;guardar:Props['guardar'];ver:Props['ver']}){
+function Ficha({avanzar,movimientos,unificado,a,semana,registro,lista,hoy,guardar,ver}:{avanzar?:(()=>void);movimientos?:EnrichedMovement[];unificado?:boolean;a:Encargo;semana:string;registro?:Registro;lista:Registro[];hoy:string;guardar:Props['guardar'];ver:Props['ver']}){
   const [gastos,cambiar]=useState<Gasto[]>([]);
   const [cantidad,poner]=useState(registro?.cantidad.toString()??'');
   const [ocupado,bloquear]=useState(false);
@@ -57,6 +60,7 @@ function Ficha({movimientos,unificado,a,semana,registro,lista,hoy,guardar,ver}:{
   }}>
     <div className="fila"><h3>2. Anote la semana</h3><span className="etiqueta">{!unificado&&a.area+' · '}{a.codigo}</span></div>
     <p>{NOMBRES[a.codigo]} · {a.persona}</p>
+    <div className="paso-meta" aria-live="polite"><b>{!a.meta?'Meta mensual por definir':valor>=a.meta?'Meta mensual alcanzada':'Pendiente del mes · '+numero(Math.max(0,a.meta-valor))}</b><small>{a.resultado} · {numero(anteriores)} de otras semanas. Anote 0 si aún no obtuvo resultados.</small></div>
     <label>Horas trabajadas<input type="number" min="0" max="168" step="0.25" name="horas" placeholder="Ej. 8" required defaultValue={registro?.horas}/></label>
     <label>{a.resultado}<input type="number" required min="0" step="1" name="cantidad" placeholder="Ej. 4" value={cantidad} onChange={e=>poner(e.target.value)}/></label>
     <fieldset><legend>Actividades realizadas (opcional)</legend>
@@ -69,9 +73,9 @@ function Ficha({movimientos,unificado,a,semana,registro,lista,hoy,guardar,ver}:{
     </details>
     {a.meta>0?<><div className="fila"><span>Meta del mes</span><b>{numero(valor)} de {a.meta}</b></div>
     <progress max={a.meta} value={Math.min(a.meta,Math.max(0,valor))}/>
-    <small>{anteriores} de otras semanas · {valor>=a.meta?'Meta alcanzada':'Faltan '+(a.meta-valor)}</small></>:<small>Acumulado mensual · {valor}. Meta pendiente de definir.</small>}
+    <small>{numero(100*valor/a.meta)} % de la meta mensual</small></>:<small>Acumulado mensual · {valor}. Meta pendiente de definir.</small>}
     {error&&<p role="alert">{error}</p>}
     <button className="accion" type="submit" disabled={ocupado}>{registro?<Pencil size={19}/>:<Check size={20}/>}{registro?'Actualizar semana':'Guardar semana'}</button>
-    {mensaje&&<div className="aviso" role="status">{mensaje} <button type="button" className="enlace" onClick={ver}>Ver actividades</button></div>}
+    {mensaje&&<div className="aviso" role="status">{mensaje} {avanzar&&<button type="button" className="accion" onClick={avanzar}>Siguiente pendiente →</button>} <button type="button" className="enlace" onClick={ver}>Ver actividades</button></div>}
   </form>
 }

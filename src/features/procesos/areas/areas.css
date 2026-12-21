@@ -79,3 +79,7 @@
 .bb-areas.bandeja-demo{margin-bottom:18px}
 .bb-areas .gastos-semana button:disabled{opacity:.55;cursor:default}
 .bb-areas .doble>*{min-width:0}
+
+.bb-areas .paso-meta,.bb-areas .resumen-desempeno{background:#edf5f6;padding:14px 18px;border-radius:14px;color:#164956}
+.bb-areas .resumen-desempeno{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+.bb-areas .resumen-desempeno b{font-size:22px}

@@ -129,6 +129,8 @@ function Panel({datos,pendientes:numeroAvisos,remoto,persistir,esperando,gerente
   const pendientes=actividades.filter(a=>!total.registros.some(r=>r.id===a.id&&r.semana===periodo(hoy,'Semana').inicio));
   const semanaActual=periodo(hoy,'Semana').inicio.startsWith(mes);
   const esCosto=vista==='Áreas'||vista==='Comparar';
+  const control=avanceArea(tareas,lista,semanaActual?periodo(hoy,'Semana').inicio:'');
+  const faltanSemana=tareas.filter(t=>!lista.some(r=>r.id===t.id&&r.semana===periodo(hoy,'Semana').inicio)).length;
   const accesoAnterior=gerente?'equipo':'registro';
   return <section className="bb-areas" aria-label="Gestión por áreas">
     <nav aria-label="Vistas por área">{tabs.map(([v,Icono])=><button key={v} aria-current={v===vista?'page':undefined} onClick={()=>navegar(v,v==='Áreas'||v==='Comparar'||v==='Mi semana'?'':area)}><Icono size={20}/>{v}</button>)}
@@ -156,6 +158,11 @@ function Panel({datos,pendientes:numeroAvisos,remoto,persistir,esperando,gerente
           <Dato icono={Target} titulo="Presupuesto usado" valor={libro.uso===null?'Sin presupuesto':numero(libro.uso)+' %'}/>
         </div>
         {PRESENTACION&&<Link className="linea" to={'/movements?simulacion=presentacion&procesos='+mes}>Revisar gastos en Finanzas · {borradores.length} {borradores.length===1?'pendiente':'pendientes'} <ArrowRight size={18}/></Link>}
+        {vista==='Áreas'&&<div className="resumen-desempeno">
+          <div><small>Metas cumplidas</small><b>{control.total?control.cumplidas+' de '+control.total:'Sin metas'}</b></div>
+          <div><small>Procesos sin meta</small><b>{tareas.length-control.total}</b></div>
+          {semanaActual&&<button className="linea" onClick={()=>{navegar('Actividades',area);porSemana(periodo(hoy,'Semana').inicio)}}>{faltanSemana?'Sin registrar esta semana · '+faltanSemana:'Semana completa · Ver registros'} →</button>}
+        </div>}
         <details className="panel fuente"><summary>Ver costos y presupuesto de Finanzas · {libro.filas.length} movimientos</summary>
           <p>Presupuesto de costos · {soles(libro.presupuesto)}. Se incluyen los costos reconocidos validados y con control correcto del mes, incluso si falta presupuesto.</p>
           <div className="acciones"><button className="enlace" onClick={refrescar}>Actualizar desde Finanzas</button>
@@ -198,7 +205,7 @@ function Panel({datos,pendientes:numeroAvisos,remoto,persistir,esperando,gerente
           {[...new Set(lista.map(r=>r.semana).concat(semanaActual?[periodo(hoy,'Semana').inicio]:[]))].sort().reverse().map(d=><option key={d} value={d}>Desde el {fecha(d)}</option>)}</select>
         <select aria-label="Proceso de actividad" value={codigo} onChange={e=>porProceso(e.target.value)}><option value="">Todos los procesos</option>{[...new Set(tareas.map(a=>a.codigo))].map(c=><option key={c} value={c}>{c} · {NOMBRES[c]}</option>)}</select>
       </div>
-      {semanaActual&&<details className="panel fuente"><summary>Sin registrar esta semana · {pendientes.length}</summary>
+      {semanaActual&&<details open={!!pendientes.length} className="panel fuente"><summary>Sin registrar esta semana · {pendientes.length}</summary>
         {pendientes.map(t=><p key={t.id}>{t.persona} · {titulo(t.area)} · {NOMBRES[t.codigo]}</p>)}</details>}
       <h3>{historial.length} registros · {numero(historial.reduce((s,r)=>s+r.horas,0))} h</h3>
       {historial.map(r=>{
@@ -230,7 +237,7 @@ function Detalle({lista,tarea:t,registrar,indicadores,parametros,configurar}:{pa
     <div className="fila"><h3>{t.resultado} · {r.registros.length?r.cantidad+(t.meta?' de '+t.meta:''):'Sin registro'}</h3><span className="etiqueta">{t.persona}</span></div>
     <div className="metricas">
       <Dato icono={Target} titulo="Cumplimiento mensual" valor={!t.meta?'Sin meta':r.registros.length?numero(100*r.cantidad/t.meta)+' %':'Sin registro'}/>
-      <Dato icono={Wallet} titulo={'Costo por '+t.unidad} valor={!t.tarifa?'Sin tarifa':r.cantidad?soles(r.estimado/r.cantidad):'Sin resultado'}/>
+      <Dato icono={Wallet} titulo={'Estimado por '+t.unidad} valor={!t.tarifa?'Sin tarifa':r.cantidad?soles(r.estimado/r.cantidad):'Sin resultado'}/>
       <Dato icono={Clock} titulo={'Tiempo por '+t.unidad} valor={r.cantidad?numero(r.horas/r.cantidad)+' h':'Sin resultado'}/>
     </div>
     <div className="doble"><article className="panel">
