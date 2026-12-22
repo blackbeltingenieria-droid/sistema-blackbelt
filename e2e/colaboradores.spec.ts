@@ -100,7 +100,7 @@ test('C · tres personas, un gasto validado por Henry y costos que concilian', a
   test.setTimeout(90_000);
   await como(page, ID.henry, '/investigacion/4');
   const antes = await cifra(page, 'Costo acumulado');
-  await page.goto(URL + '/inicio'); const areaAntes = await cifra(page, 'Costo validado del mes');
+  await page.goto(URL + '/inicio'); const areaAntes = await cifra(page, 'Egresos');
   // Henry asigna una actividad a cada uno en el mismo proyecto.
   const equipo = [[ID.lucia, 'Lucía Paredes Soto', '2'], [ID.diego, 'Diego Salas Quiroz', '1'], [ID.camila, 'Camila Rivas León', '3']] as const;
   await page.goto(URL + '/investigacion/4');
@@ -134,10 +134,10 @@ test('C · tres personas, un gasto validado por Henry y costos que concilian', a
   await page.locator('#gastos-por-validar li, #gastos-por-validar article, #gastos-por-validar tr').filter({ hasText: 'Copias de encuestas' }).first().getByRole('button', { name: /^Validar/ }).click();
   await expect(page.locator('#gastos-por-validar li').filter({ hasText: 'Copias de encuestas' }).getByRole('button', { name: /^Validar/ })).toHaveCount(0);
   await page.goto(URL + '/investigacion/4'); expect(await cifra(page, 'Costo acumulado')).toBeCloseTo(conHoras + 150, 2);
-  await page.goto(URL + '/inicio'); const areaDespues = await cifra(page, 'Costo validado del mes'); test.info().annotations.push({ type: 'costo', description: `${areaAntes} → ${areaDespues}` });
+  await page.goto(URL + '/inicio'); const areaDespues = await cifra(page, 'Egresos'); test.info().annotations.push({ type: 'costo', description: `${areaAntes} → ${areaDespues}` });
   expect(areaDespues).toBeCloseTo(areaAntes + 150, 2);
-  const filas = await page.locator('table').first().locator('tbody tr').evaluateAll((t) => t.map((r) => Number(r.children[1].textContent!.replace(/[^\d.]/g, ''))));
-  expect(filas.slice(0, -1).reduce((a, b) => a + b, 0)).toBeCloseTo(filas.at(-1)!, 2);
+  const filas = await page.locator('.em-areas .vi-monto').evaluateAll((t) => t.map((r) => Number(r.textContent!.replace(/[^\d.]/g, ''))));
+  expect(filas.length).toBeGreaterThan(1); expect(filas.reduce((a, b) => a + b, 0)).toBeCloseTo(areaDespues, 2);
 });
 
 test('D · cada perfil solo abre lo suyo, también escribiendo la dirección', async ({ page }) => {

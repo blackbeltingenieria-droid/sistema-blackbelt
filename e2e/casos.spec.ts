@@ -87,7 +87,7 @@ test('semana anterior, cero resultados y edición simultánea en dos pestañas',
 });
 
 test('vincular un gasto de Finanzas no lo duplica', async ({ page }) => {
-  await como(page, ID.henry); const costo = await page.locator('dl > div', { hasText: 'Costo validado del mes' }).locator('dd').first().textContent();
+  await como(page, ID.henry); const costo = await page.locator('dl > div', { has: page.locator('dt', { hasText: /^Egresos$/ }) }).locator('dd').first().textContent();
   await como(page, ID.jeferson, '/procesos?vista=areas'); await semana(page, /E\.03/);
   await page.getByLabel('Horas trabajadas').fill('8'); await page.getByLabel('Publicaciones', { exact: false }).first().fill('4');
   await page.getByRole('button', { name: 'Vincular existente' }).click();
@@ -95,7 +95,7 @@ test('vincular un gasto de Finanzas no lo duplica', async ({ page }) => {
   await page.getByRole('button', { name: /Guardar semana|Actualizar semana/ }).click();
   await expect(page.getByText('Semana guardada.', { exact: false })).toBeVisible();
   await como(page, ID.henry);
-  expect(await page.locator('dl > div', { hasText: 'Costo validado del mes' }).locator('dd').first().textContent()).toBe(costo);
+  expect(await page.locator('dl > div', { has: page.locator('dt', { hasText: /^Egresos$/ }) }).locator('dd').first().textContent()).toBe(costo);
 });
 
 test('cambio de año: el mes nuevo empieza sin registros y diciembre se conserva', async ({ page }) => {

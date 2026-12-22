@@ -1,71 +1,111 @@
-// features/equipo/componentes/InicioGerencia.tsx — cinco minutos por la mañana: qué decidir, cuánto se gasta y quién necesita ayuda.
-import { useState } from 'react';
+// features/equipo/componentes/InicioGerencia.tsx — de un vistazo: cuánto entra, cuánto sale, cuánto queda y qué hay que decidir.
+import { useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowDownLeft, ArrowUpRight, CalendarClock, ChevronLeft, ChevronRight, FolderClock, Handshake, PiggyBank, PencilLine, Receipt, TrendingDown, TrendingUp, UserRoundX, Wallet, type LucideIcon } from 'lucide-react';
+import { Anillo, Cara, Monto } from '../../../components/ui/visual';
 import { addDays } from '../../../lib/autofill';
+import { monthLabel } from '../../../lib/format';
 import { soles } from '../../procesos/areas/modelo';
-import { actividadesActivas, entregablesAprobados, mesDe, sinRegistro, situacion, vencida } from '../dominio/indicadores';
+import { resumenMensual } from '../../procesos/domain/avance';
+import { objetivos } from '../../procesos/services/plan-demo';
+import { corteAnterior, mesesHasta, resumenMes, variacion, type MesEmpresa } from '../dominio/empresa';
+import { actividadesActivas, sinRegistro, situacion, vencida } from '../dominio/indicadores';
 import { accesoVigente, puede } from '../dominio/permisos';
 import { useGerencia } from './useGerencia';
-import { Barra, Chip, Dato, dia, diasHasta, Hecho, horas, Pagina, Panel, pct, plazo, plural, primerNombre, useYo, nombreDe } from './comun';
+import { Chip, Dato, dia, diasHasta, Hecho, horas, Pagina, Panel, pct, plural, primerNombre, useYo, nombreDe } from './comun';
 
-interface Asunto { id: string; orden: number; titulo: string; detalle: string; boton: string; a: string }
+interface Asunto { id: string; orden: number; icono: LucideIcon; titulo: string; detalle: string; a: string }
+const mesCorto = (m: string) => monthLabel(m).slice(0, 3).toLowerCase();
+const ancho = (v: number, max: number) => ({ '--v': `${max ? Math.max(v ? 2 : 0, (100 * v) / max) : 0}%` }) as CSSProperties;
+
+/** Subir es bueno en ingresos y ganancia, pero no en egresos: el color acompaña el sentido y el texto lo dice. */
+function Cambio({ v, bueno, que }: { v: number | null; bueno: 'sube' | 'baja'; que: string }) {
+  if (v === null) return <small>Aún sin comparación</small>;
+  const n = Math.round(v); if (!n) return <small>Igual que en {que}</small>;
+  const I = n > 0 ? TrendingUp : TrendingDown;
+  return <span className={`em-cambio ${(n > 0) === (bueno === 'sube') ? 'bien' : 'mal'}`}><I size={18} aria-hidden />{Math.abs(n)} % {n > 0 ? 'más' : 'menos'} que en {que}</span>;
+}
+
+function Meses({ lista, elegido, elegir }: { lista: MesEmpresa[]; elegido: string; elegir: (m: string) => void }) {
+  const max = Math.max(1, ...lista.flatMap((m) => [m.ingresos, m.egresos]));
+  return <>
+    <p className="em-leyenda"><span><i className="entra" />Ingresos</span><span><i className="sale" />Egresos</span></p>
+    <div className="em-meses" role="group" aria-label="Elegir mes">{lista.map((m) => <button type="button" key={m.mes} aria-pressed={m.mes === elegido} onClick={() => elegir(m.mes)}
+      aria-label={`${mesCorto(m.mes)}, ${monthLabel(m.mes)}: ingresos ${soles(m.ingresos)}, egresos ${soles(m.egresos)}, ${m.ganancia < 0 ? 'pérdida' : 'ganancia'} ${soles(Math.abs(m.ganancia))}`}>
+      <span className="barras" aria-hidden><i className="entra" style={ancho(m.ingresos, max)} /><i className="sale" style={ancho(m.egresos, max)} /></span>
+      <b aria-hidden>{mesCorto(m.mes)}</b>
+      <span className="globo" aria-hidden><b>{monthLabel(m.mes)}</b><span>Ingresos {soles(m.ingresos)}</span><span>Egresos {soles(m.egresos)}</span><span>{m.ganancia < 0 ? 'Pérdida' : 'Ganancia'} {soles(Math.abs(m.ganancia))}</span></span>
+    </button>)}</div>
+    <details><summary>Ver en tabla</summary><table className="eq-tabla"><thead><tr><th>Mes</th><th className="num">Ingresos</th><th className="num">Egresos</th><th className="num">Ganancia</th></tr></thead>
+      <tbody>{[...lista].reverse().map((m) => <tr key={m.mes}><th scope="row">{monthLabel(m.mes)}</th><td className="num" data-t="Ingresos">{soles(m.ingresos)}</td><td className="num" data-t="Egresos">{soles(m.egresos)}</td><td className="num" data-t="Ganancia">{m.ganancia < 0 && '−'}{soles(Math.abs(m.ganancia))}</td></tr>)}</tbody></table></details>
+  </>;
+}
 
 export function InicioGerencia() {
-  const { yo, e, hoy } = useYo(); const { calculo: c, error, refrescar } = useGerencia(); const [todos, verTodos] = useState(false);
-  const decide = puede(yo, 'validar_gasto'); const mes = mesDe(hoy); const semana = { inicio: addDays(hoy, -7), fin: hoy };
+  const { yo, e, hoy } = useYo(); const { calculo: c, areasDe, movimientos, error, refrescar } = useGerencia(); const [todos, verTodos] = useState(false); const [elegido, elegirMes] = useState('');
+  const actual = hoy.slice(0, 7); const meses = mesesHasta(actual, 6); const mes = meses.includes(elegido) ? elegido : actual; const lugar = meses.indexOf(mes);
+  const semana = { inicio: addDays(hoy, -7), fin: hoy };
   const activos = e.proyectos.filter((p) => p.estado === 'activo'); const atrasados = activos.filter((p) => situacion(e, p, hoy) === 'atrasado');
+
   const asuntos: Asunto[] = [];
-  if (c?.decidir.length) asuntos.push({ id: 'gastos', orden: 1, titulo: `${plural(c.decidir.length, 'gasto', 'gastos')} por validar, ${soles(c.datos.importePorValidar)}`, detalle: decide ? c.decidir.slice(0, 3).map((m) => m.detail).join(', ') : 'Los decide Henry. Usted puede consultarlos.', boton: decide ? 'Decidir gastos' : 'Ver gastos', a: '/movements' });
-  c?.areas.filter((a) => a.uso !== null && a.uso >= 85).forEach((a) => asuntos.push({ id: `pre${a.code}`, orden: a.uso! > 100 ? 1.5 : 4, titulo: `${a.nombre}: ${a.uso! > 100 ? 'superó su presupuesto' : 'presupuesto casi agotado'}`, detalle: `${soles(a.costo)} de ${soles(a.presupuesto)}, ${pct(a.uso)}`, boton: 'Ver presupuesto', a: '/budgets' }));
-  atrasados.map((p) => ({ p, v: e.actividades.filter((a) => a.proyectoId === p.id && vencida(a, hoy)) })).sort((x, y) => y.v.length - x.v.length)
-    .forEach(({ p, v }) => asuntos.push({ id: `p${p.id}`, orden: 2, titulo: `Proyecto atrasado: ${p.nombre}`, detalle: `${plural(v.length, 'actividad vencida', 'actividades vencidas')}. A cargo de ${nombreDe(e, p.responsableId)}`, boton: 'Ver proyecto', a: `/investigacion/${p.id}` }));
+  if (c?.decidir.length) asuntos.push({ id: 'gastos', orden: 1, icono: Receipt, titulo: plural(c.decidir.length, 'gasto por validar', 'gastos por validar'), detalle: puede(yo, 'validar_gasto') ? soles(c.datos.importePorValidar) : `${soles(c.datos.importePorValidar)}. Decide Henry`, a: '/movements' });
+  c?.areas.filter((a) => a.uso !== null && a.uso >= 85).forEach((a) => asuntos.push({ id: `pre${a.code}`, orden: a.uso! > 100 ? 1.5 : 4, icono: Wallet, titulo: a.nombre, detalle: `${a.uso! > 100 ? 'Pasó su presupuesto' : 'Presupuesto casi agotado'}: ${pct(a.uso)}`, a: '/budgets' }));
+  atrasados.map((p) => ({ p, n: e.actividades.filter((a) => a.proyectoId === p.id && vencida(a, hoy)).length })).sort((x, y) => y.n - x.n)
+    .forEach(({ p }) => asuntos.push({ id: `p${p.id}`, orden: 2, icono: FolderClock, titulo: p.nombre, detalle: 'Proyecto atrasado', a: `/investigacion/${p.id}` }));
   const acuerdos = e.acuerdos.filter((a) => !a.cumplido && a.limite < hoy);
-  if (acuerdos.length) asuntos.push({ id: 'acuerdos', orden: 3, titulo: plural(acuerdos.length, 'acuerdo vencido', 'acuerdos vencidos'), detalle: acuerdos.map((a) => `${primerNombre(nombreDe(e, a.responsableId))}: ${a.texto}`).slice(0, 2).join('. '), boton: 'Revisar acuerdos', a: '/reuniones#acuerdos' });
+  if (acuerdos.length) asuntos.push({ id: 'acuerdos', orden: 3, icono: Handshake, titulo: plural(acuerdos.length, 'acuerdo vencido', 'acuerdos vencidos'), detalle: [...new Set(acuerdos.map((a) => primerNombre(nombreDe(e, a.responsableId))))].join(', '), a: '/reuniones#acuerdos' });
   // Antes del jueves todavía es pronto para llamar la atención por la semana en curso.
   const faltan = sinRegistro(e, new Date(hoy).getUTCDay() >= 4 ? hoy : addDays(hoy, -7));
-  if (faltan.length) asuntos.push({ id: 'faltan', orden: 5, titulo: `Sin registro de trabajo: ${faltan.map((p) => primerNombre(p.nombre)).join(', ')}`, detalle: 'Tienen actividades abiertas y no anotaron horas.', boton: 'Ver colaboradores', a: '/colaboradores' });
-  if (c?.sinSemana.size) asuntos.push({ id: 'semana', orden: 6, titulo: `Procesos sin registrar la semana pasada: ${[...c.sinSemana.values()].flat().length}`, detalle: [...c.sinSemana].map(([n, l]) => `${n} (${l.length})`).join(', '), boton: 'Ver procesos', a: '/procesos?vista=areas' });
+  if (faltan.length) asuntos.push({ id: 'faltan', orden: 5, icono: UserRoundX, titulo: 'No registraron horas', detalle: faltan.map((p) => primerNombre(p.nombre)).join(', '), a: '/colaboradores' });
+  if (c?.sinSemana.size) asuntos.push({ id: 'semana', orden: 6, icono: PencilLine, titulo: 'Semana pasada sin registrar', detalle: [...c.sinSemana].map(([n, l]) => `${n} (${l.length})`).join(', '), a: '/procesos?vista=actividades' });
   const porVencer = e.personas.filter((p) => accesoVigente(p, hoy) && p.fin && diasHasta(p.fin, hoy) <= 14);
-  if (porVencer.length) asuntos.push({ id: 'fin', orden: 7, titulo: `Termina el período de ${porVencer.map((p) => p.nombre).join(', ')}`, detalle: `El ${dia(porVencer[0].fin!)}. Reasigne su trabajo pendiente o amplíe la fecha.`, boton: 'Ver colaborador', a: `/colaboradores/${porVencer[0].id}` });
+  if (porVencer.length) asuntos.push({ id: 'fin', orden: 7, icono: CalendarClock, titulo: 'Termina su período', detalle: `${porVencer.map((p) => primerNombre(p.nombre)).join(', ')}, ${dia(porVencer[0].fin!)}`, a: `/colaboradores/${porVencer[0].id}` });
   asuntos.sort((a, b) => a.orden - b.orden);
-  const visibles = todos ? asuntos : asuntos.slice(0, 5);
-  const variacion = c && c.anterior ? (100 * (c.total - c.anterior)) / c.anterior : null;
-  const equipo = e.personas.filter((p) => accesoVigente(p, hoy) && actividadesActivas(e).some((a) => a.asignadoId === p.id));
 
-  return <Pagina titulo={`Hola, ${primerNombre(yo.nombre)}`} bajada={`Resumen al ${dia(hoy)}`}>
+  const equipo = e.personas.filter((p) => accesoVigente(p, hoy) && actividadesActivas(e).some((a) => a.asignadoId === p.id));
+  const m = resumenMes(movimientos, mes); const antes = resumenMes(movimientos, mesesHasta(mes, 2)[0], corteAnterior(movimientos, mes, hoy)); const mayor = Math.max(m.ingresos, m.egresos);
+  const areas = areasDe(mes).sort((a, b) => b.costo - a.costo); const plan = resumenMensual(objetivos, actual);
+  const quedan = m.quedan === null ? null : Math.round(m.quedan);
+
+  return <Pagina titulo={`Hola, ${primerNombre(yo.nombre)}`} bajada={dia(hoy)} acciones={asuntos.length ? <a className="eq-btn" href="#decidir">{asuntos.length} por atender</a> : undefined}>
     {error && <p role="alert" className="eq-error">{error} <button type="button" className="eq-btn" onClick={refrescar}>Reintentar</button></p>}
-    <Panel titulo={asuntos.length ? `Requiere su atención: ${asuntos.length}` : 'Requiere su atención'}>
-      {!c ? <p className="eq-vacio">Calculando…</p> : !asuntos.length ? <Hecho>No hay decisiones pendientes.</Hecho> : <>
-        <ul className="eq-filas">{visibles.map((x, i) => <li key={x.id}><div><b>{x.titulo}</b><small>{x.detalle}</small></div><Link className={`eq-btn ${i === 0 ? 'pri' : ''}`} to={x.a}>{x.boton}</Link></li>)}</ul>
-        {asuntos.length > 5 && <button type="button" className="eq-btn liso" onClick={() => verTodos(!todos)}>{todos ? 'Ver menos' : `Ver ${asuntos.length - 5} más`}</button>}
-      </>}
-    </Panel>
-    {c && <>
-      <dl className="eq-datos eq-panel">
-        <Dato nombre="Costo validado del mes">{soles(c.total)}<small>{variacion === null ? 'Sin mes anterior para comparar' : `${variacion >= 0 ? '+' : '−'}${Math.abs(Math.round(variacion))} % frente al mes anterior a la misma fecha`}</small></Dato>
-        <Dato nombre="Presupuesto usado">{c.uso === null ? 'Sin presupuesto' : pct(c.uso)}<small>{c.uso === null ? 'Defínalo en Presupuesto' : `de ${soles(c.presupuesto)}`}</small></Dato>
-        <Dato nombre="Proyectos en plazo">{activos.length - atrasados.length} de {activos.length}<small>{plural(atrasados.length, 'atrasado', 'atrasados')}</small></Dato>
-        <Dato nombre="Entregables aprobados">{entregablesAprobados(e, mes).length}<small>en el mes</small></Dato>
-      </dl>
-      <Panel titulo="Costo por área" accion={<Link className="eq-btn liso" to="/procesos?vista=areas">Ver procesos de cada área</Link>}>
-        <table className="eq-tabla"><thead><tr><th>Área</th><th className="num">Costo validado</th><th className="num">Mes anterior, al mismo día</th><th>Presupuesto usado</th><th className="num">Metas cumplidas</th></tr></thead><tbody>
-          {[...c.areas].sort((a, b) => b.costo - a.costo).map((a) => <tr key={a.code}><th scope="row">{a.nombre}</th><td className="num" data-t="Costo validado">{soles(a.costo)}</td><td className="num" data-t="Mes anterior">{soles(a.anterior)}</td><td data-t="Presupuesto usado"><div>{a.uso === null ? 'Sin presupuesto' : <>{pct(a.uso)}<Barra valor={a.uso} nombre={`Presupuesto usado por ${a.nombre}`} /></>}</div></td><td className="num" data-t="Metas cumplidas">{a.metas ? `${a.cumplidas} de ${a.metas}` : 'Sin metas'}</td></tr>)}
-          <tr className="total"><th scope="row">Total</th><td className="num" data-t="Costo validado">{soles(c.total)}</td><td className="num" data-t="Mes anterior">{soles(c.anterior)}</td><td data-t="Presupuesto usado">{c.uso === null ? 'Sin presupuesto' : pct(c.uso)}</td><td className="num" data-t="Metas cumplidas">{c.areas.reduce((s, a) => s + a.cumplidas, 0)} de {c.areas.reduce((s, a) => s + a.metas, 0)}</td></tr>
-        </tbody></table>
-        <details><summary>Cómo se concilia el costo del personal</summary>
-          <dl className="eq-datos"><Dato nombre="Personal pagado en Finanzas" texto>{soles(c.conciliacion.planilla)}</Dato><Dato nombre="Otros gastos en Finanzas" texto>{soles(c.conciliacion.otrosGastos)}</Dato><Dato nombre="Costo contable del mes" texto>{soles(c.conciliacion.contable)}</Dato><Dato nombre="Horas valorizadas" texto>{soles(c.conciliacion.valorizado)}</Dato></dl>
-          <p className="eq-suave">Las horas valorizadas reparten el costo entre procesos y proyectos; no se suman al costo contable. {c.conciliacion.sinExplicar >= 0 ? `Hay ${soles(c.conciliacion.sinExplicar)} de personal que las horas registradas no explican.` : `Las horas valorizadas superan en ${soles(-c.conciliacion.sinExplicar)} a lo pagado: puede faltar registrar pagos o la tarifa ser referencial.`}</p>
-        </details>
-      </Panel>
+    {!c ? !error && <p className="eq-vacio" role="status">Calculando…</p> : <>
+      <section className="em-empresa" aria-label="Cómo va la empresa">
+        <div className="em-mes"><h2>{monthLabel(mes)}</h2><div className="eq-acciones">
+          <button type="button" className="eq-btn" aria-label="Mes anterior" disabled={!lugar} onClick={() => elegirMes(meses[lugar - 1])}><ChevronLeft size={20} aria-hidden /></button>
+          <button type="button" className="eq-btn" aria-label="Mes siguiente" disabled={mes === actual} onClick={() => elegirMes(meses[lugar + 1])}><ChevronRight size={20} aria-hidden /></button></div></div>
+        <dl aria-live="polite">
+          <div className="gana"><dt>{m.ganancia < 0 ? <><TrendingDown size={22} aria-hidden />Pérdida</> : <><PiggyBank size={22} aria-hidden />Ganancia</>}</dt><dd><Monto valor={m.ganancia} />
+            <p>{quedan === null ? 'Todavía no hay ingresos validados.' : quedan < 0 ? <>Por cada S/ 100 que entran, salen <b>S/{'\u00a0'}{100 - quedan}</b></> : <>De cada S/ 100 que entran, quedan <b>S/{'\u00a0'}{quedan}</b></>}</p></dd></div>
+          <div className="flujo"><dt><ArrowDownLeft size={22} className="entra" aria-hidden />Ingresos</dt><dd><Monto valor={m.ingresos} /><i className="barra entra" style={ancho(m.ingresos, mayor)} aria-hidden /><Cambio v={variacion(m.ingresos, antes.ingresos)} bueno="sube" que={mesCorto(antes.mes)} /></dd></div>
+          <div className="flujo"><dt><ArrowUpRight size={22} className="sale" aria-hidden />Egresos</dt><dd><Monto valor={m.egresos} /><i className="barra sale" style={ancho(m.egresos, mayor)} aria-hidden /><Cambio v={variacion(m.egresos, antes.egresos)} bueno="baja" que={mesCorto(antes.mes)} /></dd></div>
+        </dl>
+      </section>
+      <div className="eq-dos-col">
+        <Panel titulo="Últimos 6 meses" accion={<Link className="eq-btn liso" to="/results-cash">Ver resultados</Link>}><Meses lista={meses.map((x) => resumenMes(movimientos, x))} elegido={mes} elegir={elegirMes} /></Panel>
+        <Panel titulo="Por atender" id="decidir">{!asuntos.length ? <Hecho>No hay nada pendiente.</Hecho> : <>
+          <ul className="em-asuntos">{(todos ? asuntos : asuntos.slice(0, 4)).map(({ id, icono: I, titulo, detalle, a }) => <li key={id}><Link to={a}><I size={22} aria-hidden /><span><b>{titulo}</b><small>{detalle}</small></span><ChevronRight size={20} aria-hidden /></Link></li>)}</ul>
+          {asuntos.length > 4 && <button type="button" className="eq-btn liso" onClick={() => verTodos(!todos)}>{todos ? 'Ver menos' : `Ver ${asuntos.length - 4} más`}</button>}</>}</Panel>
+      </div>
+      <nav className="em-anillos" aria-label="Avance de este mes">
+        <Link to="/budgets"><Anillo valor={c.uso} nombre="Presupuesto usado" /><span><b>Presupuesto usado</b><small>{c.uso === null ? 'Sin definir' : `de ${soles(c.presupuesto)}`}</small></span></Link>
+        <Link to="/procesos?vista=objetivos"><Anillo valor={plan.cumplimiento} nombre="Objetivos cumplidos">{plan.cumplidos}/{plan.total}</Anillo><span><b>Objetivos cumplidos</b><small>este mes</small></span></Link>
+        <Link to="/investigacion"><Anillo valor={activos.length ? (100 * (activos.length - atrasados.length)) / activos.length : null} nombre="Proyectos a tiempo">{activos.length - atrasados.length}/{activos.length}</Anillo><span><b>Proyectos a tiempo</b><small>{plural(atrasados.length, 'atrasado', 'atrasados')}</small></span></Link>
+      </nav>
+      <div className="eq-dos-col">
+        <Panel titulo="En qué se gasta" accion={<Link className="eq-btn liso" to="/procesos?vista=areas">Ver áreas</Link>}>
+          <ul className="em-areas">{areas.map((a) => <li key={a.code}><div><b>{a.nombre}</b><Monto valor={a.costo} /></div><i className="barra sale" style={ancho(a.costo, areas[0].costo)} aria-hidden />
+            <small>{m.egresos ? `${Math.round((100 * a.costo) / m.egresos)} % del gasto` : 'Sin gasto'}{a.uso !== null && a.uso >= 85 && <Chip tono={a.uso > 100 ? 'peligro' : 'alerta'}>{pct(a.uso)} de su presupuesto</Chip>}</small></li>)}</ul>
+          {mes === actual && <details><summary>Costo del personal</summary>
+            <dl className="eq-datos"><Dato nombre="Personal pagado" texto>{soles(c.conciliacion.planilla)}</Dato><Dato nombre="Otros gastos" texto>{soles(c.conciliacion.otrosGastos)}</Dato><Dato nombre="Total en Finanzas" texto>{soles(c.conciliacion.contable)}</Dato><Dato nombre="Horas valorizadas" texto>{soles(c.conciliacion.valorizado)}</Dato></dl>
+            <p className="eq-suave">Las horas valorizadas reparten el costo entre procesos; no se suman al total.</p></details>}
+        </Panel>
+        <Panel titulo="Equipo" accion={<Link className="eq-btn liso" to="/colaboradores">Ver todos</Link>}><ul className="em-equipo">{equipo.map((p) => {
+          const h = e.registros.filter((r) => r.personaId === p.id && r.fecha >= semana.inicio && r.fecha <= semana.fin).reduce((s, r) => s + r.horas, 0); const suyas = actividadesActivas(e).filter((a) => a.asignadoId === p.id);
+          const v = suyas.filter((a) => vencida(a, hoy)).length; const o = suyas.filter((a) => a.estado === 'observado').length;
+          return <li key={p.id}><Link to={`/colaboradores/${p.id}`}><Cara nombre={p.nombre} /><span><b>{p.nombre.split(' ').slice(0, 2).join(' ')}</b><small>{h ? `${horas(h)} en 7 días` : plural(suyas.length, 'actividad', 'actividades')}</small></span>{v ? <Chip tono="peligro">{plural(v, 'vencida', 'vencidas')}</Chip> : o ? <Chip tono="alerta">{o} por corregir</Chip> : h ? <Chip tono="ok">Al día</Chip> : <Chip>Sin horas</Chip>}</Link></li>;
+        })}</ul></Panel>
+      </div>
     </>}
-    <Panel titulo="Equipo de investigación, última semana" accion={<Link className="eq-btn liso" to="/investigacion">Ver proyectos</Link>}>
-      <table className="eq-tabla"><thead><tr><th>Persona</th><th className="num">Horas</th><th className="num">Aprobados</th><th>Situación</th></tr></thead><tbody>{equipo.map((p) => {
-        const h = e.registros.filter((r) => r.personaId === p.id && r.fecha >= semana.inicio && r.fecha <= semana.fin).reduce((s, r) => s + r.horas, 0);
-        const v = actividadesActivas(e).filter((a) => a.asignadoId === p.id && vencida(a, hoy)); const o = actividadesActivas(e).filter((a) => a.asignadoId === p.id && a.estado === 'observado').length;
-        return <tr key={p.id}><th scope="row"><Link to={`/colaboradores/${p.id}`}>{p.nombre}</Link></th><td className="num" data-t="Horas">{h ? horas(h) : 'Sin registro'}</td><td className="num" data-t="Aprobados">{entregablesAprobados(e, semana, p.id).length}</td>
-          <td data-t="Situación">{v.length ? <Chip tono="peligro">{v.length === 1 ? `Una actividad ${plazo(v[0].entrega, hoy)}` : `${v.length} vencidas`}</Chip> : o ? <Chip tono="alerta">{plural(o, 'por corregir', 'por corregir')}</Chip> : <Chip tono="ok">Al día</Chip>}</td></tr>;
-      })}</tbody></table>
-      <p className="eq-suave">Más horas no significa más productividad: compare solo actividades del mismo tipo.</p>
-    </Panel>
   </Pagina>;
 }

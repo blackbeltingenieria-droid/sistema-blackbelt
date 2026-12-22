@@ -162,6 +162,9 @@ export function buildMovements(presentacion=false): DbMovement[] {
     }));
   }
 
+  // Con los costos por área de la demo completa, las ventas ficticias suben para que haya meses con ganancia y con pérdida.
+  if (presentacion) drafts.forEach((d) => { if (d.type === 'INGRESO_RECONOCIDO' || d.type === 'COBRO') d.amount = round10(d.amount * 1.35); });
+
   // Orden por fecha → ids y códigos estables
   drafts.sort((a, b) => a.date.localeCompare(b.date) || a.detail.localeCompare(b.detail) || a.amount - b.amount);
 

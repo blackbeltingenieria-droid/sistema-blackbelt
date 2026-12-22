@@ -9,6 +9,7 @@ import { comoGastoProyecto, movimientosPara, porValidar } from '../../procesos/a
 import { avanceArea, estructura, finanzas, grupoDe, procesosDemo, type Encargo } from '../../procesos/areas/modelo';
 import { cargarMes } from '../../procesos/areas/semanas';
 import { CATEGORIA_PERSONAL, conciliar, costoHoras, type GastoProyecto } from '../dominio/costos';
+import { corteAnterior } from '../dominio/empresa';
 import { lunes } from '../dominio/indicadores';
 import { puede } from '../dominio/permisos';
 import type { DatosGerencia } from '../dominio/avisos';
@@ -31,7 +32,7 @@ export function useGerencia() {
   useEffect(() => { let vive = true; if (autorizado) getBudgets().then((b) => { if (vive) poner(b); }).catch(() => { if (vive) poner([]); }); return () => { vive = false; }; }, [autorizado]);
   const calculo = useMemo(() => {
     if (!autorizado || !movimientos || !presupuestos) return null;
-    const mes = hoy.slice(0, 7); const previo = addMonths(`${mes}-01`, -1).slice(0, 7); const corte = `${previo}-${hoy.slice(8)}`;
+    const mes = hoy.slice(0, 7); const previo = addMonths(`${mes}-01`, -1).slice(0, 7); const corte = corteAnterior(movimientos, mes, hoy);
     const semanas = cargarMes(mes); const tarea = (id: string) => procesosDemo.find((t) => t.id === id)!;
     const areas: AreaCosto[] = estructura.map((g) => {
       const ids = SEED_AREAS.filter((a) => grupoDe(a.code) === g.code).map((a) => a.id); const f = finanzas(mes, ids, movimientos, presupuestos);
@@ -56,6 +57,11 @@ export function useGerencia() {
     const datos: DatosGerencia = { gastosPorValidar: decidir.length, importePorValidar: decidir.reduce((s, m) => s + m.amount, 0), costoMes: total, costoMesAnterior: suma('anterior'), areaMayor: mayor.costo ? mayor.nombre : 'sin costos validados' };
     return { mes, previo, areas, total, anterior: suma('anterior'), presupuesto, uso: presupuesto ? (100 * total) / presupuesto : null, decidir, observados: cola.filter((m) => m.procesoDemo!.observacion), sinSemana, conciliacion: conciliar(planilla, valorizado, total - planilla), datos };
   }, [autorizado, movimientos, presupuestos, hoy, e]);
+  /** Costo y presupuesto de cada área en cualquier mes, para acompañar al mes elegido en el Inicio. */
+  const areasDe = useCallback((mes: string) => estructura.map((g) => {
+    const f = finanzas(mes, SEED_AREAS.filter((a) => grupoDe(a.code) === g.code).map((a) => a.id), movimientos ?? [], presupuestos ?? []);
+    return { code: g.code, nombre: g.name, costo: f.costo, uso: f.uso };
+  }), [movimientos, presupuestos]);
   const gastos: GastoProyecto[] = useMemo(() => (movimientos ?? []).map(comoGastoProyecto), [movimientos]);
-  return { calculo, gastos, movimientos: movimientos ?? [], error, refrescar };
+  return { calculo, areasDe, gastos, movimientos: movimientos ?? [], error, refrescar };
 }

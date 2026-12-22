@@ -20,6 +20,7 @@ import { useAuth } from '../auth/hooks/useAuth';
 import { calcularIndicadores, mesesConDatos, resumenPorProceso, type Indicador } from './domain/indicadores';
 import { TABLAS, type NombreTabla, type Registro } from './domain/tablas';
 import { NOMBRES } from './domain/mapa';
+import { NavProcesos } from './components/NavProcesos';
 import { Metas, ResumenMetas } from './components/Metas';
 import { Target } from 'lucide-react';
 import { MiTrabajo } from './components/MiTrabajo';
@@ -282,8 +283,16 @@ function EspacioProcesos() {
   const [pestana, setPestana] = useState<string>(() => {
     const vista=new URLSearchParams(location.search).get('vista');
     if (vista==='avisos'||vista==='objetivos') return vista;
+    if (vista==='actividades') return 'areas';
     return !DEMO_MODE||CIERRE_DEMO||vista==='areas'?'areas':'registro';
   });
+  const [vistaAreas, setVistaAreas] = useState(new URLSearchParams(location.search).get('vista')==='actividades'?'Actividades':'');
+  const navegar = (v:string) => {
+    const destino = ({Objetivos:'objetivos',Pendientes:'avisos','Panel anterior':esAdmin?'equipo':'registro','Más opciones':esAdmin?'equipo':'registro'} as Record<string,string>)[v];
+    if (!destino) setVistaAreas(v);
+    setPestana(destino ?? 'areas');
+    window.scrollTo(0,0);
+  };
   const [soloAlertas, setSoloAlertas] = useState(false);
   const [mes, setMes] = useState(PRESENTACION&&new URLSearchParams(location.search).get('mes') || (CIERRE_DEMO && !PRESENTACION ? '2026-12' : currentMonth()));
 
@@ -325,10 +334,11 @@ function EspacioProcesos() {
       {aviso && <Card className="mb-4"><p className="bb-body text-sm text-ink-soft">{aviso}</p></Card>}
       {!datos && !error && !aviso && <Cargando />}
       {datos && vista==='areas' && user && <Suspense fallback={<Cargando/>}>
-        <PanelAreas usuario={user.id} pendientes={totalAvisos} persona={user.email.split('@')[0].replace(/^./,s=>s.toUpperCase())} gerente={esAdmin} mes={mes} meses={meses} cambiarMes={setMes} ir={setPestana} indicadores={indicadores} seguimiento={datos.seguimiento}/>
+        <PanelAreas usuario={user.id} pendientes={totalAvisos} persona={user.email.split('@')[0].replace(/^./,s=>s.toUpperCase())} gerente={esAdmin} mes={mes} meses={meses} cambiarMes={setMes} ir={setPestana} navegarA={navegar} inicial={vistaAreas} indicadores={indicadores} seguimiento={datos.seguimiento}/>
       </Suspense>}
       {datos && vista!=='areas' && (
         <>
+          {conAreas && ['objetivos','avisos'].includes(vista) ? <NavProcesos actual={vista==='objetivos'?'Objetivos':'Pendientes'} gerente={esAdmin} avisos={totalAvisos} ir={navegar}/> :
           <nav aria-label="Secciones de procesos" className="mb-6 flex flex-wrap gap-1 border-b border-line pb-2">
             {opciones.map(({ id, texto, icono: Icono }) => (
               <button key={id} type="button" aria-current={vista === id ? 'page' : undefined}
@@ -339,7 +349,7 @@ function EspacioProcesos() {
               </button>
             ))}
             {!DEMO_MODE && vista==='objetivos' && <button className="ml-auto text-sm underline" onClick={()=>void cargar()}>Actualizar datos</button>}
-          </nav>
+          </nav>}
           {user && (vista === 'objetivos'
             ? <Metas usuario={user.id} gerente={esAdmin} indicadores={indicadores} alCambiar={plan=>setDatos(prev=>prev && {...prev,plan})} />
             : ['registro','equipo','tablero','avisos'].includes(vista) && <ResumenMetas usuario={user.id} gerente={esAdmin} abrir={() => setPestana('objetivos')} />)}

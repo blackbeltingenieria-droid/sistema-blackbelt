@@ -1,0 +1,6 @@
+.vi-anillo { position: relative; display: inline-grid; place-items: center; flex: none; font-weight: 650; font-variant-numeric: tabular-nums; }
+.vi-anillo svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.vi-anillo circle { fill: none; stroke-width: 11; } .vi-anillo .riel { stroke: #E1DBCD; } .vi-anillo .arco { stroke: #B98516; stroke-linecap: round; transition: stroke-dasharray .35s ease; } .vi-anillo .arco.lleno { stroke: #1E7F4F; }
+.vi-cara { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #F5EAD0; color: #5A410B; font-weight: 650; font-size: 15px; flex: none; }
+.vi-monto { white-space: nowrap; font-variant-numeric: tabular-nums; } .vi-monto .cent { font-size: .62em; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .vi-anillo .arco { transition: none; } }

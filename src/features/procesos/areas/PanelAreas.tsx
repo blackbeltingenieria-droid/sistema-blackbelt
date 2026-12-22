@@ -1,10 +1,10 @@
-import { areaDe, registrarGastos, vinculado, estado, type Gasto, movimientosPara } from './gastosDemo';
+import { areaDe, registrarGastos, type Gasto, movimientosPara } from './gastosDemo';
 import { cargarMes, guardarMes, vigentes, DERIVADO } from './semanas';
 import { Link, useNavigate } from 'react-router-dom';
 import { DEMO_MODE, PRESENTACION } from '../../../lib/demo-mode';
 import { consultar, identificar, type Accion, type PanelRemoto, type Parametros } from './remoto';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ArrowLeft, CalendarDays, ChartColumn, LayoutGrid, ListChecks, PencilLine, Wallet, Clock, Target, type LucideIcon } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Wallet, Clock, Target, type LucideIcon } from 'lucide-react';
 import { todayIso } from '../../../lib/autofill';
 import { MonthSelect } from '../../../components/ui/MonthSelect';
 import { getAreas } from '../../catalogs/services/catalog-service';
@@ -18,15 +18,17 @@ import { formato } from '../components/presentacion';
 import { periodo } from '../domain/objetivos';
 import { Agenda } from './Agenda';
 import { Semana } from './Semana';
-import { procesosDemo, avanceArea, estructura, grupoDe, asignaciones, equipo, esPersona, fecha, finanzas, guardarSemana, numero, resumen, ritmoEsperado, soles, tarifas, type Registro, type Encargo } from './modelo';
+import { Actividades } from './Actividades';
+import { NavProcesos } from '../components/NavProcesos';
+import { procesosDemo, avanceArea, estructura, grupoDe, asignaciones, esPersona, fecha, finanzas, guardarSemana, numero, resumen, ritmoEsperado, soles, tarifas, type Registro, type Encargo } from './modelo';
 import './areas.css';
 
 const dibujos=import.meta.glob<string>('./area*.svg',{eager:true,query:'?url',import:'default'});
 const ilustracion=(area:Area)=>dibujos['./area'+([0,1,4,3,0,5,4,0,5,4,3,0,2,2,5,4,2,0,4,5,1][area.id-1]??0)+'.svg'];
 type Datos={areas:Area[];movimientos:Awaited<ReturnType<typeof getMovements>>;metas:Awaited<ReturnType<typeof getBudgets>>};
-type Props={usuario:number;pendientes:number;persona:string;gerente:boolean;mes:string;meses:string[];cambiarMes:(m:string)=>void;ir:(v:string)=>void;indicadores:Indicador[];seguimiento:Fila[]};
+type Props={usuario:number;pendientes:number;persona:string;gerente:boolean;mes:string;meses:string[];cambiarMes:(m:string)=>void;ir:(v:string)=>void;navegarA:(v:string)=>void;inicial:string;indicadores:Indicador[];seguimiento:Fila[]};
 type Vista='Áreas'|'Comparar'|'Mi semana'|'Actividades'|'Reuniones';
-const secciones:[Vista,LucideIcon][]=[['Áreas',LayoutGrid],['Comparar',ChartColumn],['Mi semana',PencilLine],['Actividades',ListChecks],['Reuniones',CalendarDays]];
+const esVista=(v:string):v is Vista=>['Áreas','Comparar','Mi semana','Actividades','Reuniones'].includes(v);
 export default function PanelAreas(props:Props){
   const [datos,cargar]=useState<Datos>();
   const [error,fallo]=useState(false);
@@ -64,10 +66,9 @@ export default function PanelAreas(props:Props){
   if(!datos)return <p>Cargando áreas…</p>;
   return <Panel {...props} remoto={panel} persistir={persistir} esperando={!DEMO_MODE&&mesListo!==mes} persona={persona} datos={datos} refrescar={()=>refrescar(version+1)}/>;
 }
-function Panel({usuario,datos,pendientes:numeroAvisos,remoto,persistir,esperando,gerente,persona,mes,meses,cambiarMes,ir,indicadores,seguimiento,refrescar}:Props&{remoto?:PanelRemoto;esperando:boolean;persistir:(accion:Accion,datos:object)=>Promise<void>;persona:keyof typeof tarifas;datos:Datos;refrescar:()=>void}){
-  const [vista,mostrar]=useState<Vista>(gerente?'Áreas':'Mi semana');
+function Panel({usuario,datos,pendientes:numeroAvisos,remoto,persistir,esperando,gerente,persona,mes,meses,cambiarMes,ir,navegarA,inicial,indicadores,seguimiento,refrescar}:Props&{remoto?:PanelRemoto;esperando:boolean;persistir:(accion:Accion,datos:object)=>Promise<void>;persona:keyof typeof tarifas;datos:Datos;refrescar:()=>void}){
+  const [vista,mostrar]=useState<Vista>(inicial&&esVista(inicial)&&(gerente||!['Áreas','Comparar'].includes(inicial))?inicial:gerente?'Áreas':'Mi semana');
   const [area,filtrar]=useState('');
-  const [responsable,porPersona]=useState('');
   const [codigo,porProceso]=useState('');
   const [semana,porSemana]=useState('');
   const [id,seleccionar]=useState('');
@@ -97,7 +98,7 @@ function Panel({usuario,datos,pendientes:numeroAvisos,remoto,persistir,esperando
   const titulo=(c:string)=>areas.find(a=>a.code===agrupar(c))?.name;
   const origen=(c:string)=>datos.areas.find(a=>a.code===c)?.name;
   function navegar(v:Vista,c='',clave=''){
-    mostrar(v);filtrar(c);seleccionar(clave);porPersona('');porProceso('');porSemana('');window.scrollTo(0,0);
+    mostrar(v);filtrar(c);seleccionar(clave);porProceso('');porSemana('');window.scrollTo(0,0);
   }
   async function guardar(r:Registro,gastos:Gasto[]){
     if(!DEMO_MODE){
@@ -120,21 +121,12 @@ function Panel({usuario,datos,pendientes:numeroAvisos,remoto,persistir,esperando
     const completo=resumenArea.registros.every(r=>vinculadas.find(t=>t.id===r.id)?.tarifa!=null);
     return {a,vinculadas,completo,pendiente:borradores.filter(m=>areaDe(m)===a.code).reduce((s,m)=>s+m.amount,0),...resumenArea,contable:contable([a]).costo};
   });
-  const tabs=secciones.filter(([k])=>gerente||!['Áreas','Comparar'].includes(k));
-  const actividades=tareas.filter(a=>(!responsable||a.persona===responsable)&&(!codigo||a.codigo===codigo));
-  const historial=total.registros.filter(r=>(!semana||!semana.startsWith(mes)||semana===r.semana)&&actividades.some(a=>a.id===r.id)).sort((a,b)=>b.semana.localeCompare(a.semana)||b.fecha.localeCompare(a.fecha));
-  const pendientes=actividades.filter(a=>!(PRESENTACION&&a.codigo===DERIVADO)&&!total.registros.some(r=>r.id===a.id&&r.semana===periodo(hoy,'Semana').inicio));
   const semanaActual=periodo(hoy,'Semana').inicio.startsWith(mes);
   const esCosto=vista==='Áreas'||vista==='Comparar';
   const control=avanceArea(tareas,lista,semanaActual?periodo(hoy,'Semana').inicio:'');
   const faltanSemana=tareas.filter(t=>!(PRESENTACION&&t.codigo===DERIVADO)&&!lista.some(r=>r.id===t.id&&r.semana===periodo(hoy,'Semana').inicio)).length;
-  const accesoAnterior=gerente?'equipo':'registro';
   return <section className="bb-areas" aria-label="Gestión por áreas">
-    <nav aria-label="Vistas por área">{tabs.map(([v,Icono])=><button key={v} aria-current={v===vista?'page':undefined} onClick={()=>v==='Reuniones'&&PRESENTACION?irA('/reuniones'):navegar(v,v==='Áreas'||v==='Comparar'||v==='Mi semana'?'':area)}><Icono size={20}/>{v}</button>)}
-      <button className="enlace" onClick={()=>ir('objetivos')}>Objetivos</button>
-      <button className="enlace" onClick={()=>ir('avisos')}>Pendientes{numeroAvisos>0?' ('+numeroAvisos+')':''}</button>
-      <button className="enlace" onClick={()=>ir(accesoAnterior)}>{DEMO_MODE?'Panel anterior':'Más opciones'}</button>
-    </nav>
+    <NavProcesos actual={vista} gerente={gerente} avisos={numeroAvisos} ir={v=>v==='Reuniones'&&PRESENTACION?irA('/reuniones'):!esVista(v)?navegarA(v):navegar(v,v==='Actividades'?area:'')}/>
     <div className="fila filtros">
       <select aria-label="Filtrar por área" value={seleccion?.code??''} onChange={e=>navegar(vista,e.target.value)}>
         <option value="">{gerente&&vista!=='Mi semana'?'Todas las áreas':'Mis áreas'}</option>
@@ -193,35 +185,8 @@ function Panel({usuario,datos,pendientes:numeroAvisos,remoto,persistir,esperando
     </>}
     {vista==='Mi semana'&&<Semana usuario={usuario} refrescar={refrescar} movimientos={datos.movimientos} key={area+mes+id} {...{lista,mes,hoy,guardar}} titulo={PRESENTACION?titulo:origen} unificado={PRESENTACION} inicial={id} tareas={tareas.filter(t=>t.persona===persona&&!(PRESENTACION&&t.codigo===DERIVADO))} derivado={PRESENTACION&&tareas.some(t=>t.persona===persona&&t.codigo===DERIVADO)} ver={()=>navegar('Actividades',area)}/>}
     {vista==='Reuniones'&&<Agenda agenda={remoto?.reuniones??[]} persistir={r=>persistir('agenda',r)} areas={areas} area={area} gerente={gerente} actor={persona} revision={()=>ir('revision')}/>}
-    {vista==='Actividades'&&<>
-      <div className="fila"><h2>{gerente?'Actividades por área':'Mis actividades'}</h2>
-        <button className="accion" onClick={()=>navegar('Mi semana',misAreas.some(a=>a.code===area)?area:'')}>Registrar mi semana</button></div>
-      <div className="acciones">
-        {gerente&&<select aria-label="Responsable de actividad" value={responsable} onChange={e=>porPersona(e.target.value)}><option value="">Todo el equipo</option>{equipo.map(n=><option key={n}>{n}</option>)}</select>}
-        <select aria-label="Semana de actividad" value={semana} onChange={e=>porSemana(e.target.value)}><option value="">Todas las semanas</option>
-          {[...new Set(lista.map(r=>r.semana).concat(semanaActual?[periodo(hoy,'Semana').inicio]:[]))].sort().reverse().map(d=><option key={d} value={d}>Desde el {fecha(d)}</option>)}</select>
-        <select aria-label="Proceso de actividad" value={codigo} onChange={e=>porProceso(e.target.value)}><option value="">Todos los procesos</option>{[...new Set(tareas.map(a=>a.codigo))].map(c=><option key={c} value={c}>{c} · {NOMBRES[c]}</option>)}</select>
-      </div>
-      {semanaActual&&<details open={!!pendientes.length} className="panel fuente"><summary>Sin registrar esta semana · {pendientes.length}</summary>
-        {pendientes.map(t=><p key={t.id}>{t.persona} · {titulo(t.area)} · {NOMBRES[t.codigo]}</p>)}</details>}
-      <h3>{historial.length} registros · {numero(historial.reduce((s,r)=>s+r.horas,0))} h</h3>
-      {historial.map(r=>{
-        const t=actividades.find(x=>x.id===r.id)!;
-        return <article key={r.id+r.semana} className="panel historial">
-          <div className="fila"><b>{titulo(t.area)} · {NOMBRES[t.codigo]}</b><span className="etiqueta">{t.persona}</span></div>
-          <small>Semana del {fecha(r.semana)} · Actualizado el {fecha(r.fecha)}</small>
-          <p>{r.actividades.join(' · ')||'Resumen del proceso'}</p>
-          <div className="fila"><b>{numero(r.horas)} h · {t.resultado} · {r.cantidad}</b>
-          {gerente&&t.tarifa!=null&&<span>{soles((r.costo??r.horas*t.tarifa)+r.gasto)} estimados</span>}</div>
-          {PRESENTACION&&datos.movimientos.filter(m=>vinculado(m,r.id,r.semana)).map(m=><small key={m.id}>{m.detail} · {soles(m.amount)} · {estado(m)}</small>)}
-          <small>{PRESENTACION?'Gasto previo de prueba':'Gasto adicional'} · {soles(r.gasto)} {r.nota&&' · '+r.nota}</small>
-        </article>
-      })}
-      {gerente&&<details className="panel fuente"><summary>Plan de trabajo anterior · tareas vinculadas por proceso</summary>
-        <p>Las tareas anteriores no indican un área financiera. Se muestran por proceso y no se incluyen en las horas.</p>
-        {seguimiento.filter(f=>String(f.inicio??'').slice(0,7)<=mes&&String(f.fecha_limite??'').slice(0,7)>=mes&&actividades.some(t=>String(f.indicador).startsWith(t.codigo+'.'))&&(!responsable||String(f.responsable).includes(responsable))).map(f=><p key={String(f.id)}>{String(f.titulo)} · {String(f.responsable)} · {Number(f.avance_pct)} %</p>)}
-        <button className="enlace" onClick={()=>ir('equipo')}>Abrir seguimiento del equipo</button></details>}
-    </>}
+    {vista==='Actividades'&&<Actividades key={area+mes} {...{gerente,persona,mes,hoy,tareas,lista,titulo,codigo,semana,seguimiento}} movimientos={datos.movimientos} elegirCodigo={porProceso} elegirSemana={porSemana}
+      registrar={t=>navegar('Mi semana',t?agrupar(t.area):misAreas.some(a=>a.code===area)?area:'',t?.id)} abrirEquipo={()=>ir('equipo')}/>}
     {DEMO_MODE?<small>Demo local · Asignaciones, metas y tarifas provisionales. Los cambios se guardan solo en este navegador.</small>:<button className="enlace" onClick={refrescar}>Actualizar datos</button>}
   </section>
 }

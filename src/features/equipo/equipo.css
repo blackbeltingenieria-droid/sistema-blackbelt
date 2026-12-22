@@ -92,3 +92,43 @@
 
 /* En celular manda «Ver como»: la fecha ya está en el saludo. */
 @media (max-width: 520px) { .eq-cromo span:not(.aviso) { display: none; } .eq-cromo .aviso { order: 9; flex-basis: 100%; } .eq-cromo > div { gap: 8px; } .eq-cromo button { flex: none; } .eq-cromo label { flex: 1 1 0; } }
+
+/* Inicio de Gerencia. Verde y dorado: par distinguible también con daltonismo; siempre va con texto. */
+.eq { --entra: #1E7F4F; --sale: #B98516; }
+.eq svg.entra { color: var(--entra); } .eq svg.sale { color: #8A620C; }
+.eq i.entra { background: var(--entra); } .eq i.sale { background: var(--sale); }
+.eq .barra { display: block; height: 12px; width: var(--v); border-radius: 0 6px 6px 0; transition: width .35s ease; }
+.em-empresa { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.em-mes h2::first-letter { text-transform: uppercase; } .em-mes { display: flex; justify-content: space-between; align-items: center; } .em-mes .eq-btn { padding: 0; width: 44px; }
+.em-empresa dl { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin: 0; }
+.em-empresa dl > div { background: var(--papel); border: 1px solid var(--linea); border-radius: 16px; padding: 22px 24px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.em-empresa dt { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.em-empresa dd { margin: 0; display: grid; gap: 10px; font-size: 30px; font-weight: 650; line-height: 1.15; letter-spacing: -.02em; }
+.em-empresa dd :is(small, .em-cambio, p) { letter-spacing: 0; font-weight: 400; line-height: 1.4; }
+.em-empresa dl > .gana { background: var(--tinta); border-color: var(--tinta); color: #fff; } .gana dt svg { color: var(--oro); }
+.gana dd { font-size: clamp(38px, 4.2vw, 54px); } .gana dd p { font-size: 17px; color: #E4DFD3; } .gana p b { color: #fff; }
+.em-cambio { display: flex; gap: 6px; align-items: center; font-size: 15px; } .em-cambio.bien { color: var(--ok); } .em-cambio.mal { color: var(--alerta); }
+.em-leyenda { display: flex; gap: 18px; font-size: 15px; color: var(--suave); } .em-leyenda span { display: flex; align-items: center; gap: 7px; } .em-leyenda i { width: 12px; height: 12px; border-radius: 3px; }
+.em-meses { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.em-meses button { position: relative; display: grid; gap: 8px; padding: 12px 4px 8px; border-radius: 10px; border: 2px solid transparent; cursor: pointer; justify-items: center; font-size: 16px; }
+.em-meses button:hover { background: #F6F3EC; } .em-meses button[aria-pressed=true] { background: var(--oro-claro); border-color: var(--oro); }
+.em-meses .barras { display: flex; align-items: flex-end; justify-content: center; gap: 2px; height: 170px; width: 100%; border-bottom: 1px solid var(--borde); }
+.em-meses .barras i { width: 34%; max-width: 24px; height: var(--v); border-radius: 4px 4px 0 0; }
+.em-meses .globo { display: none; position: absolute; bottom: calc(100% - 20px); left: 50%; transform: translateX(-50%); z-index: 5; background: var(--tinta); color: #fff; border-radius: 8px; padding: 10px 14px; font-size: 15px; text-align: left; white-space: nowrap; pointer-events: none; }
+.em-meses button:first-child .globo { left: 0; transform: none; } .em-meses button:last-child .globo { left: auto; right: 0; transform: none; }
+@media (hover: hover) { .em-meses button:hover .globo { display: grid; } } .em-meses button:focus-visible .globo { display: grid; }
+.em-asuntos, .em-equipo, .em-areas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+:is(.em-asuntos, .em-equipo) a { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 10px; margin: 0 -10px; border-radius: 10px; }
+:is(.em-asuntos, .em-equipo) a:hover { background: #F6F3EC; } :is(.em-asuntos, .em-equipo) a > span:not(.eq-chip, .vi-cara) { flex: 1; min-width: 0; line-height: 1.35; }
+.em-asuntos a > svg:first-child { box-sizing: content-box; padding: 10px; border-radius: 12px; background: #EFEBE1; flex: none; } .em-asuntos li:first-child a > svg:first-child { background: var(--oro); }
+.em-asuntos b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .em-asuntos small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.em-anillos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.em-anillos a { display: flex; gap: 16px; align-items: center; background: var(--papel); border: 1px solid var(--linea); border-radius: 12px; padding: 16px 20px; line-height: 1.35; } .em-anillos a:hover { border-color: var(--oro); }
+.em-areas { gap: 18px; } .em-areas li { display: grid; gap: 7px; } .em-areas li > div { display: flex; justify-content: space-between; gap: 12px; } .em-areas small { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; } .em-areas .vi-monto { font-weight: 650; }
+@media (max-width: 1100px) { .em-empresa dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } .em-empresa .gana { grid-column: 1 / -1; } }
+@media (max-width: 760px) {
+  .em-empresa dl { gap: 10px; } .em-empresa dl > div { padding: 16px; } .em-empresa .flujo dd { font-size: 22px; } .gana dd { font-size: 40px; }
+  .em-anillos { gap: 8px; } .em-anillos a { flex-direction: column; text-align: center; padding: 14px 6px; gap: 8px; } .em-anillos small { display: none; } .em-anillos b { font-size: 15px; }
+  .em-meses { gap: 0; } .em-meses .barras { height: 130px; }
+}
+@media (prefers-reduced-motion: reduce) { .eq .barra { transition: none; } }
