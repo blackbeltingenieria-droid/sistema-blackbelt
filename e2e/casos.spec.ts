@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
+// La tipografía viene de Google: se responde vacía para que un corte de internet no se confunda con un error del sistema.
+test.beforeEach(({ context }) => context.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ contentType: 'text/css', body: '' })));
+
 // Casos excepcionales de la demo (servidor 5179): registro semanal, gastos, edición simultánea, cambio de año, metas y teclado.
 const URL = 'http://127.0.0.1:5179';
 const ID = { henry: 9001, johann: 9019, teddy: 9020, jeferson: 9021, lucia: 9101 };
