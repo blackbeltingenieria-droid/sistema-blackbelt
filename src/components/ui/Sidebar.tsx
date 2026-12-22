@@ -77,12 +77,12 @@ export function Sidebar({ items, userName, roleLabel, onSignOut, signOutLabel = 
         <div className="flex gap-2">
           {onChangePassword && (
             <button type="button" onClick={onChangePassword} data-testid="my-password"
-              className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-[8px] text-xs text-white/75 hover:text-white bg-white/5 hover:bg-white/10">
+              className="flex-auto whitespace-nowrap inline-flex items-center justify-center gap-1.5 h-9 rounded-[8px] text-xs text-white/75 hover:text-white bg-white/5 hover:bg-white/10">
               <KeyRound size={14} aria-hidden="true" /> Mi contraseña
             </button>
           )}
           <button type="button" onClick={onSignOut}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-[8px] text-xs text-white/75 hover:text-white bg-white/5 hover:bg-white/10">
+            className="flex-auto whitespace-nowrap inline-flex items-center justify-center gap-1.5 h-9 rounded-[8px] text-xs text-white/75 hover:text-white bg-white/5 hover:bg-white/10">
             <LogOut size={14} aria-hidden="true" /> {signOutLabel}
           </button>
         </div>
