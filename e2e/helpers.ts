@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 const SHORT: Record<string, string> = {
-  Dashboard: 'Inicio', 'Mi panel': 'Mi panel', 'Ingresos y egresos': 'Registros', 'Clientes y Proyectos': 'Proyectos',
+  Dashboard: 'Dashboard', 'Mi panel': 'Mi panel', 'Ingresos y egresos': 'Registros', 'Clientes y Proyectos': 'Proyectos',
   Kanban: 'Kanban', 'Horas-hombre': 'Horas', 'Mano de obra': 'Mano obra', 'Servicios y marketing': 'Servicios',
   Presupuesto: 'Presupuesto', Inversiones: 'Inversiones', 'Resultados y caja': 'Resultados', Consolidado: 'Consolidado',
   'BlackBelt Institute': 'Institute', Equipo: 'Equipo',
@@ -19,7 +19,13 @@ export async function login(page: Page, name: string) {
 export async function go(page: Page, label: string) {
   const wide = (page.viewportSize()?.width ?? 0) >= 1024;
   if (wide) {
-    await page.locator('aside').getByRole('link', { name: new RegExp(`${label}$`) }).click();
+    const menu = page.locator('aside');
+    const enlace = menu.getByRole('link', { name: new RegExp(`${label}$`) });
+    const grupo = menu.getByText('Más módulos');
+    await menu.getByRole('link').first().waitFor();
+    // Los módulos de uso ocasional están plegados.
+    if (!(await enlace.isVisible()) && await grupo.count()) await grupo.click();
+    await enlace.click();
   } else {
     // Celular: acceso directo en la barra inferior o, si no está, dentro de «Más».
     const nav = page.getByRole('navigation', { name: 'Navegación principal' });

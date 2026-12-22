@@ -80,6 +80,8 @@ export function CompanyOverview({ year, onTrace }: { /** Sin año: desde el inic
   const eje = { tickLine: false, axisLine: { stroke: GRID_STROKE } };
   const alto = (min: number) => Math.min(0, min);
 
+  // Con muchos meses las cifras se encimarían: se leen al tocar cada barra.
+  const cifras = months.length > 14 ? 'hidden' : months.length > 7 ? 'max-lg:hidden' : '';
   return (
     <div className="grid gap-5" data-testid="company-overview">
       <Veredicto de="dinero" sobre={year ? `Año ${year}` : first ? `Desde ${monthLabel(first).toLowerCase()}` : 'Desde el inicio'} testId="overview-verdict"
@@ -108,14 +110,14 @@ export function CompanyOverview({ year, onTrace }: { /** Sin año: desde el inic
               <Bar isAnimationActive={false} dataKey="costs" name="Egresos" fill={COLOR_SERIE.sale} radius={[4, 4, 0, 0]} maxBarSize={30} />
             </BarChart>
           </ResponsiveContainer>
-          <div className="flex gap-1 pl-[52px] mt-2" data-testid="overview-months" aria-label="Ganancia de cada mes">
+          <div className={`flex gap-1 pl-[52px] mt-2 ${cifras}`} data-testid="overview-months" aria-label="Ganancia de cada mes">
             {months.map((m) => (
               <div key={m.mes} className="flex-1 min-w-0 text-center" title={`${monthLabel(m.mes)}: ${m.result >= 0 ? 'ganó' : 'perdió'} ${formatPen(Math.abs(m.result))}`}>
                 <span className={`text-sm font-semibold whitespace-nowrap ${m.result >= 0 ? 'text-ok' : 'text-peligro'}`}>{m.result >= 0 ? '+' : '−'}{formatPenShort(Math.abs(m.result))}</span>
               </div>
             ))}
           </div>
-          <p className="kpi-nota mt-1">Abajo: lo que quedó (+) o faltó (−) cada mes.</p>
+          <p className={`kpi-nota mt-1 ${cifras}`}>Abajo: lo que quedó (+) o faltó (−) cada mes.</p>
         </PanelGrafico>
         <PanelGrafico titulo="Dinero en caja al cierre de mes" testId="overview-cash">
           <ResponsiveContainer width="100%" height={290}>

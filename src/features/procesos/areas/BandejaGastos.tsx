@@ -32,7 +32,7 @@ export function BandejaGastos({ rows, refetch, mes }: { rows: MovementRow[]; ref
         <Chip tono={m.status === 'VALIDADO' ? 'ok' : 'alerta'}>{estado(m)}</Chip>
         {pendiente && v.observacion && <p>Observación enviada: {v.observacion}</p>}
         {coincide && <p>Coincide con otro gasto. Revíselo en «Gastos coincidentes» antes de validar.</p>}
-        {v.nombre && <button type="button" className="eq-btn liso" onClick={() => descargar(m.id).catch((e) => avisos.error((e as Error).message))}><FileDown size={18} aria-hidden />Descargar {v.nombre}</button>}
+        {v.nombre && <button type="button" className="eq-btn liso" style={{ justifySelf: 'start' }} onClick={() => descargar(m.id).catch((e) => avisos.error((e as Error).message))}><FileDown size={18} aria-hidden />Descargar {v.nombre}</button>}
       </div>
       {decide && pendiente && <div className="eq-acciones">
         {!v.observacion && <button type="button" className="eq-btn pri" disabled={coincide || ocupado === m.id} onClick={() => void resolver(m)}><Check size={18} aria-hidden />Validar</button>}

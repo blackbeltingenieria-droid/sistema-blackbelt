@@ -23,7 +23,7 @@ test('sin contraseña no se entra; con la correcta sí', async ({ page }) => {
   await enter(page, 'nadie@demo.local', 'blackbelt2026');
   await expect(page.getByTestId('login-error')).toContainText('no tiene acceso');
   await enter(page, 'HENRY@demo.local', 'blackbelt2026');
-  await expect(page.getByRole('heading', { name: 'Dashboard general' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Hola, / })).toBeVisible();
 });
 
 test('el admin crea la cuenta de un colaborador; el colaborador entra y solo ve lo suyo', async ({ page }, info) => {

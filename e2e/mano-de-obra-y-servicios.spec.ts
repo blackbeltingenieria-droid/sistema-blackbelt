@@ -135,6 +135,7 @@ test('resultados: si se cobra y se paga todo (como Hoja1 del Excel)', async ({ p
 
 test('dashboard: la empresa desde el inicio, con gráficos simples', async ({ page }) => {
   await login(page, 'Henry Torres');
+  await go(page, 'Dashboard');
   await expect(page.getByTestId('company-overview')).toBeVisible();          // abre en «Todo el tiempo»
   await expect(page.getByTestId('overview-verdict')).toHaveText('La empresa ha perdido S/ 1,850.52');
   await expect(page.getByTestId('ov-income')).toHaveText('S/ 6,280.00');
