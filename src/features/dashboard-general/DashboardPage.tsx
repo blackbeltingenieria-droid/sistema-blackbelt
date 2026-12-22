@@ -1,5 +1,5 @@
 // features/dashboard-general/DashboardPage.tsx
-// Dashboard general: «Todo el tiempo» (la empresa desde el inicio) o «Por mes» (cifras del mes, unidades y herramientas). Todo se deriva de movimientos VALIDADO + OK y es trazable hasta su movement_id.
+// Dashboard general: «Todo el tiempo» (la empresa desde el inicio), «Año» o «Mes» (cifras del mes, unidades y herramientas). Todo se deriva de movimientos VALIDADO + OK y es trazable hasta su movement_id.
 
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -19,7 +19,8 @@ import { useDashboardData } from './hooks/useDashboardData';
 import { Cargando } from '../../components/ui/Cargando';
 
 export function DashboardPage() {
-  const [view, setView] = useState<'all' | 'month'>('all');
+  const [view, setView] = useState<'all' | 'year' | 'month'>('all');
+  const [year, setYear] = useState(currentMonth().slice(0, 4));
   const [month, setMonth] = useState(currentMonth());
   const { data, loading, error, refetch } = useDashboardData(month);
   const [trace, setTrace] = useState<{ title: string; ids: number[]; movements?: EnrichedMovement[] } | null>(null);
@@ -39,12 +40,14 @@ export function DashboardPage() {
       <div className="pg">
         <PageHeader title="Dashboard general" actions={
           <div role="tablist" aria-label="Qué ver" className="bt-tabs">
-            {([['all', 'Todo el tiempo'], ['month', 'Por mes']] as const).map(([id, label]) => (
+            {([['month', 'Mes'], ['year', 'Año'], ['all', 'Todo el tiempo']] as const).map(([id, label]) => (
               <button type="button" key={id} role="tab" aria-selected={view === id} data-testid={`dash-view-${id}`} onClick={() => setView(id)}>{label}</button>
             ))}
           </div>} />
-        {view === 'all' ? (
-          <CompanyOverview onTrace={(title, ids, report) => setTrace({ title, ids, movements: report.movements })} />
+        {view === 'year' && <div className="w-full sm:w-64 mb-5"><label htmlFor="dash-year" className="bb-label">Año</label>
+          <select id="dash-year" className="bb-input !bg-paper" value={year} onChange={(e) => setYear(e.target.value)}>{[...new Set(months.map((m) => m.slice(0, 4)))].map((y) => <option key={y}>{y}</option>)}</select></div>}
+        {view !== 'month' ? (
+          <CompanyOverview year={view === 'year' ? year : undefined} onTrace={(title, ids, report) => setTrace({ title, ids, movements: report.movements })} />
         ) : (
           <div className="grid gap-5">
             <div className="w-full sm:w-64"><MonthSelect id="dash-month" label="Mes" value={month} months={months} onChange={setMonth} /></div>

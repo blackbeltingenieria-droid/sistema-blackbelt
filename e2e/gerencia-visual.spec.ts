@@ -62,6 +62,19 @@ test('Todo el tiempo: la suma de los meses coincide con el Dashboard', async ({ 
   expect(await n2('ov-income')).toBeCloseTo(entra, 2); expect(await n2('ov-spent')).toBeCloseTo(sale, 2);
 });
 
+test('Año: el año en curso cuadra igual en el Inicio y en el Dashboard', async ({ page }) => {
+  await entrar(page, 9001, '/inicio');
+  await page.getByRole('button', { name: 'Año', exact: true }).click();
+  await expect(page.locator('.em-mes h2')).toHaveText(/^Año \d{4}$/);
+  const [entra, sale, queda] = [await monto(page, /^Ingresos$/), await monto(page, /^Egresos$/), await monto(page, /^(Ganancia|Pérdida)$/)];
+  expect(entra - sale).toBeCloseTo(queda, 2);
+  await page.getByRole('link', { name: 'Ver dashboard' }).click();
+  await page.getByTestId('dash-view-year').click();
+  await expect(page.getByTestId('overview-verdict')).toContainText(/ganado|perdido/);
+  const n = async (id: string) => Number((await page.getByTestId(id).innerText()).replace(/[^\d.]/g, ''));
+  expect(await n('ov-income')).toBeCloseTo(entra, 2); expect(await n('ov-spent')).toBeCloseTo(sale, 2);
+});
+
 test('un colaborador no ve las finanzas de la empresa', async ({ page }) => {
   await entrar(page, 9021, '/inicio');
   await expect(page.locator('.em-empresa')).toHaveCount(0);

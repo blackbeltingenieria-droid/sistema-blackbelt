@@ -8,7 +8,7 @@ import {
 } from 'recharts';
 import { ErrorBanner } from '../../../components/ui/ErrorBanner';
 import { TOKENS } from '../../../lib/design-tokens';
-import { formatPen, formatPenShort, monthLabel, monthShort } from '../../../lib/format';
+import { currentMonth, formatPen, formatPenShort, monthLabel, monthShort } from '../../../lib/format';
 import { getCostCategories } from '../../catalogs/services/catalog-service';
 import type { CostCategory } from '../../catalogs/types';
 import { getProjectRows } from '../../clients-projects/services/project-service';
@@ -27,26 +27,26 @@ import { Cargando } from '../../../components/ui/Cargando';
 
 interface Data { report: MonthReport; categories: CostCategory[]; projects: ProjectRow[] }
 
-function useOverview() {
+function useOverview(year?: string) {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
     setError(null);
     try {
       const [report, categories, projects] = await Promise.all([
-        getPeriodReport({ kind: 'all' }), getCostCategories(), getProjectRows().catch(() => []),
+        getPeriodReport(year ? { kind: 'year', year } : { kind: 'all' }), getCostCategories(), getProjectRows().catch(() => []),
       ]);
       setData({ report, categories, projects });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo cargar el resumen.');
     }
-  }, []);
+  }, [year]);
   useEffect(() => { void load(); }, [load]);
   return { data, error, refetch: load };
 }
 
-export function CompanyOverview({ onTrace }: { onTrace: (title: string, ids: number[], report: MonthReport) => void }) {
-  const { data, error, refetch } = useOverview();
+export function CompanyOverview({ year, onTrace }: { /** Sin año: desde el inicio. */ year?: string; onTrace: (title: string, ids: number[], report: MonthReport) => void }) {
+  const { data, error, refetch } = useOverview(year);
 
   const view = useMemo(() => {
     if (!data) return null;
@@ -61,7 +61,7 @@ export function CompanyOverview({ onTrace }: { onTrace: (title: string, ids: num
     return {
       summary,
       expenses: expensesByCategory(report.movements, report.months, names, 6).map((e) => ({ key: e.categoryId, name: e.name, amount: e.amount, ids: e.ids })),
-      sales: salesByClient(report.movements, clientOf),
+      sales: salesByClient(report.movements.filter((m) => report.months.includes(m.mes)), clientOf),
     };
   }, [data]);
 
@@ -74,23 +74,25 @@ export function CompanyOverview({ onTrace }: { onTrace: (title: string, ids: num
   const first = report.dataMonths[0];
   const months = report.evolution.map((m) => ({ ...m, label: monthShort(m.mes) }));
   const cashPoints = report.cashByMonth.map((c) => ({ ...c, label: monthShort(c.mes) }));
-  const winning = s.sinceStart.result >= 0;
+  const t = year ? s : s.sinceStart; const winning = t.result >= 0;
+  // Las deudas son las de hoy: en un año cerrado confundirían.
+  const vigente = report.months.includes(currentMonth());
   const eje = { tickLine: false, axisLine: { stroke: GRID_STROKE } };
   const alto = (min: number) => Math.min(0, min);
 
   return (
     <div className="grid gap-5" data-testid="company-overview">
-      <Veredicto de="dinero" sobre={first ? `Desde ${monthLabel(first).toLowerCase()}` : 'Desde el inicio'} testId="overview-verdict"
-        texto={winning ? `La empresa ha ganado ${formatPen(s.sinceStart.result)}` : `La empresa ha perdido ${formatPen(Math.abs(s.sinceStart.result))}`}>
-        {s.sinceStart.income > 0 && <small data-testid="overview-phrase">De cada S/ 100 vendidos, {winning ? 'quedan' : 'se pierden'} S/ {Math.abs(Math.round((s.sinceStart.result / s.sinceStart.income) * 100))}</small>}
+      <Veredicto de="dinero" sobre={year ? `Año ${year}` : first ? `Desde ${monthLabel(first).toLowerCase()}` : 'Desde el inicio'} testId="overview-verdict"
+        texto={winning ? `La empresa ha ganado ${formatPen(t.result)}` : `La empresa ha perdido ${formatPen(Math.abs(t.result))}`}>
+        {t.income > 0 && <small data-testid="overview-phrase">De cada S/ 100 vendidos, {winning ? 'quedan' : 'se pierden'} S/ {Math.abs(Math.round((t.result / t.income) * 100))}</small>}
       </Veredicto>
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 [&>:last-child]:max-lg:col-span-2" data-testid="overview-kpis">
-        <TarjetaCifra etiqueta="Ingresos" valor={formatPen(s.sinceStart.income)} icono={TrendingUp} tono="verde" testId="ov-income" />
-        <TarjetaCifra etiqueta="Egresos" valor={formatPen(s.sinceStart.spent)} icono={TrendingDown} tono="dorado" testId="ov-spent" />
+      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 [&>:last-child:nth-child(odd)]:max-lg:col-span-2" data-testid="overview-kpis">
+        <TarjetaCifra etiqueta="Ingresos" valor={formatPen(t.income)} icono={TrendingUp} tono="verde" testId="ov-income" />
+        <TarjetaCifra etiqueta="Egresos" valor={formatPen(t.spent)} icono={TrendingDown} tono="dorado" testId="ov-spent" />
         <TarjetaCifra etiqueta="En caja" valor={formatPen(s.cash)} icono={Wallet} tono="morado" testId="ov-cash" />
-        <TarjetaCifra etiqueta="Nos deben" valor={formatPen(s.receivable)} icono={HandCoins} tono="azul" testId="ov-receivable" />
-        <TarjetaCifra etiqueta="Debemos" valor={formatPen(s.payable)} icono={Receipt} tono="rojo" testId="ov-payable" />
+        {vigente && <><TarjetaCifra etiqueta="Nos deben" valor={formatPen(s.receivable)} icono={HandCoins} tono="azul" testId="ov-receivable" />
+        <TarjetaCifra etiqueta="Debemos" valor={formatPen(s.payable)} icono={Receipt} tono="rojo" testId="ov-payable" /></>}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-5">

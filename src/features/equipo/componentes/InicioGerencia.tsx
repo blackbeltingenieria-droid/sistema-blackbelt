@@ -45,10 +45,11 @@ function Meses({ lista, elegido, elegir }: { lista: MesEmpresa[]; elegido: strin
 }
 
 export function InicioGerencia() {
-  const { yo, e, hoy } = useYo(); const { calculo: c, areasDe, movimientos, error, refrescar } = useGerencia(); const [todos, verTodos] = useState(false); const [elegido, elegirMes] = useState(''); const [todo, verTodo] = useState(false);
+  const { yo, e, hoy } = useYo(); const { calculo: c, areasDe, movimientos, error, refrescar } = useGerencia(); const [todos, verTodos] = useState(false); const [elegido, elegirMes] = useState(''); const [vista, ver] = useState<'mes' | 'anio' | 'todo'>('mes'); const [anioElegido, elegirAnio] = useState('');
   const actual = hoy.slice(0, 7); const historia = mesesDesdeInicio(movimientos, actual);
   const mes = elegido && elegido < actual ? elegido : actual; const recientes = mesesHasta(actual, 6); const alDia = recientes.includes(mes);
-  const meses = todo ? historia : alDia ? recientes : mesesHasta(mes, 6);
+  const anios = [...new Set(historia.map((x) => x.slice(0, 4)))]; const anio = anios.includes(anioElegido) ? anioElegido : actual.slice(0, 4); const varios = vista !== 'mes';
+  const meses = vista === 'todo' ? historia : vista === 'anio' ? historia.filter((x) => x.startsWith(anio)) : alDia ? recientes : mesesHasta(mes, 6);
   const semana = { inicio: addDays(hoy, -7), fin: hoy };
   const activos = e.proyectos.filter((p) => p.estado === 'activo'); const atrasados = activos.filter((p) => situacion(e, p, hoy) === 'atrasado');
 
@@ -68,10 +69,10 @@ export function InicioGerencia() {
   asuntos.sort((a, b) => a.orden - b.orden);
 
   const equipo = e.personas.filter((p) => accesoVigente(p, hoy) && actividadesActivas(e).some((a) => a.asignadoId === p.id));
-  const porMes = meses.map((x) => resumenMes(movimientos, x)); const m = todo ? resumenTotal(porMes) : resumenMes(movimientos, mes); const antes = resumenMes(movimientos, mesesHasta(mes, 2)[0], corteAnterior(movimientos, mes, hoy)); const mayor = Math.max(m.ingresos, m.egresos);
+  const porMes = meses.map((x) => resumenMes(movimientos, x)); const m = varios ? resumenTotal(porMes) : resumenMes(movimientos, mes); const antes = resumenMes(movimientos, mesesHasta(mes, 2)[0], corteAnterior(movimientos, mes, hoy)); const mayor = Math.max(m.ingresos, m.egresos);
   const delMes = areasDe(mes);
-  const areas = (todo ? delMes.map((a) => ({ ...a, uso: null, costo: Math.round(meses.reduce((s, x) => s + 100 * areasDe(x).find((y) => y.code === a.code)!.costo, 0)) / 100 })) : delMes).sort((a, b) => b.costo - a.costo);
-  const elegir = (x: string) => { verTodo(false); elegirMes(x); };
+  const areas = (varios ? delMes.map((a) => ({ ...a, uso: null, costo: Math.round(meses.reduce((s, x) => s + 100 * areasDe(x).find((y) => y.code === a.code)!.costo, 0)) / 100 })) : delMes).sort((a, b) => b.costo - a.costo);
+  const elegir = (x: string) => { ver('mes'); elegirMes(x); };
   const plan = resumenMensual(objetivos, actual);
   const quedan = m.quedan === null ? null : Math.round(m.quedan);
 
@@ -79,19 +80,21 @@ export function InicioGerencia() {
     {error && <p role="alert" className="eq-error">{error} <button type="button" className="eq-btn" onClick={refrescar}>Reintentar</button></p>}
     {!c ? !error && <p className="eq-vacio" role="status">Calculando…</p> : <>
       <section className="em-empresa" aria-label="Cómo va la empresa">
-        <div className="em-mes"><h2>{todo ? `Desde ${monthLabel(meses[0]).toLowerCase()}` : monthLabel(mes)}</h2><div className="eq-acciones">
-          <div className="bt-tabs" role="group" aria-label="Período">{([[false, 'Por mes'], [true, 'Todo el tiempo']] as const).map(([v, t]) => <button type="button" key={t} aria-pressed={todo === v} onClick={() => verTodo(v)}>{t}</button>)}</div>
-          {!todo && <><button type="button" className="eq-btn" aria-label="Mes anterior" disabled={mes <= recientes[0] && mes <= historia[0]} onClick={() => elegirMes(mesesHasta(mes, 2)[0])}><ChevronLeft size={20} aria-hidden /></button>
+        <div className="em-mes"><h2>{vista === 'anio' ? `Año ${anio}` : vista === 'todo' ? `Desde ${monthLabel(meses[0]).toLowerCase()}` : monthLabel(mes)}</h2><div className="eq-acciones">
+          <div className="bt-tabs" role="group" aria-label="Período">{([['mes', 'Mes'], ['anio', 'Año'], ['todo', 'Todo el tiempo']] as const).map(([v, t]) => <button type="button" key={t} aria-pressed={vista === v} onClick={() => ver(v)}>{t}</button>)}</div>
+          {vista === 'anio' && anios.length > 1 && <><button type="button" className="eq-btn" aria-label="Año anterior" disabled={anio <= anios[0]} onClick={() => elegirAnio(String(+anio - 1))}><ChevronLeft size={20} aria-hidden /></button>
+          <button type="button" className="eq-btn" aria-label="Año siguiente" disabled={anio >= anios[anios.length - 1]} onClick={() => elegirAnio(String(+anio + 1))}><ChevronRight size={20} aria-hidden /></button></>}
+          {!varios && <><button type="button" className="eq-btn" aria-label="Mes anterior" disabled={mes <= recientes[0] && mes <= historia[0]} onClick={() => elegirMes(mesesHasta(mes, 2)[0])}><ChevronLeft size={20} aria-hidden /></button>
           <button type="button" className="eq-btn" aria-label="Mes siguiente" disabled={mes === actual} onClick={() => elegirMes(addMonths(`${mes}-01`, 1).slice(0, 7))}><ChevronRight size={20} aria-hidden /></button></>}</div></div>
         <dl aria-live="polite">
           <div className="gana"><dt>{m.ganancia < 0 ? <><TrendingDown size={22} aria-hidden />Pérdida</> : <><PiggyBank size={22} aria-hidden />Ganancia</>}</dt><dd><Monto valor={m.ganancia} />
             <p>{quedan === null ? 'Todavía no hay ingresos validados.' : quedan < 0 ? <>Por cada S/ 100 que entran, salen <b>S/{'\u00a0'}{100 - quedan}</b></> : <>De cada S/ 100 que entran, quedan <b>S/{'\u00a0'}{quedan}</b></>}</p></dd></div>
-          <div className="flujo"><dt><ArrowDownLeft size={22} className="entra" aria-hidden />Ingresos</dt><dd><Monto valor={m.ingresos} /><i className="barra entra" style={ancho(m.ingresos, mayor)} aria-hidden />{todo ? <small>{soles(m.ingresos / meses.length)} al mes en promedio</small> : <Cambio v={variacion(m.ingresos, antes.ingresos)} bueno="sube" que={mesCorto(antes.mes)} />}</dd></div>
-          <div className="flujo"><dt><ArrowUpRight size={22} className="sale" aria-hidden />Egresos</dt><dd><Monto valor={m.egresos} /><i className="barra sale" style={ancho(m.egresos, mayor)} aria-hidden />{todo ? <small>{soles(m.egresos / meses.length)} al mes en promedio</small> : <Cambio v={variacion(m.egresos, antes.egresos)} bueno="baja" que={mesCorto(antes.mes)} />}</dd></div>
+          <div className="flujo"><dt><ArrowDownLeft size={22} className="entra" aria-hidden />Ingresos</dt><dd><Monto valor={m.ingresos} /><i className="barra entra" style={ancho(m.ingresos, mayor)} aria-hidden />{varios ? <small>{soles(m.ingresos / meses.length)} al mes en promedio</small> : <Cambio v={variacion(m.ingresos, antes.ingresos)} bueno="sube" que={mesCorto(antes.mes)} />}</dd></div>
+          <div className="flujo"><dt><ArrowUpRight size={22} className="sale" aria-hidden />Egresos</dt><dd><Monto valor={m.egresos} /><i className="barra sale" style={ancho(m.egresos, mayor)} aria-hidden />{varios ? <small>{soles(m.egresos / meses.length)} al mes en promedio</small> : <Cambio v={variacion(m.egresos, antes.egresos)} bueno="baja" que={mesCorto(antes.mes)} />}</dd></div>
         </dl>
       </section>
       <div className="eq-dos-col">
-        <Panel titulo={todo ? 'Mes a mes' : alDia ? 'Últimos 6 meses' : 'Seis meses'} accion={todo ? <Link className="eq-btn liso" to="/dashboard">Ver dashboard</Link> : <Link className="eq-btn liso" to="/results-cash">Ver resultados</Link>}><Meses lista={porMes} elegido={todo ? '' : mes} elegir={elegir} /></Panel>
+        <Panel titulo={varios ? 'Mes a mes' : alDia ? 'Últimos 6 meses' : 'Seis meses'} accion={varios ? <Link className="eq-btn liso" to="/dashboard">Ver dashboard</Link> : <Link className="eq-btn liso" to="/results-cash">Ver resultados</Link>}><Meses lista={porMes} elegido={varios ? '' : mes} elegir={elegir} /></Panel>
         <Panel titulo="Por atender" id="decidir">{!asuntos.length ? <Hecho>No hay nada pendiente.</Hecho> : <>
           <ul className="em-asuntos">{(todos ? asuntos : asuntos.slice(0, 4)).map(({ id, icono: I, titulo, detalle, a }) => <li key={id}><Link to={a}><I size={22} aria-hidden /><span><b>{titulo}</b><small>{detalle}</small></span><ChevronRight size={20} aria-hidden /></Link></li>)}</ul>
           {asuntos.length > 4 && <button type="button" className="eq-btn liso" onClick={() => verTodos(!todos)}>{todos ? 'Ver menos' : `Ver ${asuntos.length - 4} más`}</button>}</>}</Panel>
@@ -105,7 +108,7 @@ export function InicioGerencia() {
         <Panel titulo="En qué se gasta" accion={<Link className="eq-btn liso" to="/procesos?vista=areas">Ver áreas</Link>}>
           <ul className="em-areas">{areas.map((a) => <li key={a.code}><div><b>{a.nombre}</b><Monto valor={a.costo} /></div><i className="barra sale" style={ancho(a.costo, areas[0].costo)} aria-hidden />
             <small>{m.egresos ? `${Math.round((100 * a.costo) / m.egresos)} % del gasto` : 'Sin gasto'}{a.uso !== null && a.uso >= 85 && <Chip tono={a.uso > 100 ? 'peligro' : 'alerta'}>{pct(a.uso)} de su presupuesto</Chip>}</small></li>)}</ul>
-          {!todo && mes === actual && <details><summary>Costo del personal</summary>
+          {!varios && mes === actual && <details><summary>Costo del personal</summary>
             <dl className="eq-datos"><Dato nombre="Personal pagado" texto>{soles(c.conciliacion.planilla)}</Dato><Dato nombre="Otros gastos" texto>{soles(c.conciliacion.otrosGastos)}</Dato><Dato nombre="Total en Finanzas" texto>{soles(c.conciliacion.contable)}</Dato><Dato nombre="Horas valorizadas" texto>{soles(c.conciliacion.valorizado)}</Dato></dl>
             <p className="eq-suave">Las horas valorizadas reparten el costo entre procesos; no se suman al total.</p></details>}
         </Panel>
