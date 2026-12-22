@@ -19,7 +19,8 @@ export default async function handler(req:Peticion,res:ServerResponse) {
   const listo=env.VERCEL_ENV==='production' && configurado();
   const prueba=listo && !!env.CORREO_PRUEBA;
   const activo=listo && env.RECORDATORIOS_ACTIVOS==='1';
-  const automatico=listo && equipo().size>0 && !!env.CRON_SECRET && !!env.POSTGRES_URL;
+  // El envío diario solo sale si Gerencia lo enciende con CORREO_AUTOMATICO=1.
+  const automatico=listo && env.CORREO_AUTOMATICO==='1' && equipo().size>0 && !!env.CRON_SECRET && !!env.POSTGRES_URL;
   const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Lima'}).format(new Date());
   const interno=!!env.CRON_SECRET && req.headers.authorization==='Bearer '+env.CRON_SECRET;
   try {
@@ -27,7 +28,7 @@ export default async function handler(req:Peticion,res:ServerResponse) {
       if (req.url?.endsWith('?estado=1')) return fin(200,{activo,prueba,automatico});
       if (!interno) return fin(401);
       if (automatico) await diario(hoy);
-      else if (equipo().size) return fin(503);
+      else if (env.CORREO_AUTOMATICO==='1' && equipo().size) return fin(503);
       return fin(204);
     }
     if (req.method!=='POST') return fin(405);

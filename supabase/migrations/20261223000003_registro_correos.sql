@@ -1,4 +1,4 @@
--- NO APLICADA: requiere la aprobación de Henry. Se puede correr otra vez.
+-- APLICADA en producción el 22/12/2026, con la aprobación de Henry comunicada por el usuario. Se puede correr otra vez.
 -- Registro de los correos automáticos: a quién, cuándo, con qué resultado y qué asuntos críticos se avisaron.
 -- Sirve para no repetir un aviso y para reintentar el informe del lunes si falló. No guarda el contenido del correo.
 -- Sin esta tabla siguen saliendo el informe del lunes y los pendientes; las alertas críticas entre semana quedan apagadas.
