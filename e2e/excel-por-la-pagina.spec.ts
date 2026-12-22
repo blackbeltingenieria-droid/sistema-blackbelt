@@ -174,7 +174,8 @@ test('el Excel cargado a mano por la página cuadra con el Excel', async ({ page
   await page.locator('#f-month').selectOption('');
   await expect(page.getByText(fmt(EXCEL_TOTALES.ingresos)).first()).toBeVisible();
   await expect(page.getByText(fmt(EXCEL_TOTALES.egresos)).first()).toBeVisible();
-  await expect(page.getByText(/No cuentan todavía/).locator('..')).toContainText('0');
+  await expect(page.getByRole('button', { name: 'Todo', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Por revisar/ })).toHaveCount(0);   // todo está contando
 
   await go(page, 'Resultados y caja');
   await expect(page.getByTestId('summary-cash')).toHaveText(fmt(EXCEL_TOTALES.fondoEnCaja));

@@ -185,7 +185,7 @@ test('reunión con acuerdo, avisos sin repetir y herramientas de tiempo', async 
   await como(page, ID.teddy, '/reuniones'); await page.getByRole('button', { name: 'Programar reunión' }).click();
   await page.getByLabel('Asunto').fill('Revisión de fuentes'); await page.getByRole('checkbox', { name: 'Lucía Paredes Soto' }).check(); await page.getByLabel('Hora').fill('16:30');
   await page.getByRole('dialog').getByRole('button', { name: 'Programar' }).click(); await expect(page.getByRole('dialog')).toHaveCount(0);
-  await como(page, ID.lucia, '/reuniones'); await expect(page.getByText('Revisión de fuentes')).toBeVisible(); await expect(page.getByRole('button', { name: 'Programar reunión' })).toHaveCount(0);
+  await como(page, ID.lucia, '/reuniones'); await expect(page.getByRole('region', { name: 'Próximas' }).getByText('Revisión de fuentes')).toBeVisible(); await expect(page.getByRole('button', { name: 'Programar reunión' })).toHaveCount(0);
   await como(page, ID.henry, '/inicio');
   await page.getByRole('button', { name: 'Herramientas' }).click(); await page.getByRole('button', { name: 'Comparar escenarios' }).click(); await expect(page.getByRole('dialog').locator('tbody tr')).toHaveCount(3);
   await page.getByRole('button', { name: 'Simular una semana' }).click(); await expect(page.getByText('adelantada 7 días')).toBeVisible();
@@ -196,6 +196,6 @@ test('reunión con acuerdo, avisos sin repetir y herramientas de tiempo', async 
   const n = await page.getByText('Enviado (simulado)').count(); await page.getByRole('button', { name: 'Simular el envío de hoy' }).click(); await expect(page.getByText('no se repite ninguno')).toBeVisible();
   expect(await page.locator('table tbody tr').count()).toBe(n);
   await page.getByRole('button', { name: 'Herramientas' }).click(); await page.getByRole('button', { name: 'Simular el cierre del mes' }).click(); await expect(page.getByText(/01? ?ene|1 ene/).first()).toBeVisible();
-  await page.goto(URL + '/procesos?vista=areas'); await expect(page.getByText('Costos y cumplimiento por área')).toBeVisible();
+  await page.goto(URL + '/procesos?vista=areas'); await expect(page.getByRole('region', { name: 'Gestión por áreas' })).toContainText('Investigación y proyectos');
   await page.getByRole('button', { name: 'Herramientas' }).click(); await page.getByRole('button', { name: 'Reiniciar con este escenario' }).click(); await expect(page.getByText('adelantada')).toHaveCount(0);
 });

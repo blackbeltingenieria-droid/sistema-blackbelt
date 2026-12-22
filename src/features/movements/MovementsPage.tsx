@@ -10,7 +10,9 @@ import { BandejaGastos } from '../procesos/areas/BandejaGastos';
 
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { ArrowDownLeft, ArrowUpRight, Pencil, Plus, Scale, TrendingDown, TrendingUp, Check } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
+import { Pildora } from '../../components/ui/visual';
 import { DataTable, type Column } from '../../components/ui/DataTable';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
 import { KpiCard } from '../../components/ui/KpiCard';
@@ -48,9 +50,9 @@ type Modal =
   | { kind: 'quick'; event: Event | null; prefill?: QuickEntryInput }
   | { kind: 'full'; movement: MovementRow | null };
 
-const btn = 'px-3 py-1.5 min-h-[36px] border border-line rounded-card bb-body text-xs hover:bg-canvas whitespace-nowrap';
+const btn = 'bt';
 
-const EnBandeja = () => <a className="bb-body text-sm underline" href="#gastos-por-validar" onClick={(e) => e.stopPropagation()}>En la bandeja</a>;
+const EnBandeja = () => <a className="bt liso" href="#gastos-por-validar" onClick={(e) => e.stopPropagation()}>En la bandeja</a>;
 
 export function MovementsPage() {
   const {user}=useAuth();
@@ -136,7 +138,7 @@ export function MovementsPage() {
     (e) =>
       (kindFilter === ALL || (kindFilter === 'in' ? SIMPLE_TYPE[e.main.record_type].sign > 0 : SIMPLE_TYPE[e.main.record_type].sign < 0)) &&
       (!onlyPending || !counts(e)),
-  );
+  ).sort((a, b) => b.main.movement_date.localeCompare(a.main.movement_date) || b.main.id - a.main.id);
   const entered = events.filter((e) => counts(e) && e.main.record_type === RECORD_TYPE.INGRESO_RECONOCIDO).reduce((a, e) => a + e.main.amount, 0);
   const spent = events.filter((e) => counts(e) && e.main.record_type === RECORD_TYPE.COSTO_RECONOCIDO).reduce((a, e) => a + e.main.amount, 0);
   const notCounting = events.filter((e) => !counts(e)).length;
@@ -156,7 +158,7 @@ export function MovementsPage() {
 
   const idsOf = (e: Event) => [e.main.id, ...(e.pair ? [e.pair.id] : [])];
   // En la demo completa, los gastos solo los valida Henry y los que nacen en Procesos se resuelven en su bandeja.
-  const puedeValidar = (m: MovementRow) => !PRESENTACION || henry || m.record_type !== RECORD_TYPE.COSTO_RECONOCIDO;
+  const puedeValidar = !PRESENTACION || henry;
   const openEvent = (e: Event) => e.main.procesoDemo ? document.getElementById('gastos-por-validar')?.scrollIntoView() :
     setModal(isQuickEditable(e.main.record_type) ? { kind: 'quick', event: e } : { kind: 'full', movement: e.main });
 
@@ -164,18 +166,14 @@ export function MovementsPage() {
     {
       key: 'what', header: 'Qué fue', mobile: 'title',
       render: (e) => (
-        <div>
-          <p className="bb-body text-sm font-medium text-ink">{e.main.detail || e.main.counterparty || SIMPLE_TYPE[e.main.record_type].label}</p>
-          <p className="bb-mono text-[length:var(--fs-mini)] text-ink-soft">{formatDateShort(e.main.movement_date)} · {e.main.movement_code}{e.main.operacion&&' · Op. '+e.main.operacion}</p>
+        <div className="flex items-center gap-3">
+          <span className={`ic ${SIMPLE_TYPE[e.main.record_type].sign > 0 ? 'kpi-verde' : 'kpi-dorado'}`}>{SIMPLE_TYPE[e.main.record_type].sign > 0 ? <ArrowDownLeft size={22} aria-hidden /> : <ArrowUpRight size={22} aria-hidden />}</span>
+          <div className="min-w-0">
+            <p className="font-semibold text-ink">{e.main.detail || e.main.counterparty || SIMPLE_TYPE[e.main.record_type].label}</p>
+            <p className="kpi-nota">{SIMPLE_TYPE[e.main.record_type].label}, {formatDateShort(e.main.movement_date)} · {e.main.movement_code}{e.main.operacion&&' · Op. '+e.main.operacion}</p>
+          </div>
         </div>
       ),
-    },
-    {
-      key: 'kind', header: 'Tipo', mobile: 'key',
-      render: (e) => {
-        const t = SIMPLE_TYPE[e.main.record_type];
-        return <span className={`bb-body text-xs font-semibold whitespace-nowrap ${t.sign > 0 ? 'text-belt-en_revision' : 'text-rust'}`}>{t.sign > 0 ? '↑' : '↓'} {t.label}</span>;
-      },
     },
     {
       key: 'for', header: 'Para', mobile: 'key',
@@ -192,7 +190,7 @@ export function MovementsPage() {
       key: 'amount', header: 'Monto', mobile: 'highlight', className: 'text-right',
       render: (e) => {
         const sign = SIMPLE_TYPE[e.main.record_type].sign;
-        return <span className={`bb-mono text-sm font-semibold whitespace-nowrap ${sign > 0 ? 'text-belt-en_revision' : 'text-rust'}`}>{sign > 0 ? '+' : '−'} {formatPen(e.main.amount)}</span>;
+        return <span className={`text-lg font-semibold whitespace-nowrap ${sign > 0 ? 'text-ok' : 'text-ink'}`}>{sign > 0 ? '+' : '−'} {formatPen(e.main.amount)}</span>;
       },
     },
     {
@@ -203,9 +201,9 @@ export function MovementsPage() {
       key: 'actions', header: '', mobile: 'action',
       render: (e) => e.main.procesoDemo ? <EnBandeja/> : (
         <div className="flex flex-wrap gap-2" onClick={(ev) => ev.stopPropagation()}>
-          <button type="button" className={btn} onClick={() => openEvent(e)}>Editar</button>
-          {e.main.status === MOVEMENT_STATUS.BORRADOR && e.main.control === 'OK' && puedeValidar(e.main) && (
-            <button type="button" className={btn} onClick={() => void run(() => setEventStatus(idsOf(e), MOVEMENT_STATUS.VALIDADO))}>Validar</button>
+          <button type="button" className={btn} onClick={() => openEvent(e)}><Pencil size={17} aria-hidden />Editar</button>
+          {e.main.status === MOVEMENT_STATUS.BORRADOR && e.main.control === 'OK' && puedeValidar && (
+            <button type="button" className={btn} onClick={() => void run(() => setEventStatus(idsOf(e), MOVEMENT_STATUS.VALIDADO))}><Check size={17} aria-hidden />Validar</button>
           )}
         </div>
       ),
@@ -239,7 +237,7 @@ export function MovementsPage() {
       key: 'actions', header: 'Acciones', mobile: 'action',
       render: (r) => r.procesoDemo ? <EnBandeja/> : (
         <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
-          {puedeValidar(r) && <button type="button" className={btn}
+          {puedeValidar && <button type="button" className={btn}
             onClick={() => void run(() => setMovementStatus(r.id, r.status === 'VALIDADO' ? 'BORRADOR' : 'VALIDADO'), r.status === 'VALIDADO' ? `${r.movement_code} pasó a borrador.` : `${r.movement_code} validado.`)}>
             {r.status === 'VALIDADO' ? 'A borrador' : 'Validar'}
           </button>}
@@ -275,14 +273,13 @@ export function MovementsPage() {
 
   return (
     <div className="min-h-screen bg-canvas">
-      <div className="px-4 py-5 sm:px-6 lg:px-10 lg:py-9">
+      <div className="pg">
         <PageHeader
           title="Ingresos y egresos"
-          subtitle="Registra lo que entró y salió. Lo demás se completa solo."
           actions={
             <button type="button" onClick={() => setModal({ kind: 'quick', event: null })} data-testid="quick-open"
-              className="flex items-center justify-center bg-gold text-ink px-4 py-2.5 min-h-[44px] sm:min-h-0 rounded-card bb-body text-sm font-semibold hover:bg-gold/90">
-              + Registrar
+              className="bt pri">
+              <Plus size={20} aria-hidden />Registrar
             </button>
           }
         />
@@ -292,33 +289,22 @@ export function MovementsPage() {
         {(error || catalogs.error) && <ErrorBanner message={(error ?? catalogs.error) as string} onRetry={() => void refetch()} />}
         {actionError && <ErrorBanner message={actionError} onClose={() => setActionError(null)} />}
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
-          <KpiCard label="Ingresos del mes" value={formatPen(entered)} valueColor="text-belt-en_revision" subtext="Lo que vendiste" />
-          <KpiCard label="Egresos del mes" value={formatPen(spent)} valueColor="text-rust" subtext="Lo que gastaste" />
-          <KpiCard label="No cuentan todavía" value={String(notCounting)} valueColor={notCounting ? 'text-rust' : 'text-ink'}
-            subtext={notCounting ? 'Revísalos: falta validar o corregir' : 'Todo está contando'} />
+        <div className="flex flex-wrap items-end gap-3 mb-4">
+          <div className="w-full sm:w-60"><MonthSelect id="f-month" value={month} months={months} onChange={setMonth} includeAll /></div>
+          {view === 'simple' && <div className="flex flex-wrap gap-2" role="group" aria-label="Qué mostrar">
+            {([[ALL, 'Todo'], ['in', 'Ingresos'], ['out', 'Egresos']] as const).map(([k, texto]) =>
+              <button type="button" key={texto} className="bt op" aria-pressed={!onlyPending && kindFilter === k} onClick={() => { setKindFilter(k); setOnlyPending(false); }}>{texto}</button>)}
+            {(notCounting > 0 || onlyPending) && <button type="button" className="bt op" aria-pressed={onlyPending} onClick={() => { setKindFilter(ALL); setOnlyPending(!onlyPending); }}>Por revisar ({notCounting})</button>}
+          </div>}
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
+          <KpiCard label="Ingresos" value={formatPen(entered)} icono={TrendingUp} tono="verde" />
+          <KpiCard label="Egresos" value={formatPen(spent)} icono={TrendingDown} tono="dorado" />
+          <KpiCard label={entered - spent < 0 ? 'Faltó' : 'Quedó'} value={formatPen(Math.abs(entered - spent))} icono={Scale} tono={entered - spent < 0 ? 'rojo' : 'azul'} />
         </div>
 
-        <Card className="mb-4" padding="p-3 sm:p-4">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 items-end">
-            <MonthSelect id="f-month" value={month} months={months} onChange={setMonth} includeAll />
-            {view === 'simple' ? (
-              <>
-                <div>
-                  <label className="bb-label" htmlFor="f-kind">Mostrar</label>
-                  <select id="f-kind" className="bb-input !bg-paper" value={kindFilter} onChange={(e) => setKindFilter(e.target.value as '' | 'in' | 'out')}>
-                    <option value={ALL}>Todo</option>
-                    <option value="in">Solo ingresos</option>
-                    <option value="out">Solo egresos</option>
-                  </select>
-                </div>
-                <label className="flex items-center gap-2 bb-body text-sm text-ink min-h-[44px] sm:min-h-0 pb-1">
-                  <input type="checkbox" className="w-4 h-4 accent-ink" checked={onlyPending} onChange={(e) => setOnlyPending(e.target.checked)} />
-                  Solo los que no cuentan
-                </label>
-              </>
-            ) : (
-              <>
+        {view === 'contable' && <Card className="mb-4" padding="p-3 sm:p-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                 <div>
                   <label className="bb-label" htmlFor="f-type">Tipo</label>
                   <select id="f-type" className="bb-input !bg-paper" value={recordType} onChange={(e) => setRecordType(e.target.value)}>
@@ -341,16 +327,8 @@ export function MovementsPage() {
                     {catalogs.units.map((u) => <option key={u.id} value={u.code}>{u.code}</option>)}
                   </select>
                 </div>
-              </>
-            )}
           </div>
-          <div className="mt-3 flex justify-end">
-            <button type="button" className="bb-body text-xs text-ink-soft underline" data-testid="toggle-view"
-              onClick={() => setView(view === 'simple' ? 'contable' : 'simple')}>
-              {view === 'simple' ? 'Ver vista contable (todas las filas)' : 'Volver a la vista simple'}
-            </button>
-          </div>
-        </Card>
+        </Card>}
 
         <Card padding="p-0" plainBelow="xl">
           {loading ? (
@@ -358,11 +336,11 @@ export function MovementsPage() {
           ) : view === 'simple' ? (
             <DataTable
               columns={simpleColumns}
-              inicial={50}
+              inicial={PRESENTACION ? 20 : 50}
               rows={visibleEvents}
               getRowKey={(e) => e.main.id}
               onRowClick={openEvent}
-              emptyMessage="No hay registros este mes. Pulsa «+ Registrar» para agregar el primero."
+              emptyMessage="No hay registros este mes. Pulsa «Registrar» para agregar el primero."
               cardsBelow="xl"
             />
           ) : (
@@ -377,6 +355,9 @@ export function MovementsPage() {
             />
           )}
         </Card>
+        <button type="button" className="bt liso mt-4" data-testid="toggle-view" onClick={() => setView(view === 'simple' ? 'contable' : 'simple')}>
+          {view === 'simple' ? 'Ver vista contable' : 'Volver a la vista simple'}
+        </button>
       </div>
 
       {modal.kind === 'quick' && !catalogs.loading && (
@@ -419,20 +400,12 @@ function EventState({ event: e }: { event: Event }) {
   const isIncome = e.main.record_type === RECORD_TYPE.INGRESO_RECONOCIDO;
   const settledLabel = e.pair ? (isIncome ? 'Cobrado' : 'Pagado') : null;
   return (
-    <div className="space-y-1">
+    <div className="grid gap-1.5">
       <div className="flex flex-wrap gap-1.5">
-        <span className={`inline-flex rounded-full px-2 py-0.5 bb-body text-[length:var(--fs-mini)] font-medium ${counts ? 'bg-belt-en_revision text-paper' : 'bg-belt-por_hacer text-ink'}`}>
-          {counts ? '✓ Cuenta' : e.main.control === 'OK' ? 'Borrador' : 'Revisar'}
-        </span>
-        {settledLabel && (
-          <span className="inline-flex rounded-full px-2 py-0.5 bb-body text-[length:var(--fs-mini)] font-medium bg-canvas text-ink border border-line">{settledLabel}</span>
-        )}
+        <Pildora tono={counts ? 'ok' : 'alerta'}>{counts ? 'Cuenta' : e.main.control === 'OK' ? 'Falta validar' : 'Revisar'}</Pildora>
+        {settledLabel && <Pildora>{settledLabel}</Pildora>}
       </div>
-      {!counts && (
-        <p className="bb-body text-[length:var(--fs-mini)] text-ink-soft max-w-[260px]">
-          {e.main.control === 'OK' ? 'Pulsa «Validar» para que cuente.' : CONTROL_HELP[e.main.control]}
-        </p>
-      )}
+      {!counts && e.main.control !== 'OK' && <p className="kpi-nota max-w-[260px]">{CONTROL_HELP[e.main.control]}</p>}
     </div>
   );
 }

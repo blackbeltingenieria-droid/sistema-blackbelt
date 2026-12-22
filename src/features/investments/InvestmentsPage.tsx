@@ -3,6 +3,8 @@
 // explicado en palabras simples. Registrar una inversión mete el dinero a caja automáticamente.
 
 import { type FormEvent, useMemo, useState } from 'react';
+import { HandCoins, Landmark, Percent, PiggyBank, Plus, TrendingUp } from 'lucide-react';
+import { BarraDe, Cara, COLOR_SERIE, Vacio, Veredicto } from '../../components/ui/visual';
 import { Card } from '../../components/ui/Card';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
 import { KpiCard } from '../../components/ui/KpiCard';
@@ -15,10 +17,11 @@ import { PAYMENT_METHODS } from '../movements/domain/quick-entry';
 import { InvestmentFormModal } from './components/InvestmentFormModal';
 import { buildInvestmentsReport, type DebtSummary } from './domain/performance';
 import { useInvestments } from './hooks/useInvestments';
-import { createInvestment, deleteInvestment, registerLoanPayment } from './services/investment-service';
+import { createInvestment, deleteInvestment, registerLoanPayment } from './services/investment-service';
+
 import { Cargando } from '../../components/ui/Cargando';
 
-const btn = 'px-3 py-1.5 min-h-[36px] border border-line rounded-card bb-body text-xs hover:bg-canvas whitespace-nowrap';
+const btn = 'bt';
 
 export function InvestmentsPage() {
   const { investments, movements, loading, error, refetch } = useInvestments();
@@ -51,19 +54,18 @@ export function InvestmentsPage() {
       <button type="button" className={btn} onClick={() => setConfirmDelete(null)}>No</button>
     </span>
   ) : (
-    <button type="button" className={`${btn} text-rust`} aria-label={`Eliminar ${inv.code}`} onClick={() => setConfirmDelete(inv.id)}>Eliminar</button>
+    <button type="button" className={`${btn} liso text-rust`} aria-label={`Eliminar ${inv.code}`} onClick={() => setConfirmDelete(inv.id)}>Eliminar</button>
   );
 
   return (
     <div className="min-h-screen bg-canvas">
-      <div className="px-4 py-5 sm:px-6 lg:px-10 lg:py-9">
+      <div className="pg">
         <PageHeader
           title="Inversiones"
-          subtitle="El dinero que pusieron los socios (patrimonio) o que prestaron (deuda), y cuánto rinde."
           actions={
             <button type="button" data-testid="inv-open" onClick={() => setShowForm(true)}
-              className="flex items-center justify-center bg-gold text-ink px-4 py-2.5 min-h-[44px] sm:min-h-0 rounded-card bb-body text-sm font-semibold hover:bg-gold/90">
-              + Registrar inversión
+              className="bt pri">
+              <Plus size={20} aria-hidden />Registrar inversión
             </button>
           }
         />
@@ -75,52 +77,41 @@ export function InvestmentsPage() {
 
         {!loading && (
           <div className="space-y-4">
-            <Card>
-              <p className="bb-label-xs text-ink-soft">¿Cómo rinde lo invertido?</p>
-              <p className={`bb-display font-semibold text-xl sm:text-2xl mt-1 ${report.accumulatedProfit < 0 ? 'text-rust' : 'text-belt-en_revision'}`} data-testid="inv-headline">
-                {report.perSol !== null
-                  ? `Por cada S/ 1 que pusieron los socios, la empresa ${report.accumulatedProfit >= 0 ? 'ganó' : 'perdió'} S/ ${Math.abs(report.perSol).toFixed(2)}`
-                  : 'Aún no hay aportes de socios'}
-              </p>
-              <ul className="mt-3 space-y-1" data-testid="inv-phrases">
-                {report.phrases.map((p) => <li key={p} className="bb-body text-sm text-ink">• {p}</li>)}
-              </ul>
-            </Card>
+            <Veredicto de="inversiones" testId="inv-headline" texto={report.perSol !== null
+              ? `Por cada S/ 1 que pusieron los socios, la empresa ${report.accumulatedProfit >= 0 ? 'ganó' : 'perdió'} S/\u00a0${Math.abs(report.perSol).toFixed(2)}`
+              : 'Aún no hay aportes de socios'} />
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" data-testid="inv-kpis">
-              <KpiCard label="Capital de socios" value={formatPen(report.equityCapital)} subtext="Aportes − retiros" />
-              <KpiCard label="Utilidad acumulada" value={formatPen(report.accumulatedProfit)} valueColor={report.accumulatedProfit < 0 ? 'text-rust' : 'text-belt-en_revision'} subtext="Ingresos − gastos, desde el inicio" />
-              <KpiCard label="Rendimiento" value={report.returnPct !== null ? `${report.returnPct} %` : '—'} subtext={`En ${report.monthsActive} ${report.monthsActive === 1 ? 'mes' : 'meses'}`} />
-              <KpiCard label="Deuda por devolver" value={formatPen(report.debtOutstanding)} valueColor={report.debtOutstanding > 0 ? 'text-rust' : 'text-ink'} subtext="Préstamos" />
+              <KpiCard label="Capital de socios" value={formatPen(report.equityCapital)} icono={PiggyBank} tono="azul" />
+              <KpiCard label={report.accumulatedProfit < 0 ? 'Pérdida acumulada' : 'Ganancia acumulada'} value={formatPen(report.accumulatedProfit)} icono={TrendingUp} tono={report.accumulatedProfit < 0 ? 'rojo' : 'verde'} />
+              <KpiCard label="Rendimiento" value={report.returnPct !== null ? `${report.returnPct} %` : 'Sin datos'} icono={Percent} tono="morado" />
+              <KpiCard label="Deuda" value={formatPen(report.debtOutstanding)} icono={Landmark} tono="dorado" />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
               <Card>
-                <h2 className="bb-display font-semibold text-ink text-base mb-1">Socios (patrimonio)</h2>
-                <p className="bb-body text-xs text-ink-soft mb-3">Cada socio es dueño de una parte según lo que aportó. La utilidad se reparte en esa proporción.</p>
+                <h2 className="text-xl font-semibold mb-4">Socios</h2>
                 {report.investors.length === 0 ? (
-                  <p className="bb-body text-sm text-ink-soft">Sin aportes registrados.</p>
+                  <Vacio de="inversiones" titulo="Sin aportes todavía" />
                 ) : (
                   <ul className="space-y-4" data-testid="inv-investors">
                     {report.investors.map((s) => (
                       <li key={s.name} className="border-t border-line pt-3 first:border-0 first:pt-0">
-                        <div className="flex flex-wrap justify-between gap-2">
-                          <p className="bb-body text-sm font-semibold text-ink">{s.name}{s.doc && <span className="bb-mono text-[length:var(--fs-mini)] text-ink-soft ml-2">{s.doc}</span>}</p>
-                          <p className="bb-mono text-xs text-ink-soft">{s.sharePct} % de la empresa</p>
-                        </div>
+                        <div className="flex items-center gap-3"><Cara nombre={s.name} /><div className="grid gap-1.5 flex-1 min-w-0">
+                          <span className="flex justify-between gap-3"><b className="break-words min-w-0">{s.name}</b><b>{s.sharePct} %</b></span><BarraDe valor={s.sharePct} max={100} color="#2F6FB3" /></div></div>
                         <dl className="grid grid-cols-3 gap-2 mt-2">
                           <div><dt className="bb-label-xs text-ink-soft">Aportó</dt><dd className="bb-mono text-sm text-ink">{formatPen(s.contributed)}</dd></div>
                           <div><dt className="bb-label-xs text-ink-soft">Le toca</dt><dd className={`bb-mono text-sm ${s.profitShare < 0 ? 'text-rust' : 'text-belt-en_revision'}`}>{formatPen(s.profitShare)}</dd></div>
                           <div><dt className="bb-label-xs text-ink-soft">Vale hoy</dt><dd className="bb-mono text-sm font-semibold text-ink" data-testid="inv-value-today">{formatPen(s.valueToday)}</dd></div>
                         </dl>
-                        <ul className="mt-2 space-y-1">
+                        <details className="mt-2"><summary>Aportes ({s.investments.length})</summary><ul className="mt-2 space-y-1">
                           {s.investments.map((i) => (
                             <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 bb-body text-xs text-ink-soft">
                               <span>{formatDateShort(i.investment_date)} · <span className="bb-mono">{formatPen(i.amount)}</span>{i.payment_method ? ` · ${i.payment_method}` : ''} · {i.code}</span>
                               {deleteButton(i)}
                             </li>
                           ))}
-                        </ul>
+                        </ul></details>
                       </li>
                     ))}
                   </ul>
@@ -128,10 +119,9 @@ export function InvestmentsPage() {
               </Card>
 
               <Card>
-                <h2 className="bb-display font-semibold text-ink text-base mb-1">Préstamos (deuda)</h2>
-                <p className="bb-body text-xs text-ink-soft mb-3">El capital que se devuelve sale de caja; los intereses son gasto de la empresa.</p>
+                <h2 className="text-xl font-semibold mb-4">Préstamos</h2>
                 {report.debts.length === 0 ? (
-                  <p className="bb-body text-sm text-ink-soft" data-testid="inv-no-debts">Sin préstamos registrados.</p>
+                  <div data-testid="inv-no-debts"><Vacio de="listo" titulo="Sin deudas" /></div>
                 ) : (
                   <ul className="space-y-4" data-testid="inv-debts">
                     {report.debts.map((d) => {
@@ -148,13 +138,13 @@ export function InvestmentsPage() {
                             <div><dt className="bb-label-xs text-ink-soft">Devuelto</dt><dd className="bb-mono text-sm text-belt-en_revision">{formatPen(d.capitalPaid)}</dd></div>
                             <div><dt className="bb-label-xs text-ink-soft">Falta</dt><dd className="bb-mono text-sm font-semibold text-rust" data-testid="inv-outstanding">{formatPen(d.outstanding)}</dd></div>
                           </dl>
-                          <div className="h-2 bg-canvas rounded-full mt-2 overflow-hidden"><div className="h-full bg-belt-en_revision rounded-full" style={{ width: `${pct}%` }} /></div>
+                          <div className="mt-3"><BarraDe valor={pct} max={100} color={COLOR_SERIE.entra} /></div>
                           <p className="bb-body text-xs text-ink-soft mt-1">
                             Intereses pagados: {d.paymentIds.length ? <button type="button" className="underline" onClick={() => setTrace({ title: `Pagos de ${inv.code}`, ids: d.paymentIds })}>{formatPen(d.interestPaid)}</button> : formatPen(d.interestPaid)}
                             {d.installment > 0 && <> · Cuota aprox. {formatPen(d.installment)}/mes</>}
                           </p>
                           <div className="flex flex-wrap gap-2 mt-2">
-                            {d.outstanding > 0 && <button type="button" className={btn} onClick={() => setPayFor(d)}>Registrar pago</button>}
+                            {d.outstanding > 0 && <button type="button" className={btn} onClick={() => setPayFor(d)}><HandCoins size={18} aria-hidden />Registrar pago</button>}
                             {deleteButton(inv)}
                           </div>
                           {payFor?.investment.id === inv.id && (
@@ -210,11 +200,11 @@ function LoanPaymentForm({ debt, onSave, onCancel }: {
       <div className="flex flex-wrap gap-2">
         {PAYMENT_METHODS.map((m) => (
           <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(method === m ? null : m)}
-            className={`px-2.5 py-1.5 rounded-card border bb-body text-xs ${method === m ? 'border-ink bg-ink text-paper' : 'border-line bg-paper text-ink'}`}>{m}</button>
+            className="bt op">{m}</button>
         ))}
       </div>
       <div className="flex gap-2">
-        <button type="submit" className="px-4 py-2 bg-gold text-ink rounded-card bb-body text-sm font-semibold">Guardar pago</button>
+        <button type="submit" className="bt pri">Guardar pago</button>
         <button type="button" className={btn} onClick={onCancel}>Cancelar</button>
       </div>
     </form>

@@ -13,7 +13,7 @@ test.describe('Datos demo + Resultados y caja visual', () => {
       await expect(page.getByTestId(id)).toBeVisible();
       await expect(page.getByTestId(id).locator('svg').first()).toBeVisible();
     }
-    await expect(page.getByTestId('kpi-delta').first()).toContainText('vs mes anterior');
+    await expect(page.getByTestId('kpi-delta').first()).toContainText('mes anterior');
     await expect(page.getByTestId('kpi-note').first()).not.toBeEmpty();
     await expect(page.getByTestId('waterfall-result')).toBeVisible();
     await noHorizontalScroll(page);

@@ -1,6 +1,8 @@
 // features/equipo/componentes/comun.tsx — piezas pequeñas que comparten las pantallas del equipo.
 import { useRef, useState, type ReactNode } from 'react';
 import { AlertTriangle, CheckCircle2, Circle, CircleDot, Eye, PencilLine } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import { Dibujo, dibujoDe } from '../../../components/ui/Dibujo';
 import { useAvisos } from '../../../components/ui/kit';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { operar, useEquipo, useFicha, useHoy } from '../datos/servicio';
@@ -49,12 +51,13 @@ export function useGuardar() {
 export const ErrorForm = ({ children }: { children: string }) => (children ? <p role="alert" className="eq-error">{children}</p> : null);
 
 export function Pagina({ titulo, bajada, acciones, children }: { titulo: string; bajada?: ReactNode; acciones?: ReactNode; children: ReactNode }) {
-  return <div className="eq eq-pagina"><header className="eq-cab"><div><h1>{titulo}</h1>{bajada && <p className="eq-suave">{bajada}</p>}</div>{acciones && <div className="eq-acciones">{acciones}</div>}</header>{children}</div>;
+  const dibujo = dibujoDe(useLocation().pathname);
+  return <div className="eq eq-pagina"><header className="eq-cab eq-portada">{dibujo && <Dibujo de={dibujo} tam={76} />}<div><h1>{titulo}</h1>{bajada && <p className="eq-suave">{bajada}</p>}</div>{acciones && <div className="eq-acciones">{acciones}</div>}</header>{children}</div>;
 }
 export function Panel({ titulo, accion, children, id }: { titulo: string; accion?: ReactNode; children: ReactNode; id?: string }) {
   return <section className="eq-panel" id={id} aria-label={titulo}><div className="eq-cab"><h2>{titulo}</h2>{accion}</div>{children}</section>;
 }
-export const Dato = ({ nombre, children, texto }: { nombre: string; children: ReactNode; texto?: boolean }) => <div><dt>{nombre}</dt><dd className={texto ? 'txt' : ''}>{children}</dd></div>;
+export const Dato = ({ nombre, children, texto, icono: I, tono = 'gris' }: { nombre: string; children: ReactNode; texto?: boolean; icono?: typeof Circle; tono?: string }) => <div><dt>{I && <span className={`ic kpi-${tono}`}><I size={20} aria-hidden /></span>}{nombre}</dt><dd className={texto ? 'txt' : ''}>{children}</dd></div>;
 export const Barra = ({ valor, nombre }: { valor: number | null; nombre: string }) => (
   <span className="eq-barra" role="progressbar" aria-label={nombre} aria-valuenow={Math.round(valor ?? 0)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${Math.min(100, Math.max(0, valor ?? 0))}%` }} /></span>
 );

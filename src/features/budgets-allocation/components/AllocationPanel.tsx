@@ -4,7 +4,8 @@
 
 import { type FormEvent, useState } from 'react';
 import { Card } from '../../../components/ui/Card';
-import { formatPen } from '../../../lib/format';
+import { formatPen, monthLabel } from '../../../lib/format';
+import type { BusinessUnit } from '../../catalogs/types';
 import { TraceFigure } from '../../movements/components/TraceFigure';
 import {
   COMMERCIAL_UNIT_CODES, allocationStatus, sumAllocation,
@@ -15,6 +16,7 @@ import type { MonthAllocation } from '../services/budget-service';
 
 interface AllocationPanelProps {
   month: string;
+  units: BusinessUnit[];
   initial: MonthAllocation;
   summary: AllocationSummary;
   onTrace: (title: string, ids: number[]) => void;
@@ -23,7 +25,7 @@ interface AllocationPanelProps {
   suggestions?: { previous?: MonthAllocation | null; byIncome?: AllocationPcts | null };
 }
 
-export function AllocationPanel({ month, initial, summary, onTrace, onSave, suggestions }: AllocationPanelProps) {
+export function AllocationPanel({ month, units, initial, summary, onTrace, onSave, suggestions }: AllocationPanelProps) {
   const [texts, setTexts] = useState<Record<string, string>>(
     () => Object.fromEntries(COMMERCIAL_UNIT_CODES.map((c) => [c, initial.pcts[c] ? String(initial.pcts[c]) : ''])),
   );
@@ -61,26 +63,26 @@ export function AllocationPanel({ month, initial, summary, onTrace, onSave, sugg
 
   return (
     <Card>
-      <h2 className="bb-display font-semibold text-ink text-base">Reparto de CORP · {month}</h2>
+      <h2 className="bb-display font-semibold text-ink text-base">Reparto de {monthLabel(month).toLowerCase()}</h2>
       <p className="bb-body text-xs text-ink-soft mb-3">
-        Solo se reparte el gasto CORP compartido, reconocido y validado. Por defecto 0 % (sin repartir): no se asume 20 % parejo.
+        Los porcentajes deben sumar 100 %. Si no lo define, queda sin repartir.
       </p>
       {(prev || byIncome) && (
         <div className="flex flex-wrap items-center gap-2 mb-4" data-testid="allocation-suggestions">
           <span className="bb-body text-xs text-ink-soft">Rellenar con un clic:</span>
           {prev && (
-            <button type="button" className="bb-touch px-3 border border-line rounded-card bb-body text-xs hover:bg-canvas"
+            <button type="button" className="bt"
               onClick={() => applySuggestion(prev.pcts, prev.note || 'Igual que el mes anterior')}>Igual que el mes anterior</button>
           )}
           {byIncome && (
-            <button type="button" className="bb-touch px-3 border border-line rounded-card bb-body text-xs hover:bg-canvas"
+            <button type="button" className="bt"
               onClick={() => applySuggestion(byIncome, 'Proporcional a las ventas del mes')}>Según las ventas del mes</button>
           )}
         </div>
       )}
       <dl className="grid grid-cols-2 gap-3 mb-4">
         <div>
-          <dt className="bb-label-xs text-ink-soft mb-0.5">Gasto CORP del mes</dt>
+          <dt className="bb-label-xs text-ink-soft mb-0.5">Gasto común del mes</dt>
           <dd><TraceFigure amount={summary.corpExpense.amount} ids={summary.corpExpense.ids} label={`Gasto CORP compartido ${month}`} onOpen={onTrace} /></dd>
         </div>
         <div>
@@ -90,10 +92,10 @@ export function AllocationPanel({ month, initial, summary, onTrace, onSave, sugg
       </dl>
 
       <form onSubmit={submit} noValidate>
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {COMMERCIAL_UNIT_CODES.map((c) => (
-            <div key={c}>
-              <label className="bb-label" htmlFor={`alloc-${c}`}>{c} %</label>
+            <div key={c} className="flex flex-col justify-end">
+              <label className="bb-label" htmlFor={`alloc-${c}`}>{units.find((u) => u.code === c)?.name ?? c} (%)</label>
               <input id={`alloc-${c}`} className="bb-input bb-mono" inputMode="decimal" placeholder="0" value={texts[c]}
                 onChange={(e) => { setTexts({ ...texts, [c]: e.target.value }); setSaved(false); }} />
             </div>
@@ -107,8 +109,8 @@ export function AllocationPanel({ month, initial, summary, onTrace, onSave, sugg
           <span className="bb-mono text-xs text-ink">Suma: {sum.toFixed(2)} %</span>
           <span data-testid="alloc-form-status" className={`bb-mono text-[length:var(--fs-mini)] px-2 py-0.5 rounded-full ${status === 'COMPLETO' ? 'bg-belt-en_revision text-paper' : status === 'REVISAR >100%' ? 'bg-rust text-paper' : 'bg-belt-por_hacer text-ink'}`}>{status}</span>
           <button type="button" onClick={() => { setTexts(Object.fromEntries(COMMERCIAL_UNIT_CODES.map((c) => [c, '']))); setSaved(false); }}
-            className="bb-touch px-3 border border-line rounded-card bb-body text-xs hover:bg-canvas">Dejar sin repartir</button>
-          <button type="submit" className="bb-touch px-4 bg-gold text-ink rounded-card bb-body text-sm font-semibold hover:bg-gold/90">Guardar reparto</button>
+            className="bt">Dejar sin repartir</button>
+          <button type="submit" className="bt pri">Guardar reparto</button>
         </div>
         {error && <p role="alert" className="bb-body text-sm text-rust mt-2">{error}</p>}
         {saved && <p role="status" className="bb-body text-sm text-belt-en_revision mt-2">Reparto guardado.</p>}

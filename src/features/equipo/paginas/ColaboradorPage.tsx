@@ -1,6 +1,8 @@
 // features/equipo/paginas/ColaboradorPage.tsx — ficha: trabajo, metas, permisos, acceso, retiro e historial.
 import { useState } from 'react';
+import { BadgeCheck, CalendarCheck, Clock, KeyRound } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
+import { Vacio } from '../../../components/ui/visual';
 import { Modal } from '../../../components/ui/kit';
 import { soles } from '../../procesos/areas/modelo';
 import { tarifaVigente } from '../dominio/costos';
@@ -24,10 +26,10 @@ export function ColaboradorPage() {
   const costos = e.costos.filter((c) => c.personaId === id).sort((a, b) => b.desde.localeCompare(a.desde)); const vigenteHoy = tarifaVigente(e, id, hoy); const puntual = puntualidad(e, e.actividades.filter((a) => a.asignadoId === id), hoy);
   return <Pagina titulo={p.nombre} bajada={`${p.cargo}. ${perfilDe(p.perfil).nombre}${p.supervisorId ? `, a cargo de ${nombreDe(e, p.supervisorId)}` : ''}`} acciones={edita && <><button type="button" className="eq-btn" onClick={() => abrir('datos')}>Cambiar datos</button><button type="button" className="eq-btn" onClick={() => abrir('permisos')}>Cambiar permisos</button></>}>
     {motivo && <p className="eq-suave">{motivo}</p>}{error && <p role="alert" className="eq-error">{error}</p>}
-    <dl className="eq-datos eq-panel"><Dato nombre="Acceso" texto><ChipAcceso p={p} hoy={hoy} /></Dato><Dato nombre="Horas del mes">{horas(horasDe(e, (r) => r.personaId === id && r.fecha >= mes.inicio && r.fecha <= mes.fin))}</Dato><Dato nombre="Entregables aprobados">{entregablesAprobados(e, mes, id).length}<small>en el mes</small></Dato><Dato nombre="Entregas a tiempo">{pct(puntual.pct)}<small>{puntual.num} de {puntual.den}</small></Dato></dl>
+    <dl className="eq-datos cifras"><Dato nombre="Acceso" texto icono={KeyRound} tono="morado"><ChipAcceso p={p} hoy={hoy} /></Dato><Dato nombre="Horas del mes" icono={Clock} tono="azul">{horas(horasDe(e, (r) => r.personaId === id && r.fecha >= mes.inicio && r.fecha <= mes.fin))}</Dato><Dato nombre="Entregables aprobados" icono={BadgeCheck} tono="verde">{entregablesAprobados(e, mes, id).length}<small>en el mes</small></Dato><Dato nombre="Entregas a tiempo" icono={CalendarCheck} tono="dorado">{pct(puntual.pct)}<small>{puntual.num} de {puntual.den}</small></Dato></dl>
     <div className="eq-dos-col"><div className="eq-col">
-      <Panel titulo="Trabajo pendiente">{!suyas.length ? <p className="eq-vacio">Sin actividades de proyectos abiertas.</p> : <ul className="eq-filas">{suyas.map((a) => <li key={a.id}><div><b>{a.titulo}</b><small><Link to={`/investigacion/${a.proyectoId}`} className="underline">{e.proyectos.find((x) => x.id === a.proyectoId)?.nombre}</Link>. {plazo(a.entrega, hoy)}</small></div><ChipActividad a={a} hoy={hoy} /></li>)}</ul>}</Panel>
-      <Panel titulo="Vista previa de permisos"><VistaPrevia p={p} /></Panel>
+      <Panel titulo="Trabajo pendiente">{!suyas.length ? <Vacio de="listo" titulo="Sin actividades de proyectos abiertas." /> : <ul className="eq-filas">{suyas.map((a) => <li key={a.id}><div><b>{a.titulo}</b><small><Link to={`/investigacion/${a.proyectoId}`} className="underline">{e.proyectos.find((x) => x.id === a.proyectoId)?.nombre}</Link>. {plazo(a.entrega, hoy)}</small></div><ChipActividad a={a} hoy={hoy} /></li>)}</ul>}</Panel>
+      <details className="eq-panel"><summary>Vista previa de permisos</summary><VistaPrevia p={p} /></details>
       <Panel titulo="Historial">{!historia.length ? <p className="eq-vacio">Sin cambios registrados.</p> : <ol className="eq-historial">{historia.slice(0, 30).map((b) => <li key={b.id}><b>{dia(b.fecha)}.</b> {b.accion}. {b.detalle} <small>Lo hizo {nombreDe(e, b.actorId)}</small></li>)}</ol>}</Panel>
     </div><div className="eq-col">
       <Panel titulo="Metas" accion={edita && p.activo && <button type="button" className="eq-btn" onClick={() => abrir('metas')}>Definir metas</button>}>{metas.length ? <ul className="eq-filas">{metas.map((o) => <FilaObjetivo key={o.indicador + o.periodo} o={o} />)}</ul> : <p className="eq-vacio">Sin metas individuales.</p>}</Panel>

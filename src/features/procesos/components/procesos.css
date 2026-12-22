@@ -2,6 +2,7 @@
 .pr-nav { display: flex; gap: 6px; padding: 6px; background: #EAE5D9; border-radius: 14px; width: fit-content; max-width: 100%; font-size: 16px; margin-bottom: 20px; color: #15130F; }
 .bb-areas .pr-nav { margin-bottom: 0; }
 .pr-nav :is(button, summary) { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border-radius: 10px; font-weight: 600; cursor: pointer; list-style: none; white-space: nowrap; }
+.pr-nav details > summary { text-decoration: none; min-height: 44px; }
 .pr-nav summary::-webkit-details-marker { display: none; }
 .pr-nav > button:hover, .pr-nav summary:hover { background: #F6F3EC; }
 .pr-nav > button[aria-current], .pr-nav summary.activa { background: #15130F; color: #fff; }

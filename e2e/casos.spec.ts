@@ -20,17 +20,17 @@ async function como(page: Page, id: number, ruta = '/inicio') {
 }
 async function semana(page: Page, proceso: RegExp, cual?: number) {
   await page.getByRole('button', { name: 'Mi semana', exact: true }).click();
-  if (cual !== undefined) await page.getByLabel('Semana de registro').selectOption({ index: cual });
+  if (cual !== undefined) await page.getByRole('group', { name: 'Semana de registro' }).getByRole('button').nth(cual).click();
   await page.locator('.renglon', { hasText: proceso }).click();
 }
 
 test('Jeferson registra la semana y S/ 150; Henry observa; Jeferson corrige; Henry valida una sola vez', async ({ page }) => {
   test.setTimeout(60_000);
   await como(page, ID.jeferson, '/procesos?vista=areas');
-  await semana(page, /E\.03/);
+  await semana(page, /marketing/i);
   await page.getByLabel('Horas trabajadas').fill('8');
   await page.getByLabel('Publicaciones', { exact: false }).first().fill('4');
-  await page.getByRole('button', { name: '+ Nuevo gasto' }).click();
+  await page.getByRole('button', { name: 'Nuevo gasto' }).click();
   await page.getByLabel('Concepto').fill('Campaña ficticia de prueba');
   await page.getByLabel('Monto (S/)').fill('150');
   await page.getByLabel('Categoría').selectOption({ index: 3 });
@@ -40,7 +40,7 @@ test('Jeferson registra la semana y S/ 150; Henry observa; Jeferson corrige; Hen
   await expect(page.getByText('recibo.pdf')).toBeVisible();
   await page.getByRole('button', { name: /Guardar semana|Actualizar semana/ }).dblclick();
   await expect(page.getByText('Semana guardada.', { exact: false })).toBeVisible();
-  await page.reload(); await semana(page, /E\.03/);
+  await page.reload(); await semana(page, /marketing/i);
   await expect(page.getByLabel('Horas trabajadas')).toHaveValue('8');
 
   await como(page, ID.henry, '/movements');
@@ -71,9 +71,9 @@ test('Jeferson registra la semana y S/ 150; Henry observa; Jeferson corrige; Hen
 
 test('semana anterior, cero resultados y edición simultánea en dos pestañas', async ({ page, context }) => {
   await como(page, ID.jeferson, '/procesos?vista=areas');
-  await semana(page, /E\.03/, 0);
+  await semana(page, /marketing/i, 0);
   const otra = await context.newPage(); vigilar(otra);
-  await otra.goto(URL + '/procesos?vista=areas'); await semana(otra, /E\.03/, 0);
+  await otra.goto(URL + '/procesos?vista=areas'); await semana(otra, /marketing/i, 0);
   await page.getByLabel('Horas trabajadas').fill('6'); await page.getByLabel('Publicaciones', { exact: false }).first().fill('0');
   await page.getByRole('button', { name: /semana$/ }).filter({ hasText: /Guardar|Actualizar/ }).click();
   await expect(page.getByText('Semana guardada.', { exact: false })).toBeVisible();
@@ -81,14 +81,14 @@ test('semana anterior, cero resultados y edición simultánea en dos pestañas',
   await otra.getByLabel('Horas trabajadas').fill('11');
   await otra.getByRole('button', { name: /semana$/ }).filter({ hasText: /Guardar|Actualizar/ }).click();
   await expect(otra.getByRole('alert')).toBeVisible();
-  await page.reload(); await semana(page, /E\.03/, 0);
+  await page.reload(); await semana(page, /marketing/i, 0);
   await expect(page.getByLabel('Horas trabajadas')).toHaveValue('6');
   await expect(page.getByLabel('Publicaciones', { exact: false }).first()).toHaveValue('0');
 });
 
 test('vincular un gasto de Finanzas no lo duplica', async ({ page }) => {
   await como(page, ID.henry); const costo = await page.locator('dl > div', { has: page.locator('dt', { hasText: /^Egresos$/ }) }).locator('dd').first().textContent();
-  await como(page, ID.jeferson, '/procesos?vista=areas'); await semana(page, /E\.03/);
+  await como(page, ID.jeferson, '/procesos?vista=areas'); await semana(page, /marketing/i);
   await page.getByLabel('Horas trabajadas').fill('8'); await page.getByLabel('Publicaciones', { exact: false }).first().fill('4');
   await page.getByRole('button', { name: 'Vincular existente' }).click();
   await page.getByLabel('Gasto de Finanzas').selectOption({ index: 1 });

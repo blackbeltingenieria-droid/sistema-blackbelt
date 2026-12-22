@@ -139,7 +139,7 @@ export async function setMovementStatus(id: number, status: MovementStatus): Pro
     if (i < 0) throw new Error('Movimiento no encontrado.');
     if(PRESENTACION){
       if(mem.rows[i].procesoDemo)throw Error(DESDE_PROCESOS);
-      if(mem.rows[i].record_type===RECORD_TYPE.COSTO_RECONOCIDO&&!validaHenry())throw Error('Solo Henry puede validar gastos o devolverlos a borrador.');
+      if((status==='VALIDADO'||mem.rows[i].record_type===RECORD_TYPE.COSTO_RECONOCIDO)&&!validaHenry())throw Error('Solo Henry puede validar registros o devolver gastos a borrador.');
       if(status==='VALIDADO')comprobarBanco(mem.rows[i],mem.rows.filter(x=>x.id!==id),false);
     }
     mem.rows = previo.map((r) => (r.id === id ? { ...r, status, updated_at: new Date().toISOString() } : r));

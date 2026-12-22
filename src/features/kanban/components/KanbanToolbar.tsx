@@ -39,11 +39,11 @@ export function KanbanToolbar({ sprints, filter, onFilterChange, onNewTask, onNe
       {canManage && (
       <div className="flex flex-col-reverse sm:flex-row gap-2">
         <button type="button" onClick={onNewSprint}
-          className="flex items-center justify-center border border-line bg-paper text-ink px-3 py-2 min-h-[44px] sm:min-h-0 rounded-card bb-body text-sm font-medium hover:bg-canvas transition-colors">
+          className="bt">
           + Nuevo sprint
         </button>
         <button type="button" onClick={onNewTask}
-          className="flex items-center justify-center bg-gold text-ink px-4 py-2 min-h-[44px] sm:min-h-0 rounded-card bb-body text-sm font-semibold hover:bg-gold/90 transition-colors">
+          className="bt pri">
           + Nueva tarea
         </button>
       </div>

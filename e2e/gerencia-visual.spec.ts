@@ -80,3 +80,46 @@ test('Henry filtra actividades por persona y semana', async ({ page }) => {
   await page.getByRole('button', { name: 'Ver todo el mes' }).click();
   await expect(semanas.first()).toHaveAttribute('aria-pressed', 'false');
 });
+
+test('Reuniones: programar desde un día del calendario y verla en ese día', async ({ page }) => {
+  await entrar(page, 9001, '/reuniones');
+  await page.getByRole('button', { name: 'Mes siguiente' }).click();
+  const dia = page.getByRole('group', { name: 'Días del mes' }).getByRole('button', { name: /\b15\b/ }).first();
+  await dia.click();
+  await page.getByRole('button', { name: /^Programar/ }).first().click();
+  const v = page.getByRole('dialog');
+  await v.getByLabel('Asunto').fill('Reunión ficticia del calendario'); await v.getByLabel('Hora').fill('10:30');
+  await v.getByRole('checkbox').first().check();
+  await v.getByRole('button', { name: 'Programar', exact: true }).click();
+  await expect(v).toHaveCount(0);
+  await expect(page.getByRole('listitem').filter({ hasText: 'Reunión ficticia del calendario' })).toHaveCount(1);
+  await expect(dia).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('Cada módulo de Henry abre con su título, sin errores ni desbordes', async ({ page }) => {
+  test.setTimeout(90_000);
+  for (const ruta of ['dashboard', 'movements', 'budgets', 'results-cash', 'clients-projects', 'kanban', 'recurring', 'labor', 'investments', 'consolidado', 'blackbelt-institute', 'colaboradores', 'investigacion', 'avisos', 'reuniones']) {
+    await entrar(page, 9001, `/${ruta}`);
+    await expect(page.locator('main')).not.toContainText(/NaN|undefined|Infinity/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), ruta).toBeLessThanOrEqual(0);
+  }
+});
+
+test('Solo Henry valida: Johann no ve el botón en ningún registro', async ({ page }) => {
+  await entrar(page, 9019, '/movements');
+  await expect(page.getByRole('button', { name: 'Editar', exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Validar', exact: true })).toHaveCount(0);
+  await entrar(page, 9001, '/movements');
+  expect(await page.getByRole('button', { name: 'Validar', exact: true }).count()).toBeGreaterThan(0);
+});
+
+test('Mano de obra e Inversiones leen del mismo libro que la caja', async ({ page }) => {
+  await entrar(page, 9001, '/labor');
+  await expect(page.getByTestId('labor-row')).toHaveCount(4);
+  const cifra = async (l: ReturnType<Page['getByTestId']>) => Number((await l.innerText()).replace(/[^\d.]/g, ''));
+  const filas = await page.getByTestId('labor-pending').all(); let suma = 0; for (const f of filas) suma += await cifra(f);
+  expect(suma).toBeCloseTo(await cifra(page.getByTestId('labor-total-pending')), 2);
+  await page.goto(URL + '/investments');
+  await expect(page.getByTestId('inv-investors').locator('> li')).toHaveCount(2);
+  await expect(page.getByTestId('inv-outstanding')).toHaveText('S/ 4,000.00');
+});

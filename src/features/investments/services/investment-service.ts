@@ -6,7 +6,7 @@
 import { isSupabaseConfigured, supabase } from '../../../lib/supabase';
 import { EXPENSE_CLASS, MOVEMENT_STATUS, RECORD_TYPE, type DbInvestment, type InvestmentKind } from '../../../types/database';
 import { getAreas, getBusinessUnits, getCostCategories } from '../../catalogs/services/catalog-service';
-import { demoData } from '../../demo/demo-data';
+import { demoCapital, demoData } from '../../demo/demo-data';
 import { EXCEL_DB_INVESTMENTS } from '../../excel-data/excel-local';
 import { buildCashPair } from '../../movements/domain/quick-entry';
 import { createMovement, deleteMovement, getMovements, setMovementStatus } from '../../movements/services/movement-service';
@@ -16,7 +16,7 @@ import { investmentNote, nextInvestmentCode } from '../domain/performance';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- patrón del proyecto
 const sb = () => supabase as any;
 
-const mem: { rows: DbInvestment[] } = { rows: demoData ? [] : EXCEL_DB_INVESTMENTS.map((i) => ({ ...i })) };
+const mem: { rows: DbInvestment[] } = { rows: demoData ? demoCapital?.inversiones ?? [] : EXCEL_DB_INVESTMENTS.map((i) => ({ ...i })) };
 
 export interface InvestmentInput {
   kind: InvestmentKind;

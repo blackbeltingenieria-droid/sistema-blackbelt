@@ -49,6 +49,7 @@ test('servicios y marketing: pagos que se repiten, por mes', async ({ page }) =>
   await page.getByTestId('rec-group-herramientas').click();       // solo servicios + publicidad
   await expect(page.getByTestId('rec-grand-total')).toHaveText('S/ 724.96');
   // Pagar Bitel este mes: abre el registro ya lleno con lo de la última vez
+  await page.getByTestId('rec-abrir').click();
   await page.locator('tr', { hasText: 'BITEL' }).getByTestId('rec-repeat').click();
   const dlg = page.getByRole('dialog');
   await expect(dlg.getByLabel('Monto (S/)')).toHaveValue('39.9');
@@ -108,6 +109,7 @@ test('editar un cobro ya guardado muestra lo que de verdad falta', async ({ page
   await login(page, 'Henry Torres');
   await go(page, 'Ingresos y egresos');
   await page.locator('#f-month').selectOption('');
+  await page.getByRole('button', { name: /^Mostrar más/ }).click();   // ahora lo más reciente va primero
   await rowOf(page, 'MOV-2026-0060').getByRole('button', { name: 'Editar' }).click();
   const box = page.getByRole('dialog').getByTestId('project-balance');
   await expect(box).toContainText('S/ 400.00');                  // ya pagó

@@ -1,0 +1,54 @@
+/* Estilo común de los módulos (2026-12): letra grande y sin mayúsculas, cifras con icono, botones de 44 px y color con sentido.
+   Se carga al final: completa a index.css y tipografia.css sin repetirlos. */
+:root { --fs-mini: 14px; --fs-xs: 15px; --fs-sm: 16px; --fs-base: 17px; --fs-lg: 19px; --fs-xl: 22px; --fs-2xl: 27px; }
+
+/* La letra de máquina de escribir hacía ver las cifras como código: ahora es la letra del texto, con números alineados. */
+.bb-mono, .font-mono { font-family: inherit; font-variant-numeric: tabular-nums; }
+.bb-label, .bb-label-xs { text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 15px; line-height: 1.4; }
+.bb-tabla :is(tbody, tfoot) > tr > :is(td, th)::before { text-transform: none !important; letter-spacing: 0 !important; }
+.bb-titulo { font-size: 28px; line-height: 1.2; font-weight: 650; letter-spacing: -.015em; color: #15130F; }
+.bb-input, select.bb-input { min-height: 46px; background-color: #fff; border-color: #8A8374; border-radius: 10px; font-size: 16px; }
+.vi-dibujo { flex: none; }
+
+/* Botones: uno dorado por pantalla; el resto, con borde o como enlace. */
+.bt { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid #8A8374; border-radius: 10px; background: #fff; color: #15130F; font-weight: 600; font-size: 16px; line-height: 1.25; text-align: center; cursor: pointer; }
+.bt:hover { background: #F3EEE2; }
+.bt.pri { background: #C79A3A; border-color: #C79A3A; padding-inline: 20px; } .bt.pri:hover { background: #D8AE54; }
+.bt.liso { background: none; border-color: transparent; padding-inline: 8px; text-decoration: underline; text-decoration-color: #C79A3A; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.bt:disabled { color: #5C574B; background: #EFEAE0; border-color: #E4DFD3; cursor: not-allowed; }
+
+.bt svg { flex: none; } .bt.op { border-radius: 24px; } .bt.op[aria-pressed=true] { background: #15130F; border-color: #15130F; color: #fff; } .bt.text-rust { color: #9A2F1C; }
+
+/* Pestañas en forma de píldora: iguales en todos los módulos. */
+.bt-tabs { display: flex; gap: 4px; padding: 5px; background: #EAE5D9; border-radius: 14px; width: fit-content; max-width: 100%; overflow-x: auto; }
+.bt-tabs > button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 18px; border-radius: 10px; font-weight: 600; font-size: 16px; white-space: nowrap; cursor: pointer; }
+.bt-tabs > button:hover { background: #F6F3EC; } .bt-tabs > button:is([aria-selected=true], [aria-pressed=true]) { background: #15130F; color: #fff; }
+
+/* Cifras. */
+.kpi { background: #fff; border: 1px solid #E4DFD3; border-radius: 16px; padding: 18px 20px; min-width: 0; display: grid; gap: 6px; align-content: start; }
+.kpi-nombre { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; line-height: 1.3; min-height: 38px; }
+.kpi-icono { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--kf, #EFEBE1); color: var(--kt, #45403A); flex: none; }
+.kpi-valor { font-size: clamp(22px, 2.3vw, 30px); font-weight: 650; line-height: 1.15; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .kpi { container-type: inline-size; } @container (max-width: 210px) { .kpi-valor { font-size: 21px; } } @container (max-width: 150px) { .kpi-valor { font-size: 18px; } }
+.kpi-nota { font-size: 15px; line-height: 1.4; color: #5C574B; }
+.kpi-verde { --kf: #DFF3E6; --kt: #14603A; } .kpi-dorado { --kf: #F9E9C2; --kt: #75550F; } .kpi-azul { --kf: #E1EFFF; --kt: #225492; } .kpi-morado { --kf: #EFEAFF; --kt: #554693; } .kpi-rojo { --kf: #FFE6E3; --kt: #9A2F1C; }
+.kpi-negro { --kf: #35312A; --kt: #E7BE63; background: #15130F; border-color: #15130F; color: #fff; } .kpi-negro .kpi-nota { color: #E4DFD3; }
+
+/* Tarjeta de color según qué es: se usa para listas con icono. */
+.ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; background: var(--kf, #EFEBE1); color: var(--kt, #45403A); flex: none; }
+
+/* Barra horizontal comparable: --v es el ancho y siempre lleva su cifra al lado. */
+.bb-barra { display: block; height: 12px; border-radius: 6px; background: #EAE5D9; overflow: hidden; } .bb-barra > i { display: block; height: 100%; width: var(--v); border-radius: 0 6px 6px 0; background: var(--c, #B98516); transition: width .35s ease; }
+
+.pg { max-width: 1240px; margin-inline: auto; padding: 20px 16px; } @media (min-width: 640px) { .pg { padding: 24px; } } @media (min-width: 1024px) { .pg { padding: 32px 40px; } }
+.pg details > summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; align-items: center; gap: 8px; width: fit-content; text-decoration: underline; text-decoration-color: #C79A3A; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+/* Panel blanco con título. */
+.pn { background: #fff; border: 1px solid #E4DFD3; border-radius: 16px; padding: 20px 22px; min-width: 0; } .pn > h2, .pn > header h2 { font-size: 20px; font-weight: 650; letter-spacing: -.01em; line-height: 1.3; } .pn > h2 { margin-bottom: 14px; } .pn > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+/* La respuesta principal de la página, en una frase. */
+.vd { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 22px; background: #15130F; color: #fff; border-radius: 18px; padding: 20px 26px; } .vd > div { flex: 1 1 260px; min-width: 0; } .vd small { font-size: 16px; color: #E4DFD3; display: block; } .vd > div > b, .vd h2 { font-size: clamp(23px, 2.7vw, 34px); font-weight: 650; line-height: 1.2; letter-spacing: -.02em; display: block; }
+/* Lista de barras: cada renglón se toca para ver sus registros. */
+.lb { display: grid; gap: 6px; } .lb button { width: 100%; display: grid; gap: 7px; text-align: left; padding: 8px 10px; border-radius: 12px; cursor: pointer; } .lb button:hover { background: #F6F3EC; } .lb span.n { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; } .lb span.n > :first-child { min-width: 0; overflow-wrap: anywhere; } .lb span.n > :last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pil { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 8px; font-size: 15px; font-weight: 600; line-height: 1.35; background: #EFEBE1; color: #45403A; } .pil.ok { background: #E6F2E9; color: #14603A; } .pil.alerta { background: #FBEBDD; color: #8F4A14; } .pil.peligro { background: #FCE8E3; color: #9A2F1C; } .pil svg { flex: none; }
+.ley { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 15px; color: #5C574B; } .ley span { display: inline-flex; align-items: center; gap: 7px; } .ley i { width: 13px; height: 13px; border-radius: 4px; }
+.bb-vacio { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 28px 16px; color: #5C574B; font-size: 17px; } .bb-vacio b { color: #15130F; font-size: 19px; }
+@media (max-width: 639px) { .bb-titulo { font-size: 25px; } .kpi { padding: 14px; } .kpi-valor { font-size: 21px; } .kpi-nombre { font-size: 15px; gap: 8px; } .kpi-icono { width: 34px; height: 34px; } .pn { padding: 16px; } .vd { padding: 18px; gap: 10px 14px; } .vd > svg { width: 56px; } .vd > div { flex-basis: 190px; } .bt-tabs { width: 100%; } .bt-tabs > button { flex: 1 0 auto; justify-content: center; padding-inline: 12px; } }
+@media (prefers-reduced-motion: reduce) { .bb-barra > i { transition: none; } }

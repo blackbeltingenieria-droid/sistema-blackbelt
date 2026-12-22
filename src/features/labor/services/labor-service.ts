@@ -8,7 +8,7 @@ import { addMonths } from '../../../lib/autofill';
 import type { DbLaborContract, DbMovement, LaborContractType } from '../../../types/database';
 import { getAreas, getBusinessUnits, getCostCategories } from '../../catalogs/services/catalog-service';
 import { getProjectRows } from '../../clients-projects/services/project-service';
-import { demoData } from '../../demo/demo-data';
+import { demoCapital, demoData } from '../../demo/demo-data';
 import { EXCEL_DB_LABOR_CONTRACTS } from '../../excel-data/excel-local';
 import { CORP_CODE } from '../../movements/domain/movement-rules';
 import { pairNote } from '../../movements/domain/quick-entry';
@@ -18,7 +18,7 @@ import { laborCodeIn, nextLaborCode, withLaborTag } from '../domain/labor';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- patrón del proyecto
 const sb = () => supabase as any;
 
-const mem: { rows: DbLaborContract[] } = { rows: demoData ? [] : EXCEL_DB_LABOR_CONTRACTS.map((c) => ({ ...c })) };
+const mem: { rows: DbLaborContract[] } = { rows: demoData ? demoCapital?.contratos ?? [] : EXCEL_DB_LABOR_CONTRACTS.map((c) => ({ ...c })) };
 
 export interface LaborContractInput {
   workerName: string;

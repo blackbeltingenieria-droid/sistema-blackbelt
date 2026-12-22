@@ -54,6 +54,7 @@ test.describe('Admin: flujos principales', () => {
     await go(page, 'Dashboard');
     await expect(page.getByTestId('company-overview')).toBeVisible();   // abre en «Todo el tiempo»
     await page.getByTestId('dash-view-month').click();
+    await page.locator('#dash-month').selectOption('2026-11');   // un mes con registros en el Excel
     await expect(page.getByTestId('unit-row-CORP').or(page.locator('[data-testid^="unit-row-"]').first())).toBeVisible();
     await noHorizontalScroll(page);
   });

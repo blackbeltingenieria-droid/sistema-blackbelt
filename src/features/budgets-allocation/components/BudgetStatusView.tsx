@@ -1,141 +1,53 @@
 // features/budgets-allocation/components/BudgetStatusView.tsx
-// "¿Cómo voy?": una frase (vas bien / cuidado), dos barras (ventas y gastos), cómo va cada unidad
-// y en qué te pasaste. Barras en CSS, colores del sistema.
-
-import { Card } from '../../../components/ui/Card';
+// «¿Cómo voy?»: una frase, ventas y gastos contra su plan, cada unidad y en qué se pasó.
+import { Copy, Plus, ShoppingCart, TrendingUp } from 'lucide-react';
+import { BarraDe, COLOR_SERIE, ListaBarras, Pildora, Vacio, Veredicto } from '../../../components/ui/visual';
 import { formatPen } from '../../../lib/format';
 import type { BudgetStatus, Progress, SalesState, SpendState } from '../domain/budget-status';
 
-interface Props {
-  status: BudgetStatus;
-  onTrace: (title: string, ids: number[]) => void;
-  onAdd: () => void;
-  onCopy: () => void;
-}
+interface Props { status: BudgetStatus; onTrace: (title: string, ids: number[]) => void; onAdd: () => void; onCopy: () => void }
+type Tono = 'ok' | 'alerta' | 'peligro' | '';
 
-const TONE: Record<BudgetStatus['tone'], string> = {
-  good: 'border-belt-en_revision text-belt-en_revision',
-  warn: 'border-belt-por_hacer text-ink',
-  bad: 'border-rust text-rust',
-  none: 'border-line text-ink',
-};
+const VENTAS: Record<SalesState, [string, Tono]> = { 'sin-meta': ['Sin meta', ''], cumplida: ['Meta cumplida', 'ok'], 'en-camino': ['En camino', 'ok'], baja: ['Por debajo de la meta', 'alerta'] };
+const GASTOS: Record<SpendState, [string, Tono]> = { 'sin-meta': ['Sin límite', ''], dentro: ['Dentro del presupuesto', 'ok'], cerca: ['Cerca del límite', 'alerta'], pasado: ['Te pasaste', 'peligro'] };
+const COLOR: Record<Tono, string> = { ok: COLOR_SERIE.entra, alerta: COLOR_SERIE.sale, peligro: COLOR_SERIE.falta, '': '#8A8374' };
 
-const SALES_TEXT: Record<SalesState, string> = {
-  'sin-meta': 'Sin meta de ventas', cumplida: 'Meta cumplida', 'en-camino': 'Vas en camino', baja: 'Por debajo de la meta',
-};
-const SPEND_TEXT: Record<SpendState, string> = {
-  'sin-meta': 'Sin límite de gastos', dentro: 'Dentro del presupuesto', cerca: 'Cerca del límite', pasado: 'Te pasaste',
-};
-const SALES_COLOR: Record<SalesState, string> = { 'sin-meta': 'bg-line', cumplida: 'bg-belt-en_revision', 'en-camino': 'bg-belt-en_revision', baja: 'bg-belt-por_hacer' };
-const SPEND_COLOR: Record<SpendState, string> = { 'sin-meta': 'bg-line', dentro: 'bg-belt-en_revision', cerca: 'bg-belt-por_hacer', pasado: 'bg-rust' };
-
-function Bar({ p, color, testId }: { p: Progress; color: string; testId?: string }) {
-  const width = p.target > 0 ? Math.min(100, (p.actual / p.target) * 100) : 0;
-  return (
-    <div className="h-3 bg-canvas rounded-full overflow-hidden" data-testid={testId} role="progressbar"
-      aria-valuenow={Math.round(p.pct ?? 0)} aria-valuemin={0} aria-valuemax={100}>
-      <div className={`h-full rounded-full ${color}`} style={{ width: `${width}%` }} />
-    </div>
-  );
-}
+const Medidor = ({ p, tono, testId, nombre }: { p: Progress; tono: Tono; testId?: string; nombre: string }) => (
+  <div role="progressbar" aria-label={nombre} data-testid={testId} aria-valuenow={Math.min(100, Math.round(p.pct ?? 0))} aria-valuemin={0} aria-valuemax={100}><BarraDe valor={p.actual} max={p.target} color={COLOR[tono]} /></div>
+);
 
 export function BudgetStatusView({ status: s, onTrace, onAdd, onCopy }: Props) {
-  if (!s.hasBudgets) {
-    return (
-      <Card>
-        <p className="bb-display font-semibold text-ink text-lg" data-testid="budget-verdict">{s.verdict}</p>
-        <p className="bb-body text-sm text-ink-soft mt-2">
-          Pon cuánto planeas vender y cuánto quieres gastar como máximo. El sistema lo comparará solo con lo que registres.
-        </p>
-        <div className="flex flex-wrap gap-2 mt-4">
-          <button type="button" onClick={onAdd} className="px-4 py-2.5 min-h-[44px] bg-gold text-ink rounded-card bb-body text-sm font-semibold">+ Poner meta</button>
-          <button type="button" onClick={onCopy} className="px-4 py-2.5 min-h-[44px] border border-line rounded-card bb-body text-sm text-ink">Copiar metas del mes anterior</button>
-        </div>
-      </Card>
-    );
-  }
-
+  if (!s.hasBudgets) return <div className="pn"><Vacio de="presupuesto" titulo=""><b data-testid="budget-verdict">{s.verdict}</b>
+    <div className="flex flex-wrap justify-center gap-2"><button type="button" onClick={onAdd} className="bt pri"><Plus size={20} aria-hidden />Poner meta</button>
+      <button type="button" onClick={onCopy} className="bt"><Copy size={18} aria-hidden />Copiar metas del mes anterior</button></div></Vacio></div>;
+  const [ventas, tv] = VENTAS[s.sales.state]; const [gastos, tg] = GASTOS[s.spend.state];
   return (
-    <div className="space-y-4" data-testid="budget-status">
-      <Card className={`border-l-4 ${TONE[s.tone]}`}>
-        <p className={`bb-display font-semibold text-lg sm:text-xl ${TONE[s.tone].split(' ')[1]}`} data-testid="budget-verdict">{s.verdict}</p>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-4">
-          <div>
-            <div className="flex justify-between items-baseline gap-2 mb-1">
-              <p className="bb-label-xs text-ink-soft">Ventas</p>
-              <p className="bb-body text-xs font-semibold text-ink">{SALES_TEXT[s.sales.state]}</p>
-            </div>
-            <Bar p={s.sales} color={SALES_COLOR[s.sales.state]} testId="budget-sales-bar" />
-            <p className="bb-body text-sm text-ink mt-1.5" data-testid="budget-sales-text">
-              Vendiste <button type="button" className="font-semibold underline decoration-dotted" onClick={() => onTrace('Ventas del mes', s.sales.ids)}>{formatPen(s.sales.actual)}</button>
-              {' '}de {formatPen(s.sales.target)} planeado{s.sales.pct !== null ? ` (${Math.round(s.sales.pct)} %)` : ''}.
-            </p>
-          </div>
-          <div>
-            <div className="flex justify-between items-baseline gap-2 mb-1">
-              <p className="bb-label-xs text-ink-soft">Gastos</p>
-              <p className={`bb-body text-xs font-semibold ${s.spend.state === 'pasado' ? 'text-rust' : 'text-ink'}`}>{SPEND_TEXT[s.spend.state]}</p>
-            </div>
-            <Bar p={s.spend} color={SPEND_COLOR[s.spend.state]} testId="budget-spend-bar" />
-            <p className="bb-body text-sm text-ink mt-1.5" data-testid="budget-spend-text">
-              Gastaste <button type="button" className="font-semibold underline decoration-dotted" onClick={() => onTrace('Gastos del mes', s.spend.ids)}>{formatPen(s.spend.actual)}</button>
-              {' '}de {formatPen(s.spend.target)} permitido
-              {s.spend.state === 'pasado' ? <> · <span className="text-rust font-semibold">te pasaste {formatPen(s.spend.diff)}</span></> : s.spend.target > 0 ? ` · te quedan ${formatPen(-s.spend.diff)}` : ''}.
-            </p>
-          </div>
-        </div>
-      </Card>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-        <Card>
-          <h2 className="bb-display font-semibold text-ink text-base mb-3">¿Cómo va cada unidad?</h2>
-          <ul className="space-y-4" data-testid="budget-units">
-            {s.byUnit.map((u) => (
-              <li key={u.unitId}>
-                <p className="bb-body text-sm font-semibold text-ink mb-1.5">
-                  {u.code !== 'CORP' && <span className="inline-block w-2.5 h-2.5 rounded-full mr-2 align-middle" style={{ backgroundColor: u.color }} />}
-                  {u.name}
-                </p>
-                {u.sales.target > 0 && (
-                  <div className="mb-1.5">
-                    <Bar p={u.sales} color={SALES_COLOR[u.sales.state]} />
-                    <p className="bb-body text-xs text-ink-soft mt-0.5">Ventas: {formatPen(u.sales.actual)} de {formatPen(u.sales.target)} · {SALES_TEXT[u.sales.state]}</p>
-                  </div>
-                )}
-                {u.spend.target > 0 && (
-                  <div>
-                    <Bar p={u.spend} color={SPEND_COLOR[u.spend.state]} />
-                    <p className={`bb-body text-xs mt-0.5 ${u.spend.state === 'pasado' ? 'text-rust' : 'text-ink-soft'}`}>
-                      Gastos: {formatPen(u.spend.actual)} de {formatPen(u.spend.target)} · {u.spend.state === 'pasado' ? `te pasaste ${formatPen(u.spend.diff)}` : SPEND_TEXT[u.spend.state]}
-                    </p>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        </Card>
-
-        <Card>
-          <h2 className="bb-display font-semibold text-ink text-base mb-3">¿En qué te pasaste?</h2>
-          {s.overspent.length === 0 ? (
-            <p className="bb-body text-sm text-ink-soft" data-testid="budget-no-overspend">En ninguna categoría te pasaste del límite. ✓</p>
-          ) : (
-            <ul className="space-y-2" data-testid="budget-overspent">
-              {s.overspent.map((c) => (
-                <li key={c.name}>
-                  <button type="button" className="w-full text-left flex justify-between gap-3 bb-body text-sm hover:underline"
-                    onClick={() => onTrace(`Gastos en ${c.name}`, c.ids)}>
-                    <span className="text-ink">{c.name}</span>
-                    <span className="text-rust font-semibold whitespace-nowrap">+ {formatPen(c.over)}</span>
-                  </button>
-                  <p className="bb-body text-xs text-ink-soft">Gastaste {formatPen(c.actual)} de {formatPen(c.target)} permitido.</p>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="bb-body text-[length:var(--fs-mini)] text-ink-soft mt-3">Toca una cifra para ver los registros.</p>
-        </Card>
+    <div className="grid gap-5" data-testid="budget-status">
+      <Veredicto de={s.tone === 'good' ? 'listo' : 'resultados'} texto={s.verdict} testId="budget-verdict" />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <section className="pn grid gap-3"><header className="!mb-0"><h2 className="flex items-center gap-3"><span className="ic kpi-verde"><TrendingUp size={22} aria-hidden /></span>Ventas</h2><Pildora tono={tv}>{ventas}</Pildora></header>
+          <p className="kpi-valor">{s.sales.pct !== null ? `${Math.round(s.sales.pct)} %` : '–'}</p>
+          <Medidor p={s.sales} tono={tv} testId="budget-sales-bar" nombre="Ventas contra la meta" />
+          <p data-testid="budget-sales-text">Vendiste <button type="button" className="font-semibold underline" onClick={() => onTrace('Ventas del mes', s.sales.ids)}>{formatPen(s.sales.actual)}</button> de {formatPen(s.sales.target)}</p>
+        </section>
+        <section className="pn grid gap-3"><header className="!mb-0"><h2 className="flex items-center gap-3"><span className="ic kpi-dorado"><ShoppingCart size={22} aria-hidden /></span>Gastos</h2><Pildora tono={tg}>{gastos}</Pildora></header>
+          <p className="kpi-valor">{s.spend.target > 0 ? `${s.spend.state === 'pasado' ? '+' : ''}${formatPen(Math.abs(s.spend.diff))}` : '–'} {s.spend.target > 0 && <span className="text-base font-semibold">{s.spend.state === 'pasado' ? 'de más' : 'por gastar'}</span>}</p>
+          <Medidor p={s.spend} tono={tg} testId="budget-spend-bar" nombre="Gastos contra el máximo" />
+          <p data-testid="budget-spend-text">Gastaste <button type="button" className="font-semibold underline" onClick={() => onTrace('Gastos del mes', s.spend.ids)}>{formatPen(s.spend.actual)}</button> de {formatPen(s.spend.target)}</p>
+        </section>
+      </div>
+      <div className="grid gap-5">
+        <section className="pn"><h2>Cada unidad</h2>
+          <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" data-testid="budget-units">{s.byUnit.map((u) => { const filas: [string, Progress, [string, Tono]][] = [];
+            if (u.sales.target > 0) filas.push(['Ventas', u.sales, VENTAS[u.sales.state]]); if (u.spend.target > 0) filas.push(['Gastos', u.spend, GASTOS[u.spend.state]]);
+            return <li key={u.unitId} className="grid gap-3 content-start bg-canvas rounded-2xl p-4"><b>{u.name}</b>{filas.map(([n, p, [texto, tono]]) => <div key={n} className="grid gap-1.5">
+              <span className="flex flex-wrap items-center justify-between gap-2"><span>{n}</span><Pildora tono={tono}>{texto}</Pildora></span>
+              <Medidor p={p} tono={tono} nombre={`${n} de ${u.name}`} /><small className="kpi-nota">{formatPen(p.actual)} de {formatPen(p.target)}</small></div>)}</li>; })}</ul>
+        </section>
+        <section className="pn"><h2>¿En qué te pasaste?</h2>
+          {!s.overspent.length ? <div data-testid="budget-no-overspend"><Vacio de="listo" titulo="En nada: todo dentro del límite" /></div>
+            : <ListaBarras testId="budget-overspent" vacio="" color={COLOR_SERIE.falta} items={s.overspent.map((c) => ({ key: c.name, name: c.name, amount: c.over, ids: c.ids }))} onAbrir={(n, ids) => onTrace(`Gastos en ${n}`, ids)} />}
+        </section>
       </div>
     </div>
   );

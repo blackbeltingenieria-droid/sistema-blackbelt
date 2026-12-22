@@ -55,7 +55,7 @@ export default {
         flota: '0 8px 24px rgba(21,19,15,.14), 0 2px 6px rgba(21,19,15,.08)',
       },
       borderRadius: {
-        card: '10px',
+        card: '14px',
       },
       keyframes: {
         'bb-slide-in-right': {

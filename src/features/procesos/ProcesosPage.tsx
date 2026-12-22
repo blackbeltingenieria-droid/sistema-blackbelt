@@ -327,7 +327,7 @@ function EspacioProcesos() {
   if(conAreas) opciones.unshift({id:'areas', texto:'Áreas y costos', icono:LayoutDashboard});
   const vista = opciones.find((opcion) => opcion.id === pestana)?.id ?? 'registro';
   return (
-    <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-7" data-testid="procesos">
+    <div className="mx-auto max-w-[1240px] px-4 py-5 sm:px-6 lg:px-10 lg:py-8" data-testid="procesos">
       <PageHeader title="Procesos y calidad" subtitle={undefined}
         actions={vista !== 'areas' && vista !== 'objetivos' && vista !== 'avisos' && (vista !== 'archivos' || !esAdmin) && <MonthSelect id="procesos-mes" label="Mes de seguimiento" value={mes} months={meses} onChange={setMes} className="flex items-center gap-2 [&>label]:sr-only" />} />
       {error && <ErrorBanner message={error} onRetry={() => void cargar()} />}

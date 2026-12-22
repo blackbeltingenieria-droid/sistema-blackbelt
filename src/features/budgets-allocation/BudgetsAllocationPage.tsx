@@ -3,8 +3,10 @@
 // Pestañas: ¿Cómo voy? (por defecto) · Mis metas · Reparto de gastos comunes (CORP → unidades).
 // Misma tabla de metas del Modelo C; la comparación exacta tipo Excel sigue en "Mis metas → detalle".
 
+import { PRESENTACION } from '../../lib/demo-mode';
 import { todayIso } from '../../lib/autofill';
 import { useEffect, useMemo, useState } from 'react';
+import { CircleHelp, Copy, Gauge, Plus, Split, Target } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
 import { DataTable, type Column } from '../../components/ui/DataTable';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
@@ -33,7 +35,7 @@ import { useDialogos } from '../../components/ui/kit';
 import { Cargando } from '../../components/ui/Cargando';
 
 type Tab = 'status' | 'goals' | 'allocation';
-const btn = 'px-3 py-1.5 min-h-[36px] border border-line rounded-card bb-body text-xs hover:bg-canvas whitespace-nowrap';
+const btn = 'bt';
 
 export function BudgetsAllocationPage() {
   const [month, setMonth] = useState(currentMonth());
@@ -134,51 +136,41 @@ export function BudgetsAllocationPage() {
     },
   ];
 
-  const tabBtn = (id: Tab, label: string) => (
-    <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-      className={`flex-1 sm:flex-none min-h-[44px] px-4 py-2 bb-body text-sm -mb-px border-b-2 ${tab === id ? 'border-gold text-ink font-semibold' : 'border-transparent text-ink-soft hover:text-ink'}`}>
-      {label}
-    </button>
+  const tabBtn = (id: Tab, label: string, I: typeof Gauge) => (
+    <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}><I size={19} aria-hidden />{label}</button>
   );
 
   return (
     <div className="min-h-screen bg-canvas">
-      <div className="px-4 py-5 sm:px-6 lg:px-10 lg:py-9">
+      <div className="pg">
         <PageHeader
           title="Presupuesto"
-          subtitle="Planea cuánto vender y cuánto gastar cada mes, y mira si vas bien."
           actions={tab !== 'allocation' && (
             <button type="button" onClick={() => setForm({})} data-testid="budget-add"
-              className="flex items-center justify-center bg-gold text-ink px-4 py-2.5 min-h-[44px] sm:min-h-0 rounded-card bb-body text-sm font-semibold hover:bg-gold/90">
-              + Poner meta
+              className="bt pri">
+              <Plus size={20} aria-hidden />Poner meta
             </button>
           )}
         />
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3 items-end">
-          <MonthSelect id="bd-month" value={month} months={months} onChange={setMonth} />
-          <button type="button" onClick={() => setShowHelp((v) => !v)} aria-expanded={showHelp}
-            className="sm:col-span-2 text-left bb-body text-sm text-ink underline underline-offset-4 pb-2">
-            ¿Qué es el presupuesto y cómo se lee?
-          </button>
+        <div role="tablist" aria-label="Secciones" className="bt-tabs mb-4">
+          {tabBtn('status', '¿Cómo voy?', Gauge)}
+          {tabBtn('goals', 'Mis metas', Target)}
+          {tabBtn('allocation', 'Reparto de gastos comunes', Split)}
+        </div>
+        <div className="flex flex-wrap items-end gap-3 mb-5">
+          <div className="w-full sm:w-60"><MonthSelect id="bd-month" value={month} months={months} onChange={setMonth} /></div>
+          <button type="button" className="bt liso" onClick={() => setShowHelp((v) => !v)} aria-expanded={showHelp}><CircleHelp size={20} aria-hidden />¿Qué es el presupuesto y cómo se lee?</button>
         </div>
         {showHelp && (
           <Card className="mb-4" data-testid="budget-help">
-            <ul className="bb-body text-sm text-ink space-y-1.5">
-              <li>• <strong>El presupuesto es tu plan del mes:</strong> cuánto esperas vender y cuánto quieres gastar como máximo.</li>
-              <li>• <strong>Lo real</strong> sale solo de lo que registras en Ingresos y egresos (lo que ya cuenta).</li>
-              <li>• <strong>Ventas:</strong> vas bien si llegas a la meta. En el mes en curso se compara con lo esperado a la fecha.</li>
-              <li>• <strong>Gastos:</strong> vas bien si no pasas el máximo. Amarillo = estás cerca (90 %). Rojo = te pasaste.</li>
-              <li>• Puedes poner una meta para toda una unidad o solo para un tipo de gasto (por ejemplo, Publicidad).</li>
+            <ul className="grid gap-2">
+              <li><strong>El presupuesto es tu plan del mes:</strong> cuánto vender y cuánto gastar como máximo.</li>
+              <li><strong>Lo real</strong> sale solo de Ingresos y egresos.</li>
+              <li><strong>Ventas:</strong> vas bien si llegas a la meta. <strong>Gastos:</strong> vas bien si no pasas el máximo.</li>
             </ul>
           </Card>
         )}
-
-        <div role="tablist" aria-label="Secciones" className="flex border-b border-line mb-4">
-          {tabBtn('status', '¿Cómo voy?')}
-          {tabBtn('goals', 'Mis metas')}
-          {tabBtn('allocation', 'Reparto de gastos comunes')}
-        </div>
 
         {data.error && <ErrorBanner message={data.error} onRetry={() => void data.refetch()} />}
         {actionError && <ErrorBanner message={actionError} onClose={() => setActionError(null)} />}
@@ -193,15 +185,15 @@ export function BudgetsAllocationPage() {
           <>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <p className="bb-body text-sm text-ink-soft">Metas de {monthLabel(month).toLowerCase()}</p>
-              <button type="button" className={btn} onClick={() => void copyPrevious()}>Copiar metas del mes anterior</button>
+              <button type="button" className={btn} onClick={() => void copyPrevious()}><Copy size={18} aria-hidden />Copiar metas del mes anterior</button>
             </div>
             <Card padding="p-0" plainBelow="xl">
-              <DataTable columns={goalColumns} rows={data.comparisons} getRowKey={(r) => r.budget.id} cardsBelow="xl"
+              <DataTable inicial={PRESENTACION ? 10 : undefined} columns={goalColumns} rows={data.comparisons} getRowKey={(r) => r.budget.id} cardsBelow="xl"
                 onRowClick={(r) => setForm({ initial: { ...r.budget }, id: r.budget.id })}
                 emptyMessage="No hay metas para este mes. Pulsa «+ Poner meta» o copia las del mes anterior." />
             </Card>
             <div className="mt-3">
-              <button type="button" className="bb-body text-xs text-ink-soft underline" onClick={() => setShowDetail((v) => !v)}>
+              <button type="button" className="bt liso" onClick={() => setShowDetail((v) => !v)}>
                 {showDetail ? 'Ocultar detalle por área' : 'Ver detalle por área (como el Excel)'}
               </button>
               {showDetail && (
@@ -219,10 +211,10 @@ export function BudgetsAllocationPage() {
         {!data.loading && tab === 'allocation' && data.summary && (
           <>
             <p className="bb-body text-sm text-ink-soft mb-3">
-              Los gastos de toda la empresa (oficina, internet, apps) se reparten entre las unidades con un porcentaje,
-              para saber cuánto gana de verdad cada una. Si no lo defines, el gasto queda en la empresa y no se reparte.
+              ¿Qué parte de los gastos comunes (oficina, internet) asume cada unidad?
             </p>
             <AllocationPanel
+              units={units}
               key={month}
               month={month}
               initial={data.allocation}

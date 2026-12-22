@@ -12,6 +12,8 @@ import { KanbanToolbar, FILTER_ALL, FILTER_NO_SPRINT, type SprintFilter } from '
 import { TaskFormModal } from './components/TaskFormModal';
 import { SprintFormModal } from './components/SprintFormModal';
 import { TASK_STATUS } from '../../types/database';
+import { Cargando } from '../../components/ui/Cargando';
+import { Dibujo } from '../../components/ui/Dibujo';
 import type { Task, TaskStatus } from './types';
 
 type TaskModal = { mode: 'new'; status: TaskStatus } | { mode: 'edit'; task: Task } | null;
@@ -39,7 +41,7 @@ export function KanbanPage() {
 
   return (
     <div className="min-h-screen bg-canvas">
-      <div className="px-4 py-5 sm:px-6 lg:px-10 lg:py-9">
+      <div className="pg">
         {/* El colaborador no entra a Clientes y Proyectos: vuelve a la lista de tableros. */}
         {canAccess(user?.role, '/clients-projects') ? (
           <Link to="/clients-projects" className="bb-body text-sm text-ink-soft hover:text-ink inline-flex items-center min-h-[44px] sm:min-h-0 mb-2">
@@ -57,7 +59,7 @@ export function KanbanPage() {
             <Link to="/kanban" className="bb-body text-sm text-ink underline">Ver todos los tableros</Link>
           </div>
         ) : board.loading ? (
-          <p className="bb-body text-ink-soft py-10 text-center">Cargando tablero…</p>
+          <Cargando />
         ) : board.error ? (
           <div className="bg-paper border border-rust/40 rounded-card p-4" role="alert">
             <p className="bb-body text-sm text-rust mb-3">{board.error}</p>
@@ -67,12 +69,12 @@ export function KanbanPage() {
           </div>
         ) : (
           <>
-            <div className="mb-4">
+            <div className="mb-5 flex items-center gap-4"><Dibujo de="kanban" tam={76} className="shrink-0 max-sm:w-14" /><div className="min-w-0">
               <p className="bb-mono text-xs text-ink-soft">
-                {board.project?.code ? `${board.project.code} · ` : ''}{board.project?.clientName}
+                {board.project?.code ? `${board.project.code} · ` : ''}{board.project?.clientName?.replace(/^DEMO - /, '')}
               </p>
-              <h1 className="bb-display font-bold text-ink text-2xl break-words">{board.project?.name}</h1>
-            </div>
+              <h1 className="bb-titulo break-words">{board.project?.name?.replace(/^DEMO - /, '')}</h1>
+            </div></div>
 
             {board.actionError && (
               <div className="mb-3 bg-paper border border-rust/40 rounded-card px-3 py-2 flex items-start gap-2" role="alert">
