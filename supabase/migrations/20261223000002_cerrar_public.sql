@@ -1,4 +1,4 @@
--- NO APLICADA: requiere la aprobación de Henry. Aplicar DESPUÉS de publicar la aplicación que lee `mis_proyectos()`.
+-- APLICADA en producción el 22/12/2026, con la aprobación de Henry comunicada por el usuario. Aplicar DESPUÉS de publicar la aplicación que lee `mis_proyectos()`.
 -- Corrige T-01 (P0): `app_users_all` deja que cualquier cuenta activa lea y cambie todo `public`, incluido su propio rol.
 -- Después: Administración conserva todo; un colaborador lee su cuenta, los catálogos, sus tareas y sus horas; mueve sus tareas y registra solo sus horas.
 -- La aplicación usa `projects` si `mis_proyectos()` todavía no existe, de modo que no hay corte entre ambos pasos.

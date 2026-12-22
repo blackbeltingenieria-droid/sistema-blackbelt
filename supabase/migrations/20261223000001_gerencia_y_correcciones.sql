@@ -1,4 +1,4 @@
--- NO APLICADA: requiere la aprobación de Henry. Aplicar ANTES de publicar la versión de la aplicación que la usa.
+-- APLICADA en producción el 22/12/2026, con la aprobación de Henry comunicada por el usuario. Aplicar ANTES de publicar la versión de la aplicación que la usa.
 -- 1) Johann y Henry justifican coincidencias.  2) El responsable corrige un gasto sin volver a registrarlo.
 -- 3) Historial de cambios de Finanzas.  4) Borrar un evento completo, o nada.  5) Nombre de quien aprueba una meta.
 -- No cambia importes, estados ni registros existentes. El disparador sobre public.movements solo copia la fila anterior.
