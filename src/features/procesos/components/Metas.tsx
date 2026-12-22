@@ -1,17 +1,20 @@
 import { persistir } from '../services/plan-remoto';
-import { BalanceObjetivos } from './BalanceObjetivos';
-import { resumenMensual } from '../domain/avance';
-import { CATALOGO, CATALOGO_POR_COD } from '../domain/catalogo';
+import { CATALOGO } from '../domain/catalogo';
 import type { Indicador } from '../domain/indicadores';
 import { consolidar, semanasDe, vinculadas, sumable } from '../domain/acumulado';
 import { notificarAvance, useSeguimiento } from '../services/seguimiento-demo';
 import { SeguimientoMeta } from './SeguimientoMeta';
-import { AvanceEquipo } from './AvanceEquipo';
-import { fraccion, porcentaje } from '../domain/avance';
+import { fraccion, porcentaje, resumenAvance } from '../domain/avance';
 import { useState, type FormEvent } from 'react';
+import { ChevronLeft, ChevronRight, CircleDot, Minus, Plus } from 'lucide-react';
 import { Modal } from '../../../components/ui/kit';
+import { Anillo, Cara } from '../../../components/ui/visual';
+import { monthLabel } from '../../../lib/format';
+import { Chip, dia, plural } from '../../equipo/componentes/comun';
+import { rangoCorto as corto } from './fechas';
+import './procesos.css';
 import { todayIso } from '../../../lib/autofill';
-import { NOMBRES } from '../domain/mapa';
+import { NOMBRES, ORIGINALES } from '../domain/mapa';
 import { estado, periodo, registrarAvance, siguienteCodigo, validarObjetivo, type Frecuencia, type Objetivo, type Proceso } from '../domain/objetivos';
 import { objetivos, procesos, personas, nombre } from '../services/plan-demo';
 
@@ -19,7 +22,6 @@ type Perfil = { usuario:number; gerente:boolean };
 const boton = 'rounded-lg border border-line px-3 py-2 text-sm font-medium hover:border-gold';
 const principal = boton + ' bg-ink text-paper';
 const campo = 'bb-input mt-1 w-full';
-const caja = 'rounded-xl border border-line bg-paper p-4';
 const fecha = (v:string) => v.split('-').reverse().join('/');
 const rango = (p:{inicio:string;fin:string}) => fecha(p.inicio)+' – '+fecha(p.fin);
 
@@ -71,6 +73,7 @@ export function Metas({usuario,gerente,indicadores,alCambiar}:Perfil & { indicad
     fallo('');
   }
   const [avance,actualizar] = useState<Objetivo|null>(null);
+  const [valor,valorEn] = useState('');
   const [error,fallo] = useState('');
   const [mensaje,avisar] = useState('');
   const [tipo,tipoEn] = useState('E');
@@ -80,7 +83,7 @@ export function Metas({usuario,gerente,indicadores,alCambiar}:Perfil & { indicad
   function irA(o:Objetivo) {
     frecuenciaEn(o.frecuencia); fechaEn(o.inicio); filtrarPersona(o.responsable); filtrarProceso(o.proceso);
     filtrar(''); avisar(''); mostrar(false);
-    requestAnimationFrame(()=>document.getElementById('objetivo-'+o.id)?.scrollIntoView({block:'center'}));
+    requestAnimationFrame(()=>{ const el=document.getElementById('objetivo-'+o.id); const plegado=el?.closest('details'); if (plegado) plegado.open=true; el?.scrollIntoView({block:'center'}); });
   }
   const disponibles = procesos.filter(p=>gerente || acceso.some(o=>o.proceso===p.codigo));
   const activos = disponibles.filter(p=>!p.archivado);
@@ -88,8 +91,10 @@ export function Metas({usuario,gerente,indicadores,alCambiar}:Perfil & { indicad
   const lista = acceso.filter(o=>o.frecuencia===frecuencia && o.inicio===actual.inicio &&
     (!persona || o.responsable===persona) && (!codigo || codigo===o.proceso));
   function grupo(o:Objetivo) {
-    if (!o.avances.length) return 'Sin dato';
-    return estado(o,hoy)==='En meta'?'En meta':'Meta no alcanzada';
+    const e = estado(o,hoy);
+    if (e==='Programado') return 'Por iniciar';
+    if (!o.avances.length) return 'Sin registrar';
+    return e==='En meta'?'Cumplido':e==='Fuera de meta'?'No cumplido':'En camino';
   }
   const esperando = 'Por responder';
   const coincide = (o:Objetivo, g:string) => g===esperando
@@ -146,38 +151,74 @@ export function Metas({usuario,gerente,indicadores,alCambiar}:Perfil & { indicad
     cerrar();
   }
 
-  return <section className="space-y-4 text-sm">
-    <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="bb-display text-2xl font-semibold">{directorio?'Configurar procesos':gerente?'Objetivos del equipo':'Mis objetivos'}</h2>
-        <p className="text-ink-soft">{directorio?'El responsable se propone para las nuevas metas. Las asignaciones anteriores se conservan.':'Elija el período y registre el total alcanzado hasta hoy.'}</p></div>
-      {gerente && <div className="flex flex-wrap gap-2">
-        <button className={boton} onClick={()=>{mostrar(!directorio);avisar('')}}>{directorio?'Volver a objetivos':'Configurar procesos'}</button>
-        {directorio ? <button className={principal} onClick={()=>{tipoEn('E');configurar({codigo:'',nombre:'',descripcion:'',responsable:usuario,archivado:false})}}>Nuevo proceso</button>
-        : <button className={principal} onClick={()=>nuevo(activos.find(p=>p.codigo===codigo)??activos[0])}>Nuevo objetivo</button>}
+  const resumenLista = resumenAvance(lista);
+  const orden = ['Sin registrar','No cumplido','En camino','Por iniciar','Cumplido'];
+  const ordenadas = [...filas].sort((a,b)=>orden.indexOf(grupo(a))-orden.indexOf(grupo(b)));
+  const estados = [...orden.filter(g=>lista.some(o=>grupo(o)===g)), ...(gerente && lista.some(o=>coincide(o,esperando))?[esperando]:[])];
+  const futuro = actual.inicio>hoy;
+  const vista = avance && valor.trim()!=='' ? fraccion({...avance,avances:[{valor:Number(valor),nota:'',fecha:hoy,autor:''}]}) : null;
+
+  const abiertos=ordenadas.filter(o=>grupo(o)!=='Cumplido'), listos=ordenadas.filter(o=>grupo(o)==='Cumplido');
+  const ficha=(o:Objetivo)=>{
+    const ultimo=o.avances[0], situacion=grupo(o), parte=fraccion(o);
+    const semanas=semanasDe(o,acceso);
+    const mensual=acceso.find(m=>vinculadas(m,o));
+    const archivado=procesos.find(p=>p.codigo===o.proceso)?.archivado;
+    const falta=ultimo && Number(Math.abs(o.meta-ultimo.valor).toFixed(6));
+    const registro=semanas.length===0 && hoy>=o.inicio && <button className={'eq-btn'+(ultimo?'':' pri')} onClick={()=>{actualizar(o);valorEn(String(ultimo?.valor ?? 0))}}>{ultimo?'Actualizar avance':'Registrar avance'}</button>;
+    return <article id={'objetivo-'+o.id} className="pr-ficha" key={o.id}>
+      <header><span><Cara nombre={nombre(o.responsable)}/>{nombre(o.responsable)}</span>
+        <Chip tono={situacion==='Cumplido'?'ok':situacion==='No cumplido'?'peligro':situacion==='Sin registrar'?'alerta':''} icono={situacion==='En camino'?CircleDot:undefined}>{situacion}</Chip></header>
+      <div><h3>{o.nombre}</h3><small>{NOMBRES[o.proceso]}</small></div>
+      <div className="pr-logro"><Anillo valor={parte===null?null:100*parte} nombre="Avance">{o.menor && parte!==null?(parte?'✓':'!'):parte===null?undefined:porcentaje(parte)+'%'}</Anillo>
+        <div><span className="cifra">{ultimo?ultimo.valor.toLocaleString('es-PE'):'–'}<small> {o.menor?'de máximo':'de'} {o.meta.toLocaleString('es-PE')}</small></span>
+          <small>{o.indicador}{o.unidad==='%'?' (%)':''}</small>
+          {ultimo && situacion!=='Cumplido' && <b>{o.menor?'Se pasó por':falta===1?'Falta':'Faltan'} {falta?.toLocaleString('es-PE')}</b>}</div></div>
+      {semanas.length>0 && <div className="pr-semanas" role="group" aria-label="Semanas que suman a este mes">{[...semanas].reverse().map(s=>
+        <button key={s.id} className={!s.avances.length && s.inicio<=hoy?'falta':''} onClick={()=>irA(s)} aria-label={'Semana del '+corto(s)+': '+(s.avances[0]?.valor ?? (s.inicio>hoy?'programada':'sin registrar'))}>
+          <b>{s.avances[0]?.valor ?? '–'}</b><small>{dia(s.inicio).split(' ').slice(1).join(' ')}</small></button>)}</div>}
+      {o.responsable===usuario && registro}
+      <details><summary>Ver más{mensajes.some(m=>m.objetivo===o.id && !m.atendido && (gerente||m.destinatario===usuario))?' (hay mensajes)':''}</summary>
+        {mensual && <button className="eq-btn liso" onClick={()=>irA(mensual)}>Ver el mes: {mensual.avances[0]?.valor ?? 'sin dato'} de {mensual.meta}</button>}
+        {semanas.length>0 && <small>El total del mes es la suma de sus semanas. Toque una semana para registrarla.</small>}
+        {o.responsable!==usuario && registro}
+        {gerente && !archivado && <div className="pr-gestion">
+          {!mensual && frecuencia==='Semana' && sumable(o) && <button className="eq-btn" onClick={()=>definir({
+            ...o,id:0,frecuencia:'Mes',...periodo(o.inicio,'Mes'),meta:o.meta*4,avances:[]
+          })}>Crear meta mensual</button>}
+          {!ultimo && !mensajes.some(m=>m.objetivo===o.id) && <button className="eq-btn" onClick={()=>definir(o)}>Editar meta</button>}
+          <button className="eq-btn" onClick={()=>definir({...o,id:0,...periodo(o.inicio,frecuencia,1),avances:[]})}>{frecuencia==='Mes'?'Copiar al mes siguiente':'Copiar a la semana siguiente'}</button>
+        </div>}
+        <SeguimientoMeta o={o} usuario={usuario} gerente={gerente} semanas={semanas}/>
+      </details>
+    </article>
+  };
+
+  return <section className="eq pr">
+    <header className="eq-cab">
+      <div><h2>{directorio?'Configurar procesos':gerente?'Objetivos del equipo':'Mis objetivos'}</h2></div>
+      {gerente && <div className="eq-acciones">
+        <button className="eq-btn" onClick={()=>{mostrar(!directorio);avisar('')}}>{directorio?'Volver a objetivos':'Configurar procesos'}</button>
+        {directorio ? <button className="eq-btn pri" onClick={()=>{tipoEn('E');configurar({codigo:'',nombre:'',descripcion:'',responsable:usuario,archivado:false})}}>Nuevo proceso</button>
+        : <button className="eq-btn pri" onClick={()=>nuevo(activos.find(p=>p.codigo===codigo)??activos[0])}>Nuevo objetivo</button>}
       </div>}
     </header>
-    {!directorio && pendientes.length>0 && <div className={caja}>
-      <h3 className="font-semibold">Mensajes para usted</h3>
-      {pendientes.map(o=><button key={o.id} className="mt-2 block w-full rounded-lg bg-canvas p-3 text-left" onClick={()=>irA(o)}>
-        <strong>{o.nombre} · {o.frecuencia} del {fecha(o.inicio)} →</strong>
+    {mensaje && <p className="eq-nota ok" role="status">{mensaje}</p>}
+    {!directorio && pendientes.length>0 && <div className="eq-panel">
+      <h3>Mensajes para usted</h3>
+      <ul className="eq-filas">{pendientes.map(o=><li key={o.id}><div><b>{o.nombre}</b>
         {mensajes.filter(m=>!m.atendido && m.objetivo===o.id && m.destinatario===usuario).map(m=>
-          <span className="block" key={m.id}>{m.autor} · {m.texto} {m.plazo && '· Hasta el '+fecha(m.plazo)}</span>)}
-      </button>)}
+          <small key={m.id}>{m.autor}: {m.texto} {m.plazo && 'Hasta el '+dia(m.plazo)+'.'}</small>)}</div>
+        <button className="eq-btn" onClick={()=>irA(o)}>Responder</button></li>)}</ul>
     </div>}
-    {mensaje && <p className="rounded-lg bg-canvas p-3" role="status">{mensaje}</p>}
-    {gerente && sinMetas.length > 0 && <details className="rounded-lg border border-line px-4 py-3">
-      <summary className="cursor-pointer font-medium">Cobertura general · {activos.length-sinMetas.length} de {activos.length} procesos con objetivos · {sinMetas.length} sin objetivo {frecuencia==='Semana'?'semanal':'mensual'}</summary>
-      <p className="my-2 text-ink-soft">Todos los procesos activos del {rango(actual)}, sin aplicar filtros. Elija un proceso para definir su meta.</p>
-      <div className="flex flex-wrap gap-2">{sinMetas.map(p=><button key={p.codigo} className={boton} onClick={()=>nuevo(p)}>+ {p.codigo} · {p.nombre}</button>)}</div>
-    </details>}
-    {directorio && gerente ? <div className="grid gap-3 lg:grid-cols-2">{procesos.map(p=><article className={caja} key={p.codigo}>
-      <h3 className="text-base font-semibold">{p.codigo} · {p.nombre}{p.archivado?' · Archivado':''}</h3>
-      <p className="mb-3 text-ink-soft">{nombre(p.responsable)} · {listaProceso(p.codigo)} objetivos en el período</p>
-      <p className="mb-2">{p.descripcion}</p>
-      <div className="flex flex-wrap gap-2">
-        {!p.archivado && <button className={boton} onClick={()=>nuevo(p)}>Crear objetivo</button>}
-        <button className={boton} onClick={()=>configurar(p)}>Editar proceso</button>
-        {!originales.has(p.codigo) && <button className={boton} disabled={guardando} onClick={async()=>{
+    {directorio && gerente ? <div className="pr-fichas">{procesos.map(p=><article className="pr-ficha" key={p.codigo}>
+      <h3>{p.nombre}{p.archivado?' · Archivado':''}</h3>
+      <small>{p.codigo}. {nombre(p.responsable)}. {plural(listaProceso(p.codigo),'objetivo','objetivos')} en el período</small>
+      {p.descripcion && <p>{p.descripcion}</p>}
+      <div className="eq-acciones">
+        {!p.archivado && <button className="eq-btn" onClick={()=>nuevo(p)}>Crear objetivo</button>}
+        <button className="eq-btn liso" onClick={()=>configurar(p)}>Editar</button>
+        {!ORIGINALES.has(p.codigo) && <button className="eq-btn liso" disabled={guardando} onClick={async()=>{
           guardarEstado(true);
           try { await persistir('proceso',{...p,archivado:!p.archivado}); }
           catch (err) { avisar((err as Error).message); return; }
@@ -186,69 +227,38 @@ export function Metas({usuario,gerente,indicadores,alCambiar}:Perfil & { indicad
         }}>{p.archivado?'Reactivar':'Archivar'}</button>}
       </div>
     </article>)}</div> : <>
-      <div className="flex flex-wrap items-center gap-2">
-        {(['Semana','Mes'] as const).map(f=><button key={f} aria-pressed={frecuencia===f} className={frecuencia===f?principal:boton} onClick={()=>{frecuenciaEn(f);fechaEn(hoy);filtrar('');avisar('')}}>{f}</button>)}
-        <button aria-label="Período anterior" className={boton} onClick={()=>mover(-1)}>←</button>
-        <span className="font-medium">{rango(actual)}</span>
-        <button aria-label="Período siguiente" className={boton} onClick={()=>mover(1)}>→</button>
-        {!(actual.inicio<=hoy && hoy<=actual.fin) && <button className={boton} onClick={()=>mover(0)}>Hoy</button>}
-        {gerente && <select aria-label="Filtrar responsable" className={boton} value={persona} onChange={e=>{filtrarPersona(+e.target.value);filtrar('')}}><option value="">Todo el equipo</option>{opciones}</select>}
-        <select aria-label="Filtrar proceso" className={boton+' max-w-full'} value={codigo} onChange={e=>{filtrarProceso(e.target.value);filtrar('')}}><option value="">Todos los procesos</option>
-          {disponibles.map(p=><option key={p.codigo} value={p.codigo}>{p.codigo} · {p.nombre}</option>)}</select>
+      <div className="pr-periodo">
+        <div className="pr-pares">{(['Semana','Mes'] as const).map(f=><button key={f} aria-pressed={frecuencia===f} onClick={()=>{frecuenciaEn(f);fechaEn(hoy);filtrar('');avisar('')}}>{f}</button>)}</div>
+        <div className="pr-fecha">
+          <button aria-label="Período anterior" className="eq-btn" onClick={()=>mover(-1)}><ChevronLeft size={20} aria-hidden/></button>
+          <b>{frecuencia==='Mes'?monthLabel(actual.inicio.slice(0,7)):corto(actual)}</b>
+          <button aria-label="Período siguiente" className="eq-btn" onClick={()=>mover(1)}><ChevronRight size={20} aria-hidden/></button>
+          {!(actual.inicio<=hoy && hoy<=actual.fin) && <button className="eq-btn hoy" onClick={()=>mover(0)}>Hoy</button>}
+        </div>
+        <select aria-label="Filtrar proceso" value={codigo} onChange={e=>{filtrarProceso(e.target.value);filtrar('')}}><option value="">Todos los procesos</option>
+          {disponibles.map(p=><option key={p.codigo} value={p.codigo}>{p.nombre}</option>)}</select>
       </div>
-      {gerente && frecuencia==='Mes' && <BalanceObjetivos mes={actual.inicio.slice(0,7)} resumen={resumenMensual(objetivos,actual.inicio.slice(0,7))}/>}
-      {gerente && <AvanceEquipo lista={lista} persona={persona} futuro={actual.inicio>hoy}
-        elegir={id=>{filtrarPersona(id);filtrar('');avisar('')}} />}
-      <div className="flex flex-wrap items-center gap-2" aria-label="Filtrar detalle por estado">
-        {['','En meta','Meta no alcanzada','Sin dato',...(gerente?[esperando]:[])].map(g=>
-          <button key={g} aria-pressed={g===filtro} className={g===filtro?principal:boton} onClick={()=>filtrar(g===filtro?'':g)}>
-            {g||'Todos'} ({g?lista.filter(o=>coincide(o,g)).length:lista.length})
-          </button>)}
-      </div>
-      <p className="text-xs text-ink-soft">Los totales semanales se suman al mes del lunes de cada semana si coinciden el proceso, el responsable, el indicador y la unidad. {gerente && frecuencia==='Mes' && 'Los filtros solo cambian el detalle. E.01.I01 se actualiza con todas las metas mensuales.'}</p>
-      {!filas.length && <p className={caja}>{filtro||persona||codigo?<button className="underline" onClick={()=>{filtrar('');filtrarPersona(0);filtrarProceso('')}}>Sin coincidencias. Quitar filtros</button>:gerente?'No hay metas. Cree un objetivo o copie uno del período anterior.':'Aún no tiene objetivos asignados para este período.'}</p>}
-      <div className="grid gap-3 lg:grid-cols-2">{filas.map(o=>{
-        const ultimo=o.avances[0], situacion=estado(o,hoy), avanceObjetivo=fraccion(o);
-        const semanas=semanasDe(o,acceso);
-        const mensual=acceso.find(m=>vinculadas(m,o));
-        const procesoActual=procesos.find(p=>p.codigo===o.proceso);
-        return <article id={'objetivo-'+o.id} className={caja+' min-w-0 break-words'} key={o.id}>
-          <div className="flex flex-wrap justify-between gap-1 text-ink-soft"><span>{o.proceso} · {NOMBRES[o.proceso]} · {nombre(o.responsable)}</span>
-            <strong className={situacion==='En meta'?'text-ok':hoy>o.fin?'text-peligro':'text-ink'}>{situacion}</strong></div>
-          <h3 className="mt-3 text-lg font-semibold">{o.nombre}</h3>
-          {o.codigoIndicador && CATALOGO_POR_COD.has(o.codigoIndicador) && <p className="text-xs text-ink-soft">{o.codigoIndicador}{o.codigoIndicador==='E.01.I01'?' · Cumplimiento de objetivos':''}</p>}
-          <p>{o.indicador} · {o.menor?'Máximo':'Mínimo'} {o.meta} {o.unidad}</p>
-          <p className="my-3 text-base font-medium">{ultimo?'Actual · '+ultimo.valor+' '+o.unidad:'Sin avance registrado'}
-            {ultimo && grupo(o)!=='En meta' && ' · '+(o.menor?'Exceso de ':'Faltan ')+Number(Math.abs(o.meta-ultimo.valor).toFixed(6))}</p>
-          {!o.menor && avanceObjetivo !== null && <div className="mb-3 flex items-center gap-3">
-            <progress aria-label="Avance" className="h-2 min-w-0 flex-1 accent-ink" max={1} value={avanceObjetivo}/>
-            <strong>{porcentaje(avanceObjetivo)} %</strong>
-          </div>}
-          {semanas.length>0 && <div className="mb-3 rounded-lg bg-canvas p-3">
-            <strong>Suma automática de semanas</strong>
-            <span className="block text-xs">{semanas.filter(s=>s.avances.length).length} de {semanas.length} semanas con datos</span>
-            <p className="mb-1 text-xs">Seleccione una semana para registrar o corregir su total.</p>
-            {semanas.map(s=><button key={s.id} onClick={()=>irA(s)} className="flex w-full flex-wrap justify-between gap-1 py-1 text-left underline">
-              <span>{rango(s)}</span><span>{s.avances[0]?.valor ?? (s.inicio>hoy?'Programada':'Sin registrar')} →</span>
-            </button>)}
-            {objetivos.find(m=>m.id===o.id)?.avances.length ? <p>La suma semanal sustituye el dato manual cuando hay avances. El historial conserva el dato anterior.</p> : null}
-          </div>}
-          {mensual && <button className="mb-3 block text-left underline" onClick={()=>irA(mensual)}>
-            Ver mes del {fecha(mensual.inicio)} · {mensual.avances[0]?.valor ?? 'Sin dato'} de {mensual.meta} {o.unidad} →
-          </button>}
-          <div className="flex flex-wrap gap-2">
-            {semanas.length===0 && hoy>=o.inicio && <button className={principal} onClick={()=>actualizar(o)}>{ultimo?'Actualizar avance':'Registrar avance'}</button>}
-            {gerente && !procesoActual?.archivado && <>
-              {!mensual && frecuencia==='Semana' && sumable(o) && <button className={boton} onClick={()=>definir({
-                ...o,id:0,frecuencia:'Mes',...periodo(o.inicio,'Mes'),meta:o.meta*4,avances:[]
-              })}>Crear meta mensual</button>}
-              {!ultimo && !mensajes.some(m=>m.objetivo===o.id) && <button className={boton} onClick={()=>definir(o)}>Editar meta</button>}
-              <button className={boton} onClick={()=>definir({...o,id:0,...periodo(o.inicio,frecuencia,1),avances:[]})}>{frecuencia==='Mes'?'Copiar al mes siguiente':'Copiar a la semana siguiente'}</button>
-            </>}
-          </div>
-          <SeguimientoMeta o={o} usuario={usuario} gerente={gerente} semanas={semanas}/>
-        </article>
-      })}</div>
+      {lista.length>0 && <div className="pr-resumen" role="region" aria-label="Resumen de objetivos">
+        <Anillo tam={112} valor={futuro||resumenLista.total===resumenLista.sinDato?null:100*resumenLista.cumplidos/resumenLista.total} nombre="Objetivos cumplidos">{resumenLista.cumplidos}/{resumenLista.total}</Anillo>
+        <div><h3>{futuro?'Por iniciar':resumenLista.cumplidos===resumenLista.total?'Todos cumplidos':plural(resumenLista.cumplidos,'objetivo cumplido','objetivos cumplidos')}</h3>
+          <div className="pr-filtros" role="group" aria-label="Filtrar por estado">{estados.map(g=>
+            <button key={g} aria-pressed={g===filtro} onClick={()=>filtrar(g===filtro?'':g)}>{g} <span>{lista.filter(o=>coincide(o,g)).length}</span></button>)}</div></div>
+      </div>}
+      {gerente && <div className="pr-gente" role="group" aria-label="Avance por responsable">{personas.map(p=>{
+        const r=resumenAvance(acceso.filter(o=>o.frecuencia===frecuencia && o.inicio===actual.inicio && o.responsable===p.id && (!codigo || codigo===o.proceso)));
+        return <button key={p.id} aria-pressed={persona===p.id} onClick={()=>{filtrarPersona(persona===p.id?0:p.id);filtrar('');avisar('')}}>
+          <Anillo tam={52} valor={futuro?null:r.avance} nombre={'Avance de '+p.nombre}>{p.nombre[0]}{p.nombre[1]}</Anillo>
+          <span><b>{p.nombre}</b><small>{r.total?r.cumplidos+' de '+r.total:'Sin objetivos'}</small></span></button>;
+      })}</div>}
+      {!filas.length && <p className="eq-panel">{filtro||persona||codigo?<button className="eq-btn" onClick={()=>{filtrar('');filtrarPersona(0);filtrarProceso('')}}>Sin coincidencias. Quitar filtros</button>:gerente?'No hay objetivos en este período. Cree uno o cópielo del período anterior.':'Aún no tiene objetivos en este período.'}</p>}
+      {abiertos.length>0 && <div className="pr-fichas">{abiertos.map(ficha)}</div>}
+      {listos.length>0 && <details className="ac-grupo" key={frecuencia+actual.inicio+persona+filtro} open={!abiertos.length}><summary>{plural(listos.length,'cumplido','cumplidos')}</summary><div className="pr-fichas">{listos.map(ficha)}</div></details>}
+      {gerente && sinMetas.length > 0 && <details>
+        <summary>{plural(sinMetas.length,'proceso','procesos')} sin objetivo {frecuencia==='Semana'?'esta semana':'este mes'}</summary>
+        <div className="pr-gestion">{sinMetas.map(p=><button key={p.codigo} className="eq-btn" onClick={()=>nuevo(p)}>+ {p.nombre}</button>)}</div>
+      </details>}
+      <details><summary>Cómo se calcula</summary>
+        <p className="eq-suave eq-intro">Cada objetivo pesa igual y cuenta hasta el 100 % de su meta. Los que faltan registrar no suman avance. Las semanas se suman al mes en que cae su lunes, si coinciden el proceso, la persona, el indicador y la unidad. {gerente && 'El resultado de todos los objetivos del mes alimenta el indicador E.01.I01.'}</p></details>
     </>}
     <Modal abierto={!!(proceso||meta||avance)} titulo={proceso?proceso.codigo?'Editar proceso':'Nuevo proceso':meta?meta.id?'Editar meta':'Nuevo objetivo':'Registrar avance'} onCerrar={()=>{if (!guardando) cerrar()}} ancho="max-w-xl">
       <form onSubmit={guardar} className="grid gap-3 text-sm sm:grid-cols-2 [&>*]:min-w-0">
@@ -302,13 +312,18 @@ export function Metas({usuario,gerente,indicadores,alCambiar}:Perfil & { indicad
           <p className="sm:col-span-2 text-xs">Revise la meta sugerida antes de guardar. La suma automática usa la última cifra de cada semana. Los porcentajes y límites máximos se registran por separado.</p>
           <p className="sm:col-span-2">La meta queda fija tras el primer avance. Para repetirla, copie el objetivo al siguiente período.</p>
         </>}
-        {avance && <>
-          <p className="sm:col-span-2"><strong>{avance.indicador} · {avance.menor?'Máximo':'Mínimo'} {avance.meta} {avance.unidad}</strong><br/>{rango(avance)} · {nombre(avance.responsable)}</p>
-          <label className="sm:col-span-2">Total alcanzado en el período ({avance.unidad})<input required type="number" min="0" step="any" name="valor" className={campo} defaultValue={avance.avances[0]?.valor}/></label>
-          <p className="sm:col-span-2">{procesos.find(p=>p.codigo===avance.proceso)?.descripcion}</p>
-          <p className="sm:col-span-2">Si llevaba 3 y completó 2 más, escriba 5. El valor anterior se conserva en el historial.</p>
-          <label className="sm:col-span-2">Nota o enlace de evidencia (opcional)<textarea name="nota" className={campo}/></label>
-        </>}
+        {avance && <div className="eq eq-form sm:col-span-2">
+          <p><b>{avance.nombre}</b><small>{nombre(avance.responsable)}, {corto(avance)}</small></p>
+          <label htmlFor="total-alcanzado">¿Cuánto lleva en total? ({avance.unidad})</label>
+          <div className="pr-paso">
+            <button type="button" className="eq-btn" aria-label="Restar uno" disabled={!(Number(valor)>0)} onClick={()=>valorEn(String(Math.max(0,Number(valor)-1)))}><Minus size={24} aria-hidden/></button>
+            <input id="total-alcanzado" required type="number" inputMode="decimal" min="0" step="any" name="valor" value={valor} onChange={e=>valorEn(e.target.value)} onFocus={e=>e.target.select()}/>
+            <button type="button" className="eq-btn" aria-label="Sumar uno" onClick={()=>valorEn(String(Number(valor)+1))}><Plus size={24} aria-hidden/></button>
+          </div>
+          <div className="pr-vista" aria-live="polite"><Anillo valor={vista===null?null:100*vista} nombre="Avance con este total">{vista===null?undefined:avance.menor?(vista?'✓':'!'):porcentaje(vista)+'%'}</Anillo>
+            <span><b>{vista===1?'Cumple la meta':vista===null?'Escriba el total':avance.menor?'Pasa el máximo':'En camino'}</b><small>{avance.menor?'Máximo':'Meta'}: {avance.meta} {avance.unidad}</small></span></div>
+          <label>Nota o enlace (opcional)<textarea name="nota" rows={2}/></label>
+        </div>}
         {error && <p role="alert" className="text-peligro sm:col-span-2">{error}</p>}
         <button className={principal+' sm:col-span-2'} type="submit" disabled={guardando}>{guardando?'Guardando…':avance?'Guardar avance':meta?'Guardar objetivo':'Guardar proceso'}</button>
       </form>
@@ -322,4 +337,3 @@ export function Metas({usuario,gerente,indicadores,alCambiar}:Perfil & { indicad
     return acceso.filter(o=>o.proceso===c && o.inicio===actual.inicio && o.frecuencia===frecuencia).length;
   }
 }
-const originales = new Set(Object.keys(NOMBRES));

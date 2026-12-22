@@ -5,6 +5,7 @@ import { ROLE_CODE } from '../../types/database';
 import type { RoleCode } from './types';
 
 export const ROUTE_ACCESS: Record<string, RoleCode[]> = {
+  '/inicio':           [ROLE_CODE.ADMIN],
   '/dashboard':        [ROLE_CODE.ADMIN],
   '/clients-projects': [ROLE_CODE.ADMIN],
   '/movements':        [ROLE_CODE.ADMIN],
@@ -30,5 +31,5 @@ export function canAccess(role: RoleCode | null | undefined, path: string): bool
 
 /** Página de inicio de cada rol. */
 export function homeFor(role: RoleCode): string {
-  return role === ROLE_CODE.ADMIN ? '/dashboard' : '/my';
+  return role === ROLE_CODE.ADMIN ? '/inicio' : '/my';
 }

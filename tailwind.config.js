@@ -25,10 +25,10 @@ export default {
           backlog:    '#E4DFD3',
           por_hacer:  '#D8B13A',
           en_curso:   '#C9742E',
-          en_revision:'#6E8B55',
+          en_revision:'#3F6B2A',
           hecho:      '#15130F',
           // map project statuses to belt colors
-          activo:     '#6E8B55',
+          activo:     '#3F6B2A',
           finalizado: '#15130F',
           cancelado:  '#B0532A',
         },
@@ -55,7 +55,7 @@ export default {
         flota: '0 8px 24px rgba(21,19,15,.14), 0 2px 6px rgba(21,19,15,.08)',
       },
       borderRadius: {
-        card: '10px',
+        card: '14px',
       },
       keyframes: {
         'bb-slide-in-right': {

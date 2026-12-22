@@ -4,6 +4,7 @@
 
 import { calcBalances } from '../domain/balance';
 import { supabase } from '../../../lib/supabase';
+import { todas } from '../../../lib/paginar';
 import type { DbClient, DbProject, DbProjectPayment } from '../../../types/database';
 import type {
   BusinessUnit,
@@ -56,6 +57,13 @@ export async function getClients(): Promise<Client[]> {
   return (data ?? []) as Client[];
 }
 
+/** Proyectos de quien consulta. Vacío mientras la base no tenga la función. */
+export async function misProyectos(): Promise<{ id: number; code: string | null; name: string; status: string }[]> {
+  const { data, error } = await sb().rpc('mis_proyectos');
+  if (error && error.code !== 'PGRST202') throw new Error('No se pudieron leer sus proyectos.');
+  return data ?? [];
+}
+
 // ─── getProjectRows — for the listing table ───────────────────────────────────
 export async function getProjectRows(): Promise<ProjectRow[]> {
   if (!isSupabaseConfigured()) {
@@ -66,13 +74,19 @@ export async function getProjectRows(): Promise<ProjectRow[]> {
     sb().from('projects').select('*').order('id'),
     sb().from('clients').select('*'),
     sb().from('business_units').select('*'),
-    sb().from('project_payments').select('*'),
+    todas<DbProjectPayment>((desde, hasta) => sb().from('project_payments').select('*', { count: 'exact' }).order('id').range(desde, hasta)),
   ]);
 
   if (projectsRes.error) throw new Error(`getProjectRows/projects: ${projectsRes.error.message}`);
   if (clientsRes.error)  throw new Error(`getProjectRows/clients: ${clientsRes.error.message}`);
   if (busUnitsRes.error) throw new Error(`getProjectRows/business_units: ${busUnitsRes.error.message}`);
   if (paymentsRes.error) throw new Error(`getProjectRows/payments: ${paymentsRes.error.message}`);
+
+  // Un colaborador no lee la tabla de proyectos: recibe solo los suyos, sin cliente ni importes.
+  if (!projectsRes.data?.length) return (await misProyectos()).map((p) => ({
+    id: p.id, code: p.code, projectName: p.name, status: p.status as DbProject['status'], clientId: 0, clientName: '', businessUnitId: 0, businessUnitCode: '',
+    businessUnitName: '', businessUnitColor: '#15130F', contractedAmount: 0, paidAmount: 0, pendingBalance: 0,
+  }));
 
   return buildProjectRows(
     (projectsRes.data ?? []) as DbProject[],

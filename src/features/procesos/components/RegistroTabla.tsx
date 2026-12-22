@@ -282,7 +282,7 @@ export function RegistroTabla({ confirmacionEnPagina, tabla, filas, casos, reuni
             {visibles.map((f, i) => (
               <tr key={String(f[def.clave ?? 'id'] ?? i)} className="border-t border-line">
                 {tabla === 'seguimiento' && <td className="px-4 py-2 whitespace-nowrap font-medium">{estadoPlan(f)}</td>}
-                {columnas.map((c) => <td key={c.key} className="px-4 py-2 align-top">{mostrar(c, f[c.key], casos, reuniones)}</td>)}
+                {columnas.map((c) => <td key={c.key} className="px-4 py-2 align-top">{tabla === 'metas' && c.key === 'estado' && f.aprobada_nombre ? `Aprobada por ${f.aprobada_nombre}` : mostrar(c, f[c.key], casos, reuniones)}</td>)}
                 <td className="px-2 py-1 whitespace-nowrap text-right">
                   {puedeEditar(f) && <button type="button" aria-label="Editar" onClick={() => editar(f)} className="w-9 h-9 inline-flex items-center justify-center rounded-full hover:bg-canvas"><Pencil size={16} aria-hidden /></button>}
                   {esAdmin && <button type="button" aria-label="Eliminar" onClick={() => void borrar(f)} className="w-9 h-9 inline-flex items-center justify-center rounded-full hover:bg-canvas text-peligro"><Trash2 size={16} aria-hidden /></button>}

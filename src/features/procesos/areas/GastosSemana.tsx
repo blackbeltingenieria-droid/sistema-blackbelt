@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link2, Receipt } from 'lucide-react';
 import { getCostCategories } from '../../catalogs/services/catalog-service';
 import type { CostCategory } from '../../catalogs/types';
 import { type GastoPanel, disponible, estado, vinculado, type Gasto } from './gastos';
@@ -16,21 +17,21 @@ export function GastosSemana({a,semana,hoy,movimientos,gastos,cambiar}:Props){
   const max=hoy<ultimo?hoy:ultimo;
   const nuevo=()=>cambiar([...gastos,{concepto:'',importe:'',fecha:hoy>=semana&&hoy<=max&&Date.parse(hoy)-Date.parse(semana)<7*86400000?hoy:semana,categoria:0,metodo:'',numero:''}]);
   return <section className="gastos-semana">
-    <h3>Gastos de la semana</h3>{error&&<small role="alert">No se pudieron cargar las categorías.</small>}
+    <h3>¿Hubo gastos?</h3>{error&&<small role="alert">No se pudieron cargar las categorías.</small>}
     {actuales.map(m=><div className="gasto-ficha" key={m.id}><b>{m.detail} · {soles(m.amount)}</b>
-      <small>{m.movement_code} · {estado(m)}{m.operacion&&' · Op. '+m.operacion}</small>
+      <small>{estado(m)}</small>
       {m.status==='BORRADOR'&&m.vinculo?.observacion&&<p>{m.vinculo.observacion}</p>}</div>)}
     {gastos.map((g,i)=>{
       const editar=(c:Partial<Gasto>)=>cambiar(gastos.map((x,j)=>i===j?{...x,...c}:x));
       return <div key={i} className="gasto-ficha">
-        <div className="fila"><b>{'id' in g?'Vincular sin duplicar':'Nuevo borrador'}</b>
+        <div className="fila"><b>{'id' in g?'Gasto ya registrado':'Gasto nuevo'}</b>
           <button type="button" className="enlace" onClick={()=>cambiar(gastos.filter((_,j)=>i!==j))}>Quitar</button></div>
-        {'id' in g?<label>Gasto del área en Finanzas · mismo mes
+        {'id' in g?<label>¿Cuál es?
           <select aria-label="Gasto de Finanzas" required value={g.id||''} onChange={e=>editar({id:+e.target.value})}>
             <option value="">Seleccione un movimiento</option>
             {opciones.filter(m=>m.id===g.id||!gastos.some(x=>'id' in x&&x.id===m.id)).map(m=>
               <option key={m.id} value={m.id}>{soles(m.amount)} · {m.detail} · {fecha(m.movement_date)} · {estado(m)} · {m.movement_code}{m.operacion&&' · Op. '+m.operacion}</option>)}
-          </select></label>:<>
+          </select></label>:<><div className="gasto-campos">
           <label>Concepto<input required maxLength={140} value={g.concepto} onChange={e=>editar({concepto:e.target.value})} placeholder="Ej. Publicidad en Facebook"/></label>
           <label>Monto (S/)<input type="number" required step=".01" min=".01" value={g.importe} onChange={e=>editar({importe:e.target.value})}/></label>
           <label>Fecha del gasto<input type="date" required min={mes+'-01'} max={max} value={g.fecha} onChange={e=>editar({fecha:e.target.value})}/></label>
@@ -39,16 +40,15 @@ export function GastosSemana({a,semana,hoy,movimientos,gastos,cambiar}:Props){
           <label>Método de pago<select value={g.metodo} onChange={e=>editar({metodo:e.target.value})}>
             <option value="">Sin especificar</option>{['Transferencia','Efectivo','Yape','Tarjeta','Plin'].map(m=><option key={m} value={m.toUpperCase()}>{m}</option>)}</select></label>
           <label>Número de operación bancaria (opcional)<input maxLength={60} value={g.operacion??''} onChange={e=>editar({operacion:e.target.value})} placeholder="Tal como figura en el banco"/></label>
-          <small>Si coinciden la fecha, el concepto y el importe, indique una operación distinta para que Henry la revise.</small>
-          <label>Número de comprobante (opcional)<input maxLength={50} value={g.numero} onChange={e=>editar({numero:e.target.value})}/></label>
+          <label>Número de comprobante (opcional)<input maxLength={50} value={g.numero} onChange={e=>editar({numero:e.target.value})}/></label></div>
           <label>Adjuntar comprobante (opcional)<input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e=>{editar({archivo:e.target.files?.[0]});e.target.value=''}}/></label>
           {g.archivo&&<button type="button" className="enlace" onClick={()=>editar({archivo:undefined})}>Quitar archivo</button>}
-          <small>{g.archivo?.name||'PDF, JPG o PNG hasta 5 MB'} · Acceso privado de Gerencia</small>
+          <small>{g.archivo?.name||'PDF, JPG o PNG hasta 5 MB'}. Solo lo ve Gerencia.</small>
         </>}
       </div>;
     })}
-    <div className="acciones"><button type="button" className="linea" onClick={nuevo}>+ Nuevo gasto</button>
-      <button type="button" className="linea" disabled={!opciones.length} onClick={()=>cambiar([...gastos,{id:0}])}>Vincular existente</button></div>
-    <small>{!opciones.length?'No hay gastos disponibles del área este mes. ':''}{gastos.length?'Al guardar la semana, Finanzas recibirá los gastos nuevos para revisión.':'Si no tuvo gastos, continúe con la meta.'}</small>
+    <div className="acciones"><button type="button" className="linea" onClick={nuevo}><Receipt size={20} aria-hidden/>Nuevo gasto</button>
+      <button type="button" className="linea" disabled={!opciones.length} onClick={()=>cambiar([...gastos,{id:0}])}><Link2 size={20} aria-hidden/>Vincular existente</button></div>
+    {gastos.length>0&&<small>Al guardar, Gerencia recibirá los gastos nuevos para validarlos.</small>}
   </section>;
 }

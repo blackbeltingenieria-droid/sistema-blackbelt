@@ -1,8 +1,13 @@
+import { todas } from '../../../lib/paginar';
 import { cargarPlan, objetivos } from './plan-demo';
 import cierre from './cierre-demo.json';
 import { revisar } from '../domain/revision';
-import { calcularIndicadores } from '../domain/indicadores';
-import { CIERRE_DEMO } from '../../../lib/demo-mode';
+import { calcularIndicadores, reemplazarMeta } from '../domain/indicadores';
+import { CIERRE_DEMO, PRESENTACION } from '../../../lib/demo-mode';
+import { mesDeLosEjemplos, trasladar } from '../../../lib/reloj';
+import { validaGastos } from '../../equipo/datos/servicio';
+import { addMonths, todayIso } from '../../../lib/autofill';
+import { conservar, leerDemo } from '../../equipo/datos/almacen';
 import type { AuthUser } from '../../auth/types';
 import { acceso } from './perfiles';
 import { permite } from '../domain/acceso';
@@ -28,15 +33,17 @@ const TODAS: NombreTabla[] = ['contactos', 'casos', 'partes', 'entregas', 'encue
 let memoria: Record<NombreTabla, Registro[]> | null = null;
 function mem(): Record<NombreTabla, Registro[]> {
   if (!memoria) {
-    memoria = DEMO_MODE ? datosDemo() : Object.fromEntries(TODAS.map((t) => [t, []])) as unknown as Record<NombreTabla, Registro[]>;
+    const previo = leerDemo<{ memoria: Record<NombreTabla, Registro[]>; actas: Acta[] }>('procesos');
+    if (previo?.memoria) { actas.push(...previo.actas); memoria = previo.memoria; return memoria; }
+    memoria = DEMO_MODE ? trasladar(datosDemo()) : Object.fromEntries(TODAS.map((t) => [t, []])) as unknown as Record<NombreTabla, Registro[]>;
     if (CIERRE_DEMO) {
-      for (const [nombre, filas] of Object.entries(cierre.cambios)) {
+      for (const [nombre, filas] of Object.entries(trasladar(cierre.cambios))) {
         const tabla = nombre as NombreTabla;
         memoria[tabla] = [...structuredClone(filas), ...memoria[tabla].filter(f => !filas.some(r => r.id === f.id))];
       }
-      const periodo = '2026-12';
-      const indicadores = calcularIndicadores({...memoria, plan:objetivos}, periodo, '2026-12-15');
-      actas.push({ id:'demo-diciembre', periodo, autor:'Henry · Demo', creada_en:'2026-12-15T15:00:00Z',
+      const periodo = mesDeLosEjemplos();
+      const indicadores = calcularIndicadores({...memoria, plan:objetivos}, periodo, periodo + '-15');
+      actas.push({ id:'demo-diciembre', periodo, autor:'Henry · Demo', creada_en:periodo + '-15T15:00:00Z',
         decisiones:cierre.decisiones, filas:structuredClone(revisar(indicadores, memoria.seguimiento, periodo)) });
     }
   }
@@ -71,9 +78,9 @@ async function listar(tabla: NombreTabla, actor: Awaited<ReturnType<typeof acces
     const { key, asc } = def.orden;
     return filas.sort((a, b) => (String(a[key] ?? '') < String(b[key] ?? '') ? (asc ? -1 : 1) : (asc ? 1 : -1)));
   }
-  const { data, error } = await db().from(tabla).select('*').order(def.orden.key, { ascending: def.orden.asc });
+  const { data, error } = await todas<Registro>((desde, hasta) => db().from(tabla).select('*', { count: 'exact' }).order(def.orden.key, { ascending: def.orden.asc }).order(def.clave ?? 'id').range(desde, hasta));
   if (error) throw traducirError(tabla, error.message, error.code);
-  return (data ?? []) as Registro[];
+  return data;
 }
 
 export async function guardar(user: AuthUser, tabla: NombreTabla, registro: Registro): Promise<Registro> {
@@ -100,6 +107,11 @@ export async function guardar(user: AuthUser, tabla: NombreTabla, registro: Regi
       const j = filas.findIndex((f, k) => k !== i && mismaUnica(f));
       if (j >= 0) throw new Error(DUPLICADO);
     }
+    if (tabla === 'metas' && PRESENTACION && limpio.estado === 'aprobada' && !validaGastos(user.id)) {
+      const igual = i >= 0 && filas[i].estado === 'aprobada' && ['verde', 'amarillo', 'sentido'].every((k) => String(filas[i][k]) === String(limpio[k]));
+      if (!igual) throw new Error('Solo Gerencia aprueba una meta o cambia una aprobada. Guárdela como provisional.');
+    }
+    if (i >= 0 && tabla === 'metas') { filas[i] = reemplazarMeta(filas[i], limpio, addMonths(todayIso().slice(0, 7) + '-01', -1).slice(0, 7)); return filas[i]; }
     if (i >= 0) { filas[i] = { ...filas[i], ...limpio }; return filas[i]; }
     const nuevo = clave === 'id' ? { ...limpio, id: Math.max(0, ...filas.map((f) => Number(f.id) || 0)) + 1 } : limpio;
     filas.push(nuevo); return nuevo;
@@ -133,6 +145,7 @@ export async function cargarDatos(user: AuthUser): Promise<Datos & { gerente: bo
 }
 
 const actas: Acta[] = [];
+if (PRESENTACION) conservar('procesos', () => (memoria ? { memoria, actas } : leerDemo('procesos')));
 
 export async function listarActas(user: AuthUser, periodo: string): Promise<Acta[]> {
   if (!(await acceso(user)).gerente) return [];

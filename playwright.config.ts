@@ -19,10 +19,12 @@ export default defineConfig({
     { name: 'desktop-1280', use: { ...use, viewport: { width: 1280, height: 800 } } },
   ],
   // 5173: datos reales del Excel · 5174: modo demo · 5175: modo vacío (para cargar el Excel por la página)
+  // 5179: demo completa con equipo e investigación
   webServer: [
     { command: 'npm run dev -- --host 127.0.0.1 --port 5173', url: 'http://127.0.0.1:5173', reuseExistingServer: true, timeout: 60_000 },
-    { command: 'npm run dev:demo -- --host 127.0.0.1 --port 5174', url: 'http://127.0.0.1:5174', reuseExistingServer: true, timeout: 60_000 },
+    { command: 'npm run dev:demo -- --host 127.0.0.1 --port 5174', url: 'http://127.0.0.1:5174', reuseExistingServer: true, timeout: 60_000, env: { VITE_SIMULACION: '' } },
     { command: 'npm run dev:vacio -- --host 127.0.0.1 --port 5175', url: 'http://127.0.0.1:5175', reuseExistingServer: true, timeout: 60_000 },
     { command: 'npm run dev:login -- --host 127.0.0.1 --port 5176', url: 'http://127.0.0.1:5176', reuseExistingServer: true, timeout: 60_000 },
+    { command: 'npm run dev:demo -- --host 127.0.0.1 --port 5179', url: 'http://127.0.0.1:5179', reuseExistingServer: true, timeout: 60_000 },
   ],
 });

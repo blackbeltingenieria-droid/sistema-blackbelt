@@ -1,13 +1,14 @@
+import { useValidaGastos } from '../../equipo/datos/servicio';
 import { useAuth } from '../../auth/hooks/useAuth';
 import type { DatosBanco } from '../types';
 export function DatosOperacion({v,patch,error,bloqueada}:{v:DatosBanco;patch:(c:DatosBanco)=>void;error:string|null;bloqueada:boolean}){
-  const {user}=useAuth();
+  const {user}=useAuth(),gerencia=useValidaGastos(user?.id);
   return <div className="space-y-2">
     <label className="bb-label">Número de operación bancaria
       <input className="bb-input" maxLength={60} value={v.operacion??''} readOnly={bloqueada}
         placeholder="Opcional · conserve los ceros iniciales" onChange={e=>patch({operacion:e.target.value})}/>
     </label>
-    {user?.role==='admin'&&user.id===1&&<details open={!!v.justificacion||error?.includes('coincidente')||undefined}>
+    {gerencia&&<details open={!!v.justificacion||error?.includes('coincidente')||undefined}>
       <summary className="cursor-pointer text-sm">Justificar un gasto coincidente</summary>
       <label className="bb-label">¿Qué distingue esta operación?
         <textarea className="bb-input" maxLength={400} value={v.justificacion??''}

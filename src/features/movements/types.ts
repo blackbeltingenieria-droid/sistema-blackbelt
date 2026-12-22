@@ -29,8 +29,20 @@ export type ControlStatus = (typeof CONTROL_STATUS)[keyof typeof CONTROL_STATUS]
  * Es la única forma que consumen presupuestos, resultados, caja y dashboard.
  */
 export type VinculoGasto = { tarea:string; semana:string; persona:string; nombre?:string; observacion?:string };
-export type DatosBanco={operacion?:string;justificacion?:string;justificada_el?:string};
+/** Comprobante de la demo: se conserva la imagen si es pequeña; siempre su nombre, tipo y tamaño. */
+export interface Adjunto { nombre: string; tipo: string; tamano: number; datos: string | null }
+export interface PasoGasto { fecha: string; actorId: number; accion: string; detalle: string }
+/** Origen de un gasto que nació en Procesos o Investigación, y su recorrido hasta quedar validado. */
+export type VinculoDemo = {
+  tarea: string; semana: string; persona: string; personaId?: number; proyectoId?: number | null;
+  /** El movimiento ya existía en Finanzas: solo se enlazó, no se creó otro. */
+  existente?: boolean;
+  archivo?: Adjunto; observacion?: string; anulado?: string; historial?: PasoGasto[];
+};
+export type DatosBanco={operacion?:string;justificacion?:string;justificada_el?:string;justificada_por?:string};
 export interface EnrichedMovement extends DbMovement, DatosBanco {
+  procesoDemo?: VinculoDemo;
+  /** Vínculo real con la semana de Procesos (Supabase). */
   vinculo?: VinculoGasto;
   unitCode: string;     // UN01…UN05 | CORP (de business_unit_id)
   mes: string;          // 'AAAA-MM' (calculado)

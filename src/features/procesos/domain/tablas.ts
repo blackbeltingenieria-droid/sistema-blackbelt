@@ -238,7 +238,7 @@ export const TABLAS: Record<NombreTabla, DefTabla> = {
   },
   metas: {
     tabla: 'metas', formato: 'IN', titulo: 'Metas de los indicadores', proceso: 'E.01', clave: 'indicador',
-    descripcion: 'Cualquiera puede proponer una meta provisional; Henry la aprueba después de la línea base. Sin meta, el indicador se muestra sin semáforo.',
+    descripcion: 'Cualquiera puede proponer una meta provisional; Gerencia la aprueba después de la línea base. Sin meta, el indicador se muestra sin semáforo.',
     orden: { key: 'indicador', asc: true },
     campos: [
       { key: 'indicador', label: 'Indicador', tipo: 'opcion', requerido: true, enLista: true, opciones: CATALOGO.map(opcionIndicador) },
@@ -246,7 +246,7 @@ export const TABLAS: Record<NombreTabla, DefTabla> = {
       { key: 'verde', label: 'Verde desde', tipo: 'numero', requerido: true, enLista: true },
       { key: 'amarillo', label: 'Amarillo desde', tipo: 'numero', requerido: true, enLista: true, ayuda: 'Peor que esto es rojo' },
       { key: 'estado', label: 'Estado', tipo: 'opcion', requerido: true, enLista: true, soloAdmin: true,
-        opciones: [{ valor: 'provisional', texto: 'Provisional' }, { valor: 'aprobada', texto: 'Aprobada por Henry' }],
+        opciones: [{ valor: 'provisional', texto: 'Provisional' }, { valor: 'aprobada', texto: 'Aprobada por Gerencia' }],
         ayuda: 'Solo el Administrador aprueba una meta.' },
     ],
   },
@@ -258,7 +258,7 @@ export const TABLAS: Record<NombreTabla, DefTabla> = {
       { key: 'indicador', label: 'Indicador', tipo: 'opcion', requerido: true, enLista: true, opciones: MANUALES.map(opcionIndicador) },
       { key: 'periodo', label: 'Mes', tipo: 'mes', requerido: true, enLista: true, ayuda: 'Seleccione el mes que corresponde a los resultados.' },
       { key: 'valor', label: 'Valor', tipo: 'numero', requerido: true, enLista: true },
-      { key: 'numerador', label: 'Numerador', tipo: 'numero', min: 0, ayuda: 'Opcional: p. ej. hitos cobrados a tiempo.' },
+      { key: 'numerador', label: 'Numerador', tipo: 'numero', ayuda: 'Opcional: p. ej. hitos cobrados a tiempo.' },
       { key: 'denominador', label: 'Denominador', tipo: 'numero', min: 0, ayuda: 'Opcional: p. ej. hitos vencidos.' },
       { key: 'comentario', label: 'Comentario', tipo: 'textoLargo', enLista: true },
     ],
@@ -292,7 +292,7 @@ export function validar(def: DefTabla, r: Registro): string | null {
   if (def.tabla === 'mediciones') {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(r.periodo))) return 'Mes: usa el formato AAAA-MM';
     const ind = CATALOGO_POR_COD.get(String(r.indicador));
-    if (ind?.unidad === '%' && (Number(r.valor) < 0 || Number(r.valor) > 100)) return 'Valor: un porcentaje va de 0 a 100';
+    if (ind?.unidad === '%' && (Number(r.valor) > 100 || (Number(r.valor) < 0 && !/margen/i.test(ind.nombre)))) return 'Valor: un porcentaje va de 0 a 100';
     if (ind?.cod === 'E.03.I02' && (r.numerador != null && r.numerador !== '' || r.denominador != null && r.denominador !== '')) {
       if (r.numerador == null || r.numerador === '' || !Number.isInteger(Number(r.denominador)) || Number(r.denominador) <= 0)
         return 'Indique la inversión y una cantidad de contratos mayor que cero';

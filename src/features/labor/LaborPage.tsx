@@ -4,6 +4,8 @@
 // "Pagar" registra un egreso normal enlazado al contrato: cuenta en caja y resultados al instante.
 
 import { type FormEvent, useMemo, useState } from 'react';
+import { AlarmClock, BadgeCheck, Copy, Handshake, HandCoins, Hourglass, Pencil, Plus } from 'lucide-react';
+import { BarraDe, Cara, COLOR_SERIE, Pildora, Vacio, Veredicto } from '../../components/ui/visual';
 import { Card } from '../../components/ui/Card';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
 import { KpiCard } from '../../components/ui/KpiCard';
@@ -16,20 +18,16 @@ import { PAYMENT_METHODS } from '../movements/domain/quick-entry';
 import { TraceModal } from '../movements/components/TraceModal';
 import { LaborContractModal } from './components/LaborContractModal';
 import { LABOR_STATUS_TEXT, buildLaborReport, type LaborRow, type LaborStatus } from './domain/labor';
-import { useLabor } from './hooks/useLabor';
+import { useLabor } from './hooks/useLabor';
+
 import { Cargando } from '../../components/ui/Cargando';
 import { useTablaAdaptable } from '../../components/ui/tabla-adaptable';
 import {
   createLaborContract, deleteLaborContract, registerLaborPayment, renewMonthly, undoLaborPayment, updateLaborContract,
 } from './services/labor-service';
 
-const btn = 'px-3 py-1.5 min-h-[36px] border border-line rounded-card bb-body text-xs hover:bg-canvas whitespace-nowrap';
-const STATUS_COLOR: Record<LaborStatus, string> = {
-  vencido: 'bg-rust text-paper',
-  por_vencer: 'bg-belt-por_hacer text-ink',
-  pendiente: 'bg-canvas text-ink border border-line',
-  pagado: 'bg-belt-en_revision text-paper',
-};
+const btn = 'bt';
+const TONO: Record<LaborStatus, 'ok' | 'alerta' | 'peligro' | ''> = { vencido: 'peligro', por_vencer: 'alerta', pendiente: '', pagado: 'ok' };
 type Filter = 'todos' | 'falta' | 'vencidos' | 'pagados';
 
 function whenText(r: LaborRow): string {
@@ -85,14 +83,13 @@ export function LaborPage() {
 
   return (
     <div className="min-h-screen bg-canvas">
-      <div className="px-4 py-5 sm:px-6 lg:px-10 lg:py-9">
+      <div className="pg">
         <PageHeader
           title="Mano de obra"
-          subtitle="Lo acordado con cada colaborador, lo que ya se le pagó y lo que falta."
           actions={
             <button type="button" data-testid="labor-open" onClick={() => setModal({})}
-              className="flex items-center justify-center bg-gold text-ink px-4 py-2.5 min-h-[44px] sm:min-h-0 rounded-card bb-body text-sm font-semibold hover:bg-gold/90">
-              + Nuevo contrato
+              className="bt pri">
+              <Plus size={20} aria-hidden />Nuevo contrato
             </button>
           }
         />
@@ -113,29 +110,21 @@ export function LaborPage() {
 
         {!loading && (
           <div className="space-y-4">
-            <Card>
-              <p className="bb-label-xs text-ink-soft">¿Cuánto debo a mi equipo?</p>
-              <p className={`bb-display font-semibold text-xl sm:text-2xl mt-1 ${report.totals.pending > 0 ? 'text-rust' : 'text-belt-en_revision'}`} data-testid="labor-headline">
-                {report.rows.length === 0 ? 'Aún no hay contratos de mano de obra'
-                  : report.totals.pending > 0 ? `Falta pagar ${formatPen(report.totals.pending)}` : 'Todo pagado'}
-              </p>
-              <ul className="mt-3 space-y-1" data-testid="labor-phrases">
-                {report.phrases.map((p) => <li key={p} className="bb-body text-sm text-ink">• {p}</li>)}
-              </ul>
-            </Card>
+            <Veredicto de="dinero" sobre={report.totals.workersOwed ? `A ${report.totals.workersOwed} ${report.totals.workersOwed === 1 ? 'persona' : 'personas'}` : 'Pagos al equipo'} testId="labor-headline"
+              texto={report.rows.length === 0 ? 'Aún no hay contratos de mano de obra' : report.totals.pending > 0 ? `Falta pagar ${formatPen(report.totals.pending)}` : 'Todo pagado'} />
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" data-testid="labor-kpis">
-              <KpiCard label="Monto requerido" value={formatPen(report.totals.agreed)} subtext="Lo acordado" />
-              <KpiCard label="Monto pagado" value={formatPen(report.totals.paid)} valueColor="text-belt-en_revision" subtext="Ya salió de caja" />
-              <KpiCard label="Falta pagar" value={formatPen(report.totals.pending)} valueColor={report.totals.pending > 0 ? 'text-rust' : 'text-ink'} subtext={`${report.totals.workersOwed} colaborador${report.totals.workersOwed === 1 ? '' : 'es'}`} />
-              <KpiCard label="Vencido" value={formatPen(report.totals.overdue)} valueColor={report.totals.overdue > 0 ? 'text-rust' : 'text-ink'} subtext="Ya pasó la fecha" />
+              <KpiCard label="Acordado" value={formatPen(report.totals.agreed)} icono={Handshake} tono="azul" />
+              <KpiCard label="Pagado" value={formatPen(report.totals.paid)} icono={BadgeCheck} tono="verde" />
+              <KpiCard label="Falta" value={formatPen(report.totals.pending)} icono={Hourglass} tono="dorado" />
+              <KpiCard label="Vencido" value={formatPen(report.totals.overdue)} icono={AlarmClock} tono={report.totals.overdue > 0 ? 'rojo' : 'gris'} />
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center gap-2">
               <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar">
                 {([['todos', 'Todos'], ['falta', 'Falta pagar'], ['vencidos', 'Vencidos'], ['pagados', 'Pagados']] as [Filter, string][]).map(([k, label]) => (
                   <button key={k} type="button" aria-pressed={filter === k} data-testid={`labor-filter-${k}`} onClick={() => setFilter(k)}
-                    className={`px-3 py-1.5 min-h-[36px] rounded-card border bb-body text-xs ${filter === k ? 'border-ink bg-ink text-paper' : 'border-line bg-paper text-ink'}`}>
+                    className="bt op">
                     {label} ({counts[k]})
                   </button>
                 ))}
@@ -145,7 +134,7 @@ export function LaborPage() {
             </div>
 
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start" data-testid="labor-list">
-              {rows.length === 0 && <p className="bb-body text-sm text-ink-soft">No hay contratos con ese filtro.</p>}
+              {rows.length === 0 && <div className="pn xl:col-span-2"><Vacio de="manoObra" titulo={report.rows.length ? 'Nadie en este grupo' : 'Registre el primer contrato'} /></div>}
               {rows.map((r) => {
                 const c = r.contract;
                 const code = projectCode(c.project_id);
@@ -153,12 +142,10 @@ export function LaborPage() {
                   <Card key={c.id}>
                     <div data-testid="labor-row" data-worker={c.worker_name}>
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="bb-body text-sm font-semibold text-ink break-words">{c.worker_name}{c.worker_doc && <span className="bb-mono text-[length:var(--fs-mini)] text-ink-soft ml-2">{c.worker_doc}</span>}</p>
-                          <p className="bb-body text-xs text-ink-soft break-words">{c.service} · {c.contract_type === 'MENSUAL' ? 'Mensual' : 'Por proyecto'}</p>
-                          <p className="bb-body text-xs text-ink-soft break-words">Para: {c.client_label ?? unitName(c.business_unit_id)}{code ? ` (${code})` : ''} · {c.code}</p>
-                        </div>
-                        <span className={`bb-mono text-[length:var(--fs-mini)] px-2 py-0.5 rounded-full whitespace-nowrap ${STATUS_COLOR[r.status]}`} data-testid="labor-status">{LABOR_STATUS_TEXT[r.status]}</span>
+                        <div className="flex items-center gap-3 min-w-0 flex-1"><Cara nombre={c.worker_name} />
+                          <div className="min-w-0"><p className="font-semibold text-ink break-words">{c.worker_name}</p>
+                            <p className="kpi-nota break-words">{c.service}, {c.contract_type === 'MENSUAL' ? 'mensual' : 'por proyecto'}</p></div></div>
+                        <span data-testid="labor-status"><Pildora tono={TONO[r.status]}>{LABOR_STATUS_TEXT[r.status]}</Pildora></span>
                       </div>
 
                       <dl className="grid grid-cols-3 gap-2 mt-3">
@@ -166,15 +153,14 @@ export function LaborPage() {
                         <div><dt className="bb-label-xs text-ink-soft">Pagado</dt><dd className="bb-mono text-sm text-belt-en_revision" data-testid="labor-paid">{formatPen(r.paid)}</dd></div>
                         <div><dt className="bb-label-xs text-ink-soft">Falta</dt><dd className={`bb-mono text-sm font-semibold ${r.pending > 0 ? 'text-rust' : 'text-ink'}`} data-testid="labor-pending">{formatPen(r.pending)}</dd></div>
                       </dl>
-                      <div className="h-2 bg-canvas rounded-full mt-2 overflow-hidden"><div className="h-full bg-belt-en_revision rounded-full" style={{ width: `${r.paidPct}%` }} /></div>
-                      <p className="bb-body text-xs text-ink-soft mt-1">
-                        {formatDateShort(c.start_date)} → {formatDateShort(c.end_date)} · <span className={r.status === 'vencido' ? 'text-rust' : ''}>{whenText(r)}</span>
-                      </p>
+                      <div className="mt-3"><BarraDe valor={r.paidPct} max={100} color={COLOR_SERIE.entra} /></div>
+                      <p className={`kpi-nota mt-2 ${r.status === 'vencido' ? '!text-peligro font-semibold' : ''}`}>{whenText(r)}</p>
                       {r.owedRegistered > 0 && <p className="bb-body text-xs text-rust mt-1">Hay {formatPen(r.owedRegistered)} anotado como "lo debo" sin pagar.</p>}
 
+                      <details className="mt-2"><summary>Datos del contrato</summary><p className="kpi-nota">{c.code}. {formatDateShort(c.start_date)} al {formatDateShort(c.end_date)}. Para {c.client_label ?? unitName(c.business_unit_id)}{code ? ` (${code})` : ''}.{c.worker_doc ? ` Documento ${c.worker_doc}.` : ''}</p></details>
                       {r.payments.length + r.unpaid.length > 0 && (
                         <details className="mt-2">
-                          <summary className="bb-body text-xs text-ink cursor-pointer">Pagos hechos ({r.payments.length + r.unpaid.length})</summary>
+                          <summary>Pagos hechos ({r.payments.length + r.unpaid.length})</summary>
                           <ul className="mt-1 space-y-1" data-testid="labor-payments">
                             {[...r.payments, ...r.unpaid].map((p) => (
                               <li key={p.id} className="bb-body text-xs text-ink-soft flex flex-wrap items-center justify-between gap-x-2">
@@ -200,14 +186,14 @@ export function LaborPage() {
 
                       <div className="flex flex-wrap gap-2 mt-3">
                         {r.pending > 0 && (
-                          <button type="button" className="px-3 py-1.5 min-h-[36px] bg-gold text-ink rounded-card bb-body text-xs font-semibold" data-testid="labor-pay"
+                          <button type="button" className="bt pri" data-testid="labor-pay"
                             onClick={() => setPayFor(payFor === c.id ? null : c.id)}>
-                            Pagar · falta {formatPen(r.pending)}
+                            <HandCoins size={19} aria-hidden />Pagar
                           </button>
                         )}
-                        <button type="button" className={btn} onClick={() => setModal({ editing: c })}>Editar</button>
+                        <button type="button" className={btn} onClick={() => setModal({ editing: c })}><Pencil size={17} aria-hidden />Editar</button>
                         {c.contract_type === 'MENSUAL' && (
-                          <button type="button" className={btn} onClick={() => void run(() => renewMonthly(c), `Se creó el contrato del mes siguiente para ${c.worker_name}.`)}>Repetir el próximo mes</button>
+                          <button type="button" className={btn} onClick={() => void run(() => renewMonthly(c), `Se creó el contrato del mes siguiente para ${c.worker_name}.`)}><Copy size={17} aria-hidden />Repetir el próximo mes</button>
                         )}
                         {confirmDelete === c.id ? (
                           <span className="flex flex-wrap items-center gap-2">
@@ -217,7 +203,7 @@ export function LaborPage() {
                             <button type="button" className={btn} onClick={() => setConfirmDelete(null)}>No</button>
                           </span>
                         ) : (
-                          <button type="button" className={`${btn} text-rust`} onClick={() => setConfirmDelete(c.id)}>Quitar</button>
+                          <button type="button" className={`${btn} liso text-rust`} onClick={() => setConfirmDelete(c.id)}>Quitar</button>
                         )}
                       </div>
 
@@ -321,20 +307,20 @@ function LaborPayForm({ row, lastMethod, onSave, onCancel }: {
       </p>
       <div className="grid grid-cols-2 gap-2">
         <button type="button" aria-pressed={settled} onClick={() => setSettled(true)}
-          className={`px-2.5 py-1.5 rounded-card border bb-body text-xs ${settled ? 'border-ink bg-ink text-paper' : 'border-line bg-paper text-ink'}`}>Ya le pagué</button>
+          className="bt op">Ya le pagué</button>
         <button type="button" aria-pressed={!settled} onClick={() => setSettled(false)}
-          className={`px-2.5 py-1.5 rounded-card border bb-body text-xs ${!settled ? 'border-ink bg-ink text-paper' : 'border-line bg-paper text-ink'}`}>Aún lo debo</button>
+          className="bt op">Aún lo debo</button>
       </div>
       {settled && (
         <div className="flex flex-wrap gap-2">
           {PAYMENT_METHODS.map((m) => (
             <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(method === m ? null : m)}
-              className={`px-2.5 py-1.5 rounded-card border bb-body text-xs ${method === m ? 'border-ink bg-ink text-paper' : 'border-line bg-paper text-ink'}`}>{m}</button>
+              className="bt op">{m}</button>
           ))}
         </div>
       )}
       <div className="flex gap-2">
-        <button type="submit" className="px-4 py-2 bg-gold text-ink rounded-card bb-body text-sm font-semibold">Guardar pago</button>
+        <button type="submit" className="bt pri">Guardar pago</button>
         <button type="button" className={btn} onClick={onCancel}>Cancelar</button>
       </div>
     </form>

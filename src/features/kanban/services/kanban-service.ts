@@ -3,6 +3,8 @@
 // Sin Supabase configurado (desarrollo local) opera sobre datos de ejemplo en memoria.
 
 import { isSupabaseConfigured, supabase } from '../../../lib/supabase';
+import { todas } from '../../../lib/paginar';
+import { misProyectos } from '../../clients-projects/services/project-service';
 import type { DbTask } from '../../../types/database';
 import { SEED_CLIENTS, SEED_PROJECTS } from '../../clients-projects/services/seed-data';
 import { SEED_SPECIALISTS, SEED_SPRINTS, SEED_TASKS } from './seed-data';
@@ -55,6 +57,7 @@ export async function getKanbanProjects(): Promise<KanbanProject[]> {
     .select('id, code, name, status, clients(name)')
     .order('id');
   if (error) throw toError('getKanbanProjects', error);
+  if (!data?.length) return (await misProyectos()).map((p) => ({ ...p, clientName: '' }));
 
   return ((data ?? []) as { id: number; code: string | null; name: string; status: string; clients: { name: string } | null }[])
     .map((p) => ({ id: p.id, code: p.code, name: p.name, status: p.status, clientName: p.clients?.name ?? '—' }));
@@ -79,7 +82,7 @@ export async function getTaskCountsByProject(): Promise<Record<number, { total: 
   if (!isSupabaseConfigured()) {
     rows = mem.tasks;
   } else {
-    const { data, error } = await sb().from('tasks').select('project_id, status');
+    const { data, error } = await todas((desde, hasta) => sb().from('tasks').select('project_id, status', { count: 'exact' }).order('id').range(desde, hasta));
     if (error) throw toError('getTaskCountsByProject', error);
     rows = (data ?? []) as { project_id: number; status: TaskStatus }[];
   }
@@ -95,7 +98,7 @@ export async function getTaskCountsByProject(): Promise<Record<number, { total: 
 /** Todas las tareas del equipo (resumen del Admin). */
 export async function getAllTasks(): Promise<Task[]> {
   if (!isSupabaseConfigured()) return mem.tasks.map((t) => ({ ...t }));
-  const { data, error } = await sb().from('tasks').select('*').order('id');
+  const { data, error } = await todas((desde, hasta) => sb().from('tasks').select('*', { count: 'exact' }).order('id').range(desde, hasta));
   if (error) throw toError('getAllTasks', error);
   return (data ?? []) as Task[];
 }

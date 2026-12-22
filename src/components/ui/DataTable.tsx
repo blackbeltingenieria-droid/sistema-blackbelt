@@ -12,7 +12,7 @@
 //   action    → botón de acción al pie de la tarjeta
 //   hidden    → no se muestra en tarjeta (usar solo si el dato ya aparece en otra columna)
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { DataTableCard } from './DataTableCard';
 
 export type MobileRole = 'title' | 'highlight' | 'key' | 'detail' | 'action' | 'hidden';
@@ -38,6 +38,8 @@ interface DataTableProps<T> {
   emptyMessage?: string;
   /** Ancho mínimo desde el cual se usa tabla; por debajo, tarjetas. Default: md (768px). */
   cardsBelow?: CardsBelow;
+  /** Filas que se muestran al abrir; el resto aparece con «Mostrar más». Sin valor, todas. */
+  inicial?: number;
 }
 
 // Clases literales (Tailwind necesita verlas completas para generarlas)
@@ -54,12 +56,15 @@ const SHOW_TABLE: Record<CardsBelow, string> = {
 
 export function DataTable<T>({
   columns,
-  rows,
+  rows: todas,
   getRowKey,
   onRowClick,
   emptyMessage = 'Sin datos',
   cardsBelow = 'md',
+  inicial,
 }: DataTableProps<T>) {
+  const [tope, ampliar] = useState(inicial ?? Infinity);
+  const rows = todas.slice(0, tope);
   return (
     <>
       {/* Vista tarjetas (pantallas angostas) */}
@@ -127,6 +132,13 @@ export function DataTable<T>({
           </tbody>
         </table>
       </div>
+      {todas.length > rows.length && (
+        <div className="p-4 text-center">
+          <button type="button" className="min-h-[44px] px-4 border border-line rounded-card bb-body text-sm font-medium hover:border-ink" onClick={() => ampliar(tope + (inicial ?? 50))}>
+            Mostrar más ({todas.length - rows.length} restantes)
+          </button>
+        </div>
+      )}
     </>
   );
 }

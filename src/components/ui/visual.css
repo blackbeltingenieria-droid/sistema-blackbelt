@@ -1,0 +1,8 @@
+.vi-anillo { position: relative; display: inline-grid; place-items: center; flex: none; font-weight: 650; font-variant-numeric: tabular-nums; }
+.vi-anillo svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.vi-anillo circle { fill: none; stroke-width: 11; } .vi-anillo .riel { stroke: #E1DBCD; } .vi-anillo .arco { stroke: #B98516; stroke-linecap: round; transition: stroke-dasharray .35s ease; } .vi-anillo .arco.lleno { stroke: #1E7F4F; }
+.vi-cara { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #F5EAD0; color: #5A410B; font-weight: 650; font-size: 15px; flex: none; }
+.vi-monto { white-space: nowrap; font-variant-numeric: tabular-nums; } .vi-monto .cent { font-size: .62em; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .vi-anillo .arco { transition: none; } }
+.vi-paso { display: grid; align-content: start; gap: 8px; min-width: 0; } .vi-paso > label { font-weight: 650; font-size: 18px; } .vi-paso > div { display: grid; grid-template-columns: 60px minmax(0, 1fr) 60px; gap: 8px; } .vi-paso .bt { min-height: 64px; padding: 0; } .vi-paso small { font-size: 15px; color: #5C574B; }
+.vi-paso input { width: 100%; min-width: 0; min-height: 64px !important; text-align: center; font-size: 32px !important; font-weight: 650 !important; font-variant-numeric: tabular-nums; border: 1px solid #8A8374; border-radius: 10px; background: #fff; appearance: textfield; } .vi-paso input::-webkit-inner-spin-button { display: none; }

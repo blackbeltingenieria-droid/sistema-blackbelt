@@ -5,6 +5,9 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/hooks/useAuth';
 import { useKanbanProjects } from './hooks/useKanbanProjects';
 import { StatusChip } from '../../components/ui/StatusChip';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { Anillo, Vacio } from '../../components/ui/visual';
+import { Cargando } from '../../components/ui/Cargando';
 import type { ProjectStatus } from '../../types/database';
 
 export function KanbanHomePage() {
@@ -14,12 +17,11 @@ export function KanbanHomePage() {
 
   return (
     <div className="min-h-screen bg-canvas">
-      <div className="px-4 py-5 sm:px-6 lg:px-10 lg:py-9">
-        <h1 className="bb-display font-bold text-ink text-2xl">Kanban</h1>
-        <p className="bb-body text-sm text-ink-soft mb-5">{mine === null ? 'Elige un proyecto para ver su tablero.' : 'Estos son los proyectos donde tienes tareas asignadas.'}</p>
+      <div className="pg">
+        <PageHeader title="Kanban" subtitle={mine === null ? undefined : 'Los proyectos donde tiene tareas.'} />
 
         {loading ? (
-          <p className="bb-body text-ink-soft py-10 text-center">Cargando proyectos…</p>
+          <Cargando />
         ) : error ? (
           <div className="bg-paper border border-rust/40 rounded-card p-4" role="alert">
             <p className="bb-body text-sm text-rust mb-3">{error}</p>
@@ -28,24 +30,23 @@ export function KanbanHomePage() {
             </button>
           </div>
         ) : projects.length === 0 ? (
-          <p className="bb-body text-ink-soft py-10 text-center">Aún no hay proyectos.</p>
+          <div className="pn"><Vacio de="kanban" titulo="Aún no hay proyectos" /></div>
         ) : (
-          <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-            {projects.map((p) => {
+          <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {[...projects].sort((a, b) => Number(b.status === 'activo') - Number(a.status === 'activo')).map((p) => {
               const c = counts[p.id] ?? { total: 0, done: 0 };
               return (
                 <li key={p.id}>
                   <Link
                     to={`/kanban/${p.id}`}
-                    className="block bg-paper border border-line rounded-card p-4 min-h-[44px] hover:border-ink transition-colors"
+                    className="flex items-center gap-4 h-full pn hover:border-ink transition-colors"
                   >
-                    <div className="flex items-start justify-between gap-2 mb-1">
-                      <p className="bb-mono text-xs text-ink-soft">{p.code ?? `#${p.id}`}</p>
-                      <StatusChip status={p.status as ProjectStatus} />
-                    </div>
-                    <p className="bb-display font-bold text-ink break-words">{p.name}</p>
-                    <p className="bb-body text-sm text-ink-soft mb-2">{p.clientName}</p>
-                    <p className="bb-mono text-xs text-ink">{c.done}/{c.total} tareas hechas</p>
+                    <Anillo tam={78} nombre="Tareas hechas" valor={c.total ? (c.done / c.total) * 100 : null}>{c.total ? `${c.done}/${c.total}` : '—'}</Anillo>
+                    <span className="min-w-0 grid gap-1.5 justify-items-start">
+                      <b className="text-lg leading-snug break-words">{p.name.replace(/^DEMO - /, '')}</b>
+                      <span className="kpi-nota">{p.clientName.replace(/^DEMO - /, '')}</span>
+                      <span className="flex flex-wrap items-center gap-2"><StatusChip status={p.status as ProjectStatus} />{!c.total && <span className="kpi-nota">Sin tareas</span>}</span>
+                    </span>
                   </Link>
                 </li>
               );

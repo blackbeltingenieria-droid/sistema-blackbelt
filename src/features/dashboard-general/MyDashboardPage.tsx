@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card } from '../../components/ui/Card';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
+import { CircleCheck, Clock, Hourglass, ListTodo } from 'lucide-react';
 import { KpiCard } from '../../components/ui/KpiCard';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { StatusChip } from '../../components/ui/StatusChip';
@@ -18,7 +19,8 @@ import { KANBAN_COLUMNS, type Task } from '../kanban/types';
 import { totalHours } from '../work-hours/hours-summary';
 import { getWorkHours } from '../work-hours/services/work-hours-service';
 import type { AdminOverview } from './domain/admin-overview';
-import { getAdminOverview } from './services/admin-overview-service';
+import { getAdminOverview } from './services/admin-overview-service';
+
 import { Cargando } from '../../components/ui/Cargando';
 
 function AdminSummary({ data }: { data: AdminOverview }) {
@@ -83,7 +85,7 @@ export function MyDashboardPage() {
 
   return (
     <div className="min-h-screen bg-canvas">
-      <div className="px-4 py-5 sm:px-6 lg:px-10 lg:py-9">
+      <div className="pg">
         <PageHeader
           title="Mi panel"
           subtitle={user ? (isAdmin ? `Hola, ${user.fullName.replace(/^DEMO - /, '').split(' ')[0]}. Así va la empresa.` : `Hola, ${user.fullName.replace(/^DEMO - /, '').split(' ')[0]}. Esto es lo tuyo.`) : undefined}
@@ -105,10 +107,10 @@ export function MyDashboardPage() {
           <section aria-labelledby="my-work" data-testid="my-work">
             {isAdmin && <h2 id="my-work" className="bb-display font-semibold text-ink text-base mb-2">Mis tareas y horas</h2>}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-              <KpiCard label="Tareas abiertas" value={String(open.length)} />
-              <KpiCard label="Hechas" value={String(tasks.length - open.length)} />
-              <KpiCard label="Horas del mes" value={`${monthHours} h`} />
-              <KpiCard label="Horas totales" value={`${totalHours(hours)} h`} />
+              <KpiCard icono={ListTodo} tono="dorado" label="Tareas abiertas" value={String(open.length)} />
+              <KpiCard icono={CircleCheck} tono="verde" label="Hechas" value={String(tasks.length - open.length)} />
+              <KpiCard icono={Clock} tono="azul" label="Horas del mes" value={`${monthHours} h`} />
+              <KpiCard icono={Hourglass} tono="morado" label="Horas totales" value={`${totalHours(hours)} h`} />
             </div>
 
             <Card>

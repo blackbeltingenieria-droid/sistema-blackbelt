@@ -17,10 +17,11 @@ import { createSpecialist, setSpecialistActive, updateSpecialist } from '../kanb
 import type { Specialist } from '../kanban/types';
 import { useUsers } from './hooks/useUsers';
 import { createUser, linkSpecialist, setUserActive, type UserRow } from './services/user-service';
-import { MIN_PASSWORD, setLoginPassword, validatePassword } from '../auth/services/login-service';
+import { MIN_PASSWORD, setLoginPassword, validatePassword } from '../auth/services/login-service';
+
 import { Cargando } from '../../components/ui/Cargando';
 
-const btn = 'px-3 py-1.5 min-h-[36px] border border-line rounded-card bb-body text-xs hover:bg-canvas whitespace-nowrap';
+const btn = 'bt';
 const primary = 'min-h-[44px] sm:min-h-0 px-5 py-2.5 bg-gold text-ink rounded-card bb-body text-sm font-semibold hover:bg-gold/90';
 
 interface SpecialistForm { id?: number; fullName: string; specialty: string; email: string; giveAccess: boolean; role: RoleCode; password: string }
@@ -199,13 +200,13 @@ export function UsersPage() {
 
   return (
     <div className="min-h-screen bg-canvas">
-      <div className="px-4 py-5 sm:px-6 lg:px-10 lg:py-9">
+      <div className="pg">
         <PageHeader
           title="Equipo"
           subtitle="Las personas que trabajan (especialistas) y quién puede entrar al sistema (usuarios)."
           actions={
             <button type="button" data-testid="add-specialist" onClick={() => setSpecForm(specForm ? null : { ...EMPTY_SPEC })}
-              className="flex items-center justify-center bg-gold text-ink px-4 py-2.5 min-h-[44px] sm:min-h-0 rounded-card bb-body text-sm font-semibold hover:bg-gold/90">
+              className="bt pri">
               {specForm && !specForm.id ? 'Cerrar' : '+ Agregar especialista'}
             </button>
           }

@@ -4,6 +4,7 @@
 import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { getLoginUsers, readStoredUserId, storeUserId } from './services/auth-service';
 import { PASSWORD_LOGIN, onSignedOut, passwordSignIn, passwordSignOut, sessionEmail } from './services/login-service';
+import { abrirSesion } from '../equipo/datos/servicio';
 import type { AuthUser } from './types';
 
 export interface AuthValue {
@@ -64,6 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const found = users.find((u) => u.id === userId) ?? null;
     setUser(found);
     storeUserId(found ? found.id : null);
+    if (found) abrirSesion(found.id);
   }, [users]);
 
   const signInWithPassword = useCallback(async (email: string, password: string) => {
@@ -94,6 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const next = list.find((u) => u.id === wanted) ?? null;
     setUser(next);
     storeUserId(next ? next.id : null);
+    if (next && selectId !== undefined) abrirSesion(next.id);
   }, [user]);
 
   const value = useMemo<AuthValue>(

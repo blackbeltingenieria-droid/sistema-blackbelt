@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react';
 import { Card } from '../../components/ui/Card';
 import { DataTable, type Column } from '../../components/ui/DataTable';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
+import { Clock, FolderKanban } from 'lucide-react';
 import { KpiCard } from '../../components/ui/KpiCard';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { formatDateShort } from '../../lib/format';
@@ -17,7 +18,8 @@ import { summarizeHoursByProject, totalHours } from './hours-summary';
 import { useWorkHours } from './hooks/useWorkHours';
 import { formatDuration } from './time-range';
 import { createWorkHour, deleteWorkHour, type WorkHourPayload } from './services/work-hours-service';
-import { useAvisos, useDialogos } from '../../components/ui/kit';
+import { useAvisos, useDialogos } from '../../components/ui/kit';
+
 import { Cargando } from '../../components/ui/Cargando';
 
 export function WorkHoursPage() {
@@ -75,14 +77,14 @@ export function WorkHoursPage() {
 
   return (
     <div className="min-h-screen bg-canvas">
-      <div className="px-4 py-5 sm:px-6 lg:px-10 lg:py-9">
-        <PageHeader title="Horas-hombre" subtitle="Registra de qué hora a qué hora trabajaste y tus descansos; las horas se calculan solas." />
+      <div className="pg">
+        <PageHeader title="Horas-hombre" />
         {error && <ErrorBanner message={error} onRetry={() => void refetch()} />}
         {actionError && <ErrorBanner message={actionError} onClose={() => setActionError(null)} />}
 
         <div className="grid grid-cols-2 gap-3 mb-4">
-          <KpiCard label={locked === null ? 'Horas registradas' : 'Mis horas'} value={`${totalHours(entries)} h`} />
-          <KpiCard label="Proyectos con horas" value={String(summaries.length)} />
+          <KpiCard icono={Clock} tono="azul" label={locked === null ? 'Horas registradas' : 'Mis horas'} value={`${totalHours(entries)} h`} />
+          <KpiCard icono={FolderKanban} tono="morado" label="Proyectos con horas" value={String(summaries.length)} />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,380px)_1fr] gap-4 items-start">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOGO } from './catalogo';
-import { calcularIndicadores, historial, incumplidos, mesesConDatos, resumenPorProceso, semaforo, type Datos } from './indicadores';
+import { calcularIndicadores, historial, incumplidos, mesesConDatos, metaDelMes, reemplazarMeta, resumenPorProceso, semaforo, type Datos } from './indicadores';
 import { TABLAS, validar } from './tablas';
 
 const vacio = (): Datos => ({ contactos: [], casos: [], partes: [], entregas: [], encuestas: [], muestreos: [], no_conformidades: [], reclamos: [], acuerdos: [], metas: [] });
@@ -236,4 +236,25 @@ it('E.01.I01 usa el cumplimiento automático para el semáforo y descarta la cop
   expect(filas.filter(i=>i.cod==='E.01.I01')).toMatchObject([{
     valor:50, origen:'auto', numerador:1, denominador:2, semaforo:'rojo', resumen:{avance:90,cumplimiento:50},
   }]);
+});
+
+describe('correcciones de la auditoría', () => {
+  it('cuenta como fuera de plazo una entrega vencida que nunca se envió', () => {
+    const d = vacio();
+    d.partes = [1, 2, 3].map((numero) => ({ caso_id: 1, numero, fecha_comprometida: `2026-12-0${numero + 1}` }));
+    d.entregas = [{ caso_id: 1, parte_numero: 1, ronda: 1, fecha_envio: '2026-12-02', resultado: 'aceptada' }];
+    const i = calcularIndicadores(d, '2026-12', '2026-12-04').find((x) => x.cod === 'M.02.I03')!;
+    // La parte 3 vence hoy: todavía no se cuenta.
+    expect([i.numerador, i.denominador, i.valor]).toEqual([1, 2, 50]);
+  });
+  it('cambiar una meta no altera los meses cerrados', () => {
+    const vieja = { indicador: 'M.07.I01', sentido: 'mayor', verde: 4, amarillo: 3, estado: 'aprobada' };
+    const nueva = reemplazarMeta(vieja, { ...vieja, verde: 4.8 }, '2026-11');
+    expect(metaDelMes(nueva, '2026-10').verde).toBe(4);
+    expect(metaDelMes(nueva, '2026-11').verde).toBe(4);
+    expect(metaDelMes(nueva, '2026-12').verde).toBe(4.8);
+    const otra = reemplazarMeta(nueva, { ...nueva, verde: 4.5 }, '2026-11');
+    expect(metaDelMes(otra, '2026-11').verde).toBe(4);
+    expect(metaDelMes(otra, '2027-01').verde).toBe(4.5);
+  });
 });

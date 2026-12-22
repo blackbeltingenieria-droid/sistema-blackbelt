@@ -2,6 +2,7 @@
 // Registro de horas-hombre por persona, proyecto y tarea.
 
 import { isSupabaseConfigured, supabase } from '../../../lib/supabase';
+import { todas } from '../../../lib/paginar';
 import type { DbWorkHour } from '../../../types/database';
 import { validateHours } from '../hours-summary';
 import { SEED_WORK_HOURS } from './seed-data';
@@ -20,11 +21,13 @@ export async function getWorkHours(filter?: { specialistId?: number }): Promise<
       .sort((a, b) => b.work_date.localeCompare(a.work_date) || b.id - a.id)
       .map((r) => ({ ...r }));
   }
-  let q = sb().from('work_hours').select('*').order('work_date', { ascending: false }).order('id', { ascending: false });
-  if (filter?.specialistId !== undefined) q = q.eq('specialist_id', filter.specialistId);
-  const { data, error } = await q;
+  const { data, error } = await todas<DbWorkHour>((desde, hasta) => {
+    let q = sb().from('work_hours').select('*', { count: 'exact' }).order('work_date', { ascending: false }).order('id', { ascending: false });
+    if (filter?.specialistId !== undefined) q = q.eq('specialist_id', filter.specialistId);
+    return q.range(desde, hasta);
+  });
   if (error) throw new Error(`getWorkHours: ${error.message}`);
-  return ((data ?? []) as DbWorkHour[]).map((r) => ({
+  return data.map((r) => ({
     ...r,
     hours: Number(r.hours),
     start_time: r.start_time ? r.start_time.slice(0, 5) : null,

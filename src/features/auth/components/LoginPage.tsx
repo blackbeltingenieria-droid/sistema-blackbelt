@@ -1,6 +1,7 @@
 // features/auth/components/LoginPage.tsx — Entrar al sistema.
 // Web: correo y contraseña. Local sin Supabase: "¿Quién eres?" (elige un usuario).
-import { DEMO_MODE } from '../../../lib/demo-mode';
+import { DEMO_MODE, PRESENTACION } from '../../../lib/demo-mode';
+import { EntradaDemo } from '../../equipo/componentes/EntradaDemo';
 import { type FormEvent, useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { ROLE_CODE } from '../../../types/database';
@@ -17,15 +18,15 @@ export function LoginPage() {
           <LogoBlackBelt subtitulo="Group · Sistema interno" />
         </div>
 
-        {passwordLogin ? <PasswordForm onSubmit={signInWithPassword} /> : (<>
+        {passwordLogin ? <PasswordForm onSubmit={signInWithPassword} /> : PRESENTACION ? <EntradaDemo /> : (<>
         <h2 className="bb-display font-semibold text-ink text-lg mb-1">¿Quién eres?</h2>
-        <p className="bb-body text-sm text-ink-soft mb-4">{DEMO_MODE ? 'Demostración local · Elija un perfil sin contraseña. Los cambios se borran al recargar.' : 'Elija su usuario para entrar.'}</p>
+        <p className="bb-body text-sm text-ink-soft mb-4">{DEMO_MODE ? 'Demostración local. Elija un perfil, sin contraseña.' : 'Elija su usuario para entrar.'}</p>
 
         {loading && <p className="bb-body text-sm text-ink-soft">Cargando usuarios…</p>}
         {error && <p role="alert" className="bb-body text-sm text-rust">{error}</p>}
 
         <ul className="space-y-2">
-          {users.filter(u => !DEMO_MODE || /^(henry|johann|teddy|jeferson)@/.test(u.email)).map((u) => (
+          {users.map((u) => (
             <li key={u.id}>
               <button
                 type="button"

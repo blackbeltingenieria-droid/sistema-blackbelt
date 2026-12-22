@@ -4,6 +4,8 @@
 // siguen mostrando solo la operación principal (para no contar dos veces).
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Scale, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
+import { BarraDe, COLOR_SERIE, Vacio, Veredicto } from '../../components/ui/visual';
 import { Card } from '../../components/ui/Card';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
 import { KpiCard } from '../../components/ui/KpiCard';
@@ -11,7 +13,8 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { currentMonth, formatPen, monthLabel } from '../../lib/format';
 import { acumulado, filasDelMes, mesesDisponibles, totalCuadra, type ResumenFila } from './domain/consolidado';
 import { ConsolidadoNoDisponible, getResumenMensual } from './services/consolidado-service';
-import { getPeriodReport } from '../results-cash/services/results-service';
+import { getPeriodReport } from '../results-cash/services/results-service';
+
 import { Cargando } from '../../components/ui/Cargando';
 import { useTablaAdaptable } from '../../components/ui/tabla-adaptable';
 
@@ -58,10 +61,10 @@ export function ConsolidadoPage() {
   const cajaTotal = cajaPrincipal === null ? null : Math.round((cajaPrincipal + cajaPucallpa) * 100) / 100;
 
   return (
-    <div className="px-4 py-5 sm:px-6 lg:px-10 lg:py-9">
+    <div className="pg">
       <PageHeader
         title="Consolidado"
-        subtitle="Toda la empresa: operación principal + BlackBelt Institute. Solo lectura; los demás reportes muestran solo la operación principal."
+        subtitle="Operación principal y BlackBelt Institute, juntas."
         actions={meses.length > 0 && (
           <select className="bb-input sm:w-56" aria-label="Periodo" value={mes ?? TODO} onChange={(e) => setMes(e.target.value)}>
             <option value={TODO}>Todo el tiempo (hasta hoy)</option>
@@ -70,23 +73,25 @@ export function ConsolidadoPage() {
         )}
       />
       {error && <ErrorBanner message={error} onRetry={cargar} />}
-      {aviso && <Card className="mb-4"><p className="bb-body text-sm text-ink-soft">{aviso}</p></Card>}
+      {aviso && <div className="pn"><Vacio de="empresas" titulo="Todavía no hay datos para mostrar"><p>{aviso}</p></Vacio></div>}
       {loading && <Cargando />}
 
       {!loading && !aviso && !error && (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
-            <KpiCard label="Vendió (total)" value={formatPen(total.ingresos)} />
-            <KpiCard label="Gastó (total)" value={formatPen(total.costos)} />
-            <KpiCard label={total.margen < 0 ? 'Perdió (total)' : 'Ganó (total)'} value={formatPen(Math.abs(total.margen))} valueColor={total.margen < 0 ? 'text-rust' : 'text-ink'}
-              note={total.ingresos > 0 ? `Margen ${Math.round((total.margen / total.ingresos) * 100)} %` : undefined} />
+          <Veredicto de="empresas" sobre={mes === TODO ? 'Hasta hoy' : monthLabel(mes ?? '')} texto={`${total.margen < 0 ? 'Se perdió' : 'Se ganó'} ${formatPen(Math.abs(total.margen))}`} />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 my-5">
+            <KpiCard label="Vendió" value={formatPen(total.ingresos)} icono={TrendingUp} tono="verde" />
+            <KpiCard label="Gastó" value={formatPen(total.costos)} icono={TrendingDown} tono="dorado" />
             {cajaTotal !== null ? (
-              <KpiCard label="Dinero en caja hoy" value={formatPen(cajaTotal)} valueColor={cajaTotal < 0 ? 'text-rust' : 'text-ink'}
-                note={`Principal ${formatPen(cajaPrincipal ?? 0)} · Institute ${formatPen(cajaPucallpa)}`} />
+              <KpiCard label="Dinero en caja hoy" value={formatPen(cajaTotal)} icono={Wallet} tono="morado" note={`Principal ${formatPen(cajaPrincipal ?? 0)}, Institute ${formatPen(cajaPucallpa)}`} />
             ) : (
-              <KpiCard label="Entró − salió" value={formatPen(total.cobros - total.pagos)} valueColor={total.cobros - total.pagos < 0 ? 'text-rust' : 'text-ink'} />
+              <KpiCard label="Entró menos salió" value={formatPen(total.cobros - total.pagos)} icono={Scale} tono="azul" />
             )}
           </div>
+          <section className="pn mb-5"><h2>¿Cuánto aporta cada una?</h2>
+            <p className="ley mb-3"><span><i style={{ background: COLOR_SERIE.entra }} />Vendió</span><span><i style={{ background: COLOR_SERIE.sale }} />Gastó</span></p>
+            <ul className="grid sm:grid-cols-2 gap-6">{filas.slice(0, 2).map((f) => <li key={f.sede} className="grid gap-2"><b>{f.sede}</b>
+              {([['ingresos', COLOR_SERIE.entra], ['costos', COLOR_SERIE.sale]] as const).map(([k, c]) => <span key={k} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3"><BarraDe valor={f[k]} max={Math.max(1, ...filas.slice(0, 2).flatMap((x) => [x.ingresos, x.costos]))} color={c} /><span className="tabular-nums">{formatPen(f[k])}</span></span>)}</li>)}</ul></section>
 
           <Card padding="p-0" className="overflow-x-auto">
             <table ref={refCons} className="bb-tabla w-full bb-body text-sm" data-testid="tabla-consolidado">
@@ -110,7 +115,6 @@ export function ConsolidadoPage() {
           </Card>
           <p className={`bb-body text-xs mt-2 ${cuadra ? 'text-ink-soft' : 'text-rust'}`}>
             {cuadra ? '✓ El total cuadra: Principal + BlackBelt Institute.' : '✗ El total no cuadra con Principal + BlackBelt Institute: revisar.'}
-            {' '}BlackBelt Institute se presenta como UN05 · Capacitación (U05-CAP).
           </p>
         </>
       )}

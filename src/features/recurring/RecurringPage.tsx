@@ -5,7 +5,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Card } from '../../components/ui/Card';
+import { CalendarClock, Check, ChartNoAxesColumn, Megaphone, Receipt, Repeat, Smartphone, TrendingDown, TrendingUp, Wrench } from 'lucide-react';
+import { BarraDe, COLOR_SERIE, Pildora, Veredicto } from '../../components/ui/visual';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
 import { KpiCard } from '../../components/ui/KpiCard';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -16,7 +17,8 @@ import type { CostCategory } from '../catalogs/types';
 import { TraceModal } from '../movements/components/TraceModal';
 import { getMovements } from '../movements/services/movement-service';
 import type { EnrichedMovement } from '../movements/types';
-import { GROUP_LABEL, buildRecurringReport, type RecurringGroup } from './domain/recurring';
+import { GROUP_LABEL, buildRecurringReport, type RecurringGroup } from './domain/recurring';
+
 import { Cargando } from '../../components/ui/Cargando';
 import { useTablaAdaptable } from '../../components/ui/tabla-adaptable';
 
@@ -43,6 +45,7 @@ function useRecurringData() {
 }
 
 export function RecurringPage() {
+  const ICONO = { servicios: Smartphone, marketing: Megaphone, herramientas: Wrench };
   const refRec = useTablaAdaptable();
   const { movements, categories, loading, error, refetch } = useRecurringData();
   const [groups, setGroups] = useState<RecurringGroup[]>(GROUPS);
@@ -52,12 +55,14 @@ export function RecurringPage() {
   const maxMonth = Math.max(1, ...Object.values(report.monthTotals));
 
   const toggle = (g: RecurringGroup) => setGroups((cur) => (cur.includes(g) ? (cur.length > 1 ? cur.filter((x) => x !== g) : cur) : [...cur, g]));
+  const proximos = report.services.filter((x) => x.nextDate).sort((a, b) => a.nextDate!.localeCompare(b.nextDate!)).slice(0, 6);
+  const porPagar = report.services.filter((x) => x.nextDate && x.nextDate <= todayIso());
   const lastMes = report.months[report.months.length - 1];
 
   return (
     <div className="min-h-screen bg-canvas">
-      <div className="px-4 py-5 sm:px-6 lg:px-10 lg:py-9">
-        <PageHeader title="Servicios y marketing" subtitle="Los pagos que se repiten cada mes: cuánto gastas, si sube o baja y qué toca pagar." />
+      <div className="pg">
+        <PageHeader title="Servicios y marketing" />
 
         {error && <ErrorBanner message={error} onRetry={() => void refetch()} />}
         {loading && <Cargando />}
@@ -67,60 +72,51 @@ export function RecurringPage() {
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Qué gastos ver">
               {GROUPS.map((g) => (
                 <button key={g} type="button" aria-pressed={groups.includes(g)} data-testid={`rec-group-${g}`} onClick={() => toggle(g)}
-                  className={`px-3 py-1.5 min-h-[36px] rounded-card border bb-body text-xs ${groups.includes(g) ? 'border-ink bg-ink text-paper' : 'border-line bg-paper text-ink'}`}>
-                  {groups.includes(g) ? '✓ ' : ''}{GROUP_LABEL[g]}
+                  className="bt op">
+                  {groups.includes(g) && <Check size={18} aria-hidden />}{GROUP_LABEL[g]}
                 </button>
               ))}
             </div>
 
-            <Card>
-              <p className="bb-label-xs text-ink-soft">¿Cuánto se va en pagos de todos los meses?</p>
-              <ul className="mt-2 space-y-1" data-testid="rec-phrases">
-                {report.phrases.length ? report.phrases.map((p) => <li key={p} className="bb-body text-sm text-ink">• {p}</li>)
-                  : <li className="bb-body text-sm text-ink-soft">Aún no hay pagos de estos tipos.</li>}
-              </ul>
-            </Card>
+            <Veredicto de="presupuesto" sobre="Pagos fijos de cada mes" texto={formatPen(report.fixedMonthly)}>
+              {porPagar.length > 0 && <Pildora tono="alerta">{porPagar.length === 1 ? '1 pago por confirmar' : `${porPagar.length} pagos por confirmar`}</Pildora>}</Veredicto>
 
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" data-testid="rec-kpis">
-              <KpiCard label="Total gastado" value={formatPen(report.total)} subtext={report.months.length ? `${monthShort(report.months[0])} – ${monthShort(lastMes)}` : '—'} />
-              <KpiCard label="Este último mes" value={formatPen(lastMes ? report.monthTotals[lastMes] ?? 0 : 0)} subtext={lastMes ? monthShort(lastMes) : '—'} />
-              <KpiCard label="Pagos fijos al mes" value={formatPen(report.fixedMonthly)} subtext="Último pago de cada servicio que se repite" />
-              <KpiCard label="Promedio por mes" value={formatPen(report.months.length ? report.total / report.months.length : 0)} subtext={`${report.months.length} mes${report.months.length === 1 ? '' : 'es'}`} />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" data-testid="rec-kpis">
+              <KpiCard label={lastMes ? `Gastado en ${monthShort(lastMes)}` : 'Último mes'} value={formatPen(lastMes ? report.monthTotals[lastMes] ?? 0 : 0)} icono={Receipt} tono="dorado" />
+              <KpiCard label="Promedio por mes" value={formatPen(report.months.length ? report.total / report.months.length : 0)} icono={ChartNoAxesColumn} tono="azul" />
+              <KpiCard label="Total" value={formatPen(report.total)} icono={Repeat} tono="morado" subtext={report.months.length ? `${monthShort(report.months[0])} a ${monthShort(lastMes)}` : undefined} />
             </div>
 
-            <Card>
-              <h2 className="bb-display font-semibold text-ink text-base mb-3">Mes a mes</h2>
-              <ul className="space-y-2" data-testid="rec-months">
-                {report.months.map((mes, i) => {
-                  const v = report.monthTotals[mes] ?? 0;
-                  const prev = i > 0 ? report.monthTotals[report.months[i - 1]] ?? 0 : null;
-                  const diff = prev === null ? null : Math.round((v - prev) * 100) / 100;
-                  return (
-                    <li key={mes} className="grid grid-cols-[3.5rem_1fr_auto] items-center gap-2">
-                      <span className="bb-body text-xs text-ink-soft">{monthShort(mes)}</span>
-                      <div className="h-3 bg-canvas rounded-full overflow-hidden"><div className="h-full bg-gold rounded-full" style={{ width: `${(v / maxMonth) * 100}%` }} /></div>
-                      <span className="bb-mono text-xs text-ink text-right whitespace-nowrap">
-                        {formatPen(v)}{diff !== null && Math.abs(diff) >= 0.01 && <span className={diff > 0 ? 'text-rust' : 'text-belt-en_revision'}> {diff > 0 ? '↑' : '↓'}</span>}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-4">
-                {groups.map((g) => (
-                  <div key={g} className="bg-canvas rounded-card px-3 py-2">
-                    <p className="bb-label-xs text-ink-soft">{GROUP_LABEL[g]}</p>
-                    <p className="bb-mono text-sm text-ink" data-testid={`rec-total-${g}`}>{formatPen(report.groupTotals[g])}</p>
-                  </div>
-                ))}
-              </div>
-            </Card>
+            {proximos.length > 0 && <section className="pn"><h2>Próximos pagos</h2>
+              <ul className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">{proximos.map((s) => { const I = ICONO[s.group]; const toca = s.nextDate! <= todayIso(); return (
+                <li key={`${s.group}-${s.key}`} className="flex flex-wrap items-center gap-3 bg-canvas rounded-2xl p-4">
+                  <span className={`ic ${toca ? 'kpi-rojo' : 'kpi-azul'}`}><I size={22} aria-hidden /></span>
+                  <span className="flex-1 min-w-[130px]"><b className="block break-words">{s.key}</b><span className="kpi-nota">{formatPen(s.lastAmount)}</span></span>
+                  <span className="flex flex-wrap items-center gap-2 basis-full justify-between">
+                    <Pildora tono={toca ? 'peligro' : ''}>{toca ? 'Tocaba el' : 'El'} {formatDateShort(s.nextDate!)}</Pildora>
+                    <Link className="bt" to={`/movements?repetir=${s.payments[s.payments.length - 1].id}`}><CalendarClock size={18} aria-hidden />Registrar pago</Link></span>
+                </li>); })}</ul></section>}
 
-            <Card padding="p-0">
-              <div className="px-4 sm:px-5 pt-4">
-                <h2 className="bb-display font-semibold text-ink text-base">Por servicio</h2>
-                <p className="bb-body text-xs text-ink-soft mt-0.5">↑ subió · ↓ bajó respecto al pago anterior. Toca un monto para ver los registros.</p>
-              </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+              <section className="pn"><h2>Mes a mes</h2>
+                <ul className="grid gap-4" data-testid="rec-months">
+                  {report.months.map((mes, i) => {
+                    const v = report.monthTotals[mes] ?? 0;
+                    const prev = i > 0 ? report.monthTotals[report.months[i - 1]] ?? 0 : null;
+                    const diff = prev === null ? 0 : Math.round((v - prev) * 100) / 100;
+                    return <li key={mes} className="grid gap-1.5">
+                      <span className="flex justify-between gap-3"><span className="flex items-center gap-2">{monthShort(mes)}{Math.abs(diff) >= 0.01 && (diff > 0 ? <TrendingUp size={18} className="text-peligro" aria-label="Subió" /> : <TrendingDown size={18} className="text-ok" aria-label="Bajó" />)}</span><b>{formatPen(v)}</b></span>
+                      <BarraDe valor={v} max={maxMonth} color={COLOR_SERIE.sale} /></li>;
+                  })}
+                </ul></section>
+              <section className="pn"><h2>Por tipo</h2>
+                <ul className="grid gap-4">{groups.map((g) => { const I = ICONO[g]; return <li key={g} className="flex items-center gap-3">
+                  <span className="ic kpi-dorado"><I size={22} aria-hidden /></span>
+                  <span className="grid gap-1.5 flex-1 min-w-0"><span className="flex justify-between gap-3"><span>{GROUP_LABEL[g]}</span><b className="whitespace-nowrap" data-testid={`rec-total-${g}`}>{formatPen(report.groupTotals[g])}</b></span>
+                    <BarraDe valor={report.groupTotals[g]} max={report.total} color={COLOR_SERIE.sale} /></span></li>; })}</ul></section>
+            </div>
+
+            <details className="pn"><summary data-testid="rec-abrir">Ver el detalle por servicio</summary>
               <div className="overflow-x-auto mt-3">
                 <table ref={refRec} className="bb-tabla w-full bb-body text-sm" data-testid="rec-table">
                   <thead>
@@ -172,7 +168,7 @@ export function RecurringPage() {
                   </tbody>
                 </table>
               </div>
-            </Card>
+            </details>
           </div>
         )}
       </div>

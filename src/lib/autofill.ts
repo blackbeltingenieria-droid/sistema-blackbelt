@@ -1,8 +1,10 @@
 // lib/autofill.ts
 // Ayudas genéricas de autorrelleno (puras): fechas, siguiente código, normalizar textos.
 
+import { ahora } from './reloj';
+
 /** 'AAAA-MM-DD' de hoy (hora local). */
-export function todayIso(now: Date = new Date()): string {
+export function todayIso(now: Date = ahora()): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
 }

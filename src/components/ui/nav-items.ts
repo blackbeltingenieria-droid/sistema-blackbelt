@@ -12,10 +12,14 @@ export interface NavItem {
   to: string;
   icon: LucideIcon;
   primary?: boolean;
+  /** Sección del menú. Sin grupo, va arriba y sin título. */
+  grupo?: string;
+  /** La sección empieza plegada: se usa de vez en cuando. */
+  plegado?: boolean;
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { label: 'Dashboard',             shortLabel: 'Inicio',      to: '/dashboard',           icon: LayoutDashboard, primary: true },
+  { label: 'Dashboard',             shortLabel: 'Dashboard',   to: '/dashboard',           icon: LayoutDashboard },
   { label: 'Mi panel',              shortLabel: 'Mi panel',    to: '/my',                  icon: House },
   { label: 'Ingresos y egresos',    shortLabel: 'Registros',   to: '/movements',           icon: Wallet, primary: true },
   { label: 'Clientes y Proyectos',  shortLabel: 'Proyectos',   to: '/clients-projects',    icon: ClipboardList, primary: true },

@@ -4,29 +4,33 @@
 
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Card } from '../../components/ui/Card';
+import { ArrowRight, PiggyBank, TrendingDown, TrendingUp } from 'lucide-react';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
 import { KpiCard } from '../../components/ui/KpiCard';
 import { PeriodPicker } from './components/PeriodPicker';
 import type { Period } from './domain/period';
+import { Pildora } from '../../components/ui/visual';
 import { PageHeader } from '../../components/ui/PageHeader';
-import { currentMonth, formatPct, formatPen, monthRange } from '../../lib/format';
+import { currentMonth, formatPen, monthRange } from '../../lib/format';
 import { useMovementCatalogs } from '../movements/hooks/useMovementCatalogs';
+import { TraceFigure } from '../movements/components/TraceFigure';
 import { TraceModal } from '../movements/components/TraceModal';
 import { CashSummary } from './components/CashSummary';
 import { ReconciliationCard } from './components/ReconciliationCard';
 import { ResultsByUnit } from './components/ResultsByUnit';
-import { buildNarrative } from './domain/presentation';
+import { buildNarrative, pctChange } from './domain/presentation';
 import { buildBusinessSummary } from './domain/summary';
 import { buildBudgetStatus } from '../budgets-allocation/domain/budget-status';
 import { BusinessSummaryView } from './components/BusinessSummaryView';
 import { CATEGORY_SHORT } from '../movements/domain/quick-entry';
 import { useMonthReport } from './hooks/useMonthReport';
-import { setOpeningCash } from './services/results-service';
+import { setOpeningCash } from './services/results-service';
+
 import { Cargando } from '../../components/ui/Cargando';
 
 const ResultsCharts = lazy(() => import('./components/ResultsCharts'));
 
+const REPARTO: Record<string, string> = { COMPLETO: 'Todo repartido', 'SIN REPARTIR': 'Sin repartir', 'REVISAR >100%': 'El reparto pasa de 100 %' };
 type Tab = 'summary' | 'charts' | 'detail';
 
 export function ResultsCashPage() {
@@ -52,20 +56,16 @@ export function ResultsCashPage() {
 
   return (
     <div className="min-h-screen bg-canvas">
-      <div className="px-4 py-5 sm:px-6 lg:px-10 lg:py-9">
-        <PageHeader title="Resultados y caja" subtitle="¿Estás ganando o perdiendo, y por qué?" />
+      <div className="pg">
+        <PageHeader title="Resultados y caja" />
 
-        <div className="flex flex-col lg:flex-row lg:items-end gap-3 mb-4">
+        <div role="tablist" aria-label="Vista de resultados" className="bt-tabs mb-4">
+          {([['summary', 'Resumen'], ['charts', 'Gráficos'], ['detail', 'Detalle']] as [Tab, string][]).map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}</button>
+          ))}
+        </div>
+        <div className="flex flex-col lg:flex-row lg:items-end gap-3 mb-5">
           <div className="lg:flex-1"><PeriodPicker value={period} months={months} onChange={setPeriod} /></div>
-          {alloc && tab !== 'summary' && isMonth && (
-            <div className="flex flex-wrap items-center gap-2 pb-1">
-              <span className="bb-label-xs text-ink-soft">Reparto CORP</span>
-              <span data-testid="allocation-status" className={`bb-mono text-[length:var(--fs-mini)] px-2 py-0.5 rounded-full ${alloc.status === 'COMPLETO' ? 'bg-belt-en_revision text-paper' : alloc.status === 'REVISAR >100%' ? 'bg-rust text-paper' : 'bg-belt-por_hacer text-ink'}`}>
-                {alloc.status}
-              </span>
-              <Link to="/budgets" className="bb-body text-xs text-ink underline underline-offset-2">Definir reparto</Link>
-            </div>
-          )}
         </div>
 
         {error && <ErrorBanner message={error} onRetry={() => void refetch()} />}
@@ -74,32 +74,21 @@ export function ResultsCashPage() {
         {report && r && (
           <>
             {tab !== 'summary' && report.pendingReview > 0 && (
-              <p className="bb-body text-xs text-ink-soft mb-3" data-testid="pending-note">
-                {report.pendingReview} movimiento{report.pendingReview === 1 ? '' : 's'} con control distinto de OK quedan fuera de estas cifras.{' '}
-                <Link to="/movements" className="underline underline-offset-2 text-ink">Revisarlos</Link>
-              </p>
+              <Link to="/movements" className="bt mb-4" data-testid="pending-note"><Pildora tono="alerta">Por revisar</Pildora>{report.pendingReview} registro{report.pendingReview === 1 ? '' : 's'} sin contar<ArrowRight size={18} aria-hidden /></Link>
             )}
 
-            {tab !== 'summary' && (() => {
-              const n = buildNarrative(r, report.previous, isMonth ? 'este mes' : 'en el periodo');
+            {tab === 'charts' && (() => {
+              const n = buildNarrative(r, report.previous); const gana = n.finalResult.value >= 0;
+              const egresos = r.totals.income - n.finalResult.value; const antes = report.previous.totals.income - report.previous.totals.finalResult;
               return (
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4" data-testid="results-kpis">
-                  <KpiCard label="Ingresos reconocidos" value={formatPen(n.income.value)} delta={n.income.delta} deltaGood={n.income.goodWhen} note={n.income.phrase} />
-                  <KpiCard label="Contribución total" value={formatPen(n.contribution.value)} delta={n.contribution.delta} deltaGood={n.contribution.goodWhen} note={n.contribution.phrase} />
-                  <KpiCard label="Gasto CORP compartido" value={formatPen(n.corpExpense.value)} valueColor="text-rust" delta={n.corpExpense.delta} deltaGood={n.corpExpense.goodWhen} note={n.corpExpense.phrase} />
-                  <KpiCard label="Resultado consolidado" value={formatPen(n.finalResult.value)} valueColor={n.finalResult.value < 0 ? 'text-rust' : 'text-ink'} delta={n.finalResult.delta} deltaGood={n.finalResult.goodWhen} note={n.finalResult.phrase} subtext={`Margen ${formatPct(r.totals.marginPct)}`} />
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5" data-testid="results-kpis">
+                  <KpiCard icono={TrendingUp} tono="verde" label="Ingresos" value={formatPen(n.income.value)} delta={n.income.delta} />
+                  <KpiCard icono={TrendingDown} tono="dorado" label="Egresos" value={formatPen(egresos)} delta={pctChange(egresos, antes)} deltaGood="down" />
+                  <KpiCard icono={PiggyBank} tono="morado" label={gana ? 'Ganancia' : 'Pérdida'} value={formatPen(Math.abs(n.finalResult.value))} valueColor={gana ? '' : 'text-peligro'}
+                    note={!r.totals.income ? 'Aún no hay ingresos.' : gana ? `De cada S/ 100 que entran, quedan S/ ${Math.round(r.totals.marginPct)}` : `Por cada S/ 100 que entran, salen S/ ${100 - Math.round(r.totals.marginPct)}`} />
                 </div>
               );
             })()}
-
-            <div role="tablist" aria-label="Vista de resultados" className="flex gap-1 mb-4 border-b border-line">
-              {([['summary', 'Resumen'], ['charts', 'Gráficos'], ['detail', 'Detalle']] as [Tab, string][]).map(([id, label]) => (
-                <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-                  className={`min-h-[44px] px-4 bb-body text-sm -mb-px border-b-2 ${tab === id ? 'border-gold text-ink font-semibold' : 'border-transparent text-ink-soft hover:text-ink'}`}>
-                  {label}
-                </button>
-              ))}
-            </div>
 
             {tab === 'summary' ? (
               <BusinessSummaryView
@@ -130,27 +119,17 @@ export function ResultsCashPage() {
               </Suspense>
             ) : (
               <>
-                <h2 className="bb-display font-semibold text-ink text-base mb-2">Resultados por unidad</h2>
-                <div className="mb-4">
-                  <ResultsByUnit units={r.units} catalog={units} onTrace={(title, ids) => setTrace({ title, ids })} />
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <div className="space-y-4">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+                  <div className="grid gap-5 min-w-0">
+                    <ResultsByUnit units={r.units} catalog={units} onTrace={(title, ids) => setTrace({ title, ids })} />
+                    {(r.corpSharedExpense.amount > 0 || r.corpUnassigned > 0) && <section className="pn"><h2>Gastos comunes</h2>
+                      <p className="flex justify-between gap-3"><span>Total</span><TraceFigure amount={r.corpSharedExpense.amount} ids={r.corpSharedExpense.ids} label="Gastos comunes" onOpen={(title, ids) => setTrace({ title, ids })} /></p>
+                      <p className="flex justify-between gap-3 mt-1.5"><span>Falta repartir entre unidades</span><b className="tabular-nums" data-testid="corp-unassigned">{formatPen(r.corpUnassigned)}</b></p>
+                      {isMonth && alloc && <div className="flex flex-wrap items-center gap-3 mt-3"><span data-testid="allocation-status"><Pildora tono={alloc.status === 'COMPLETO' ? 'ok' : alloc.status === 'REVISAR >100%' ? 'peligro' : 'alerta'}>{REPARTO[alloc.status] ?? 'Reparto incompleto'}</Pildora></span><Link to="/budgets" className="bt">Repartir</Link></div>}</section>}
                     <ReconciliationCard results={r} />
-                    <Card>
-                      <h2 className="bb-display font-semibold text-ink text-base mb-2">CORP sin repartir{!isMonth && <span className="bb-body text-xs text-ink-soft font-normal"> · suma de los meses</span>}</h2>
-                      <p className="bb-mono text-xl text-ink" data-testid="corp-unassigned">{formatPen(r.corpUnassigned)}</p>
-                      <p className="bb-body text-xs text-ink-soft mt-1">
-                        {!isMonth ? 'Gasto compartido de CORP que no recibió reparto, sumando cada mes del periodo.' : alloc?.status === 'SIN REPARTIR'
-                          ? 'Todo el gasto compartido de CORP sigue sin repartir: aún no hay reparto documentado para este mes.'
-                          : 'Parte del gasto compartido que no recibió reparto este mes.'}
-                      </p>
-                    </Card>
                   </div>
                   <CashSummary
                     cash={report.cash}
-                    scope={isMonth ? 'del mes' : 'del periodo'}
                     onTrace={(title, ids) => setTrace({ title, ids })}
                     onSaveOpening={async (v) => { await setOpeningCash(v); await refetch(); }}
                   />

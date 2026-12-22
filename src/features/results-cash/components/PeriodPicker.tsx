@@ -49,7 +49,7 @@ export function PeriodPicker({ value, months, onChange }: Props) {
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Periodo">
         {KINDS.map(([k, label]) => (
           <button key={k} type="button" aria-pressed={value.kind === k} data-testid={`period-${k}`} onClick={() => pick(k)}
-            className={`px-3 py-1.5 min-h-[36px] rounded-card border bb-body text-xs ${value.kind === k ? 'border-ink bg-ink text-paper' : 'border-line bg-paper text-ink hover:border-ink-soft'}`}>
+            className={`px-4 min-h-[44px] rounded-full border font-semibold bb-body text-xs ${value.kind === k ? 'border-ink bg-ink text-paper' : 'border-line bg-paper text-ink hover:border-ink-soft'}`}>
             {label}
           </button>
         ))}

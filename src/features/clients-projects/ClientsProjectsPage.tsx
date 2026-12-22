@@ -6,13 +6,16 @@ import { useCallback, useEffect, useState } from 'react';
 import { DataTable, type Column } from '../../components/ui/DataTable';
 import { StatusChip } from '../../components/ui/StatusChip';
 import { KpiCard } from '../../components/ui/KpiCard';
+import { PRESENTACION } from '../../lib/demo-mode';
+import { FolderKanban, HandCoins, Plus, Wallet } from 'lucide-react';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { BarraDe, COLOR_SERIE } from '../../components/ui/visual';
 import { Card } from '../../components/ui/Card';
 import { useProjectRows } from './hooks/useProjectRows';
 import { ProjectDetailPanel } from './components/ProjectDetailPanel';
 import { NewProjectModal } from './components/NewProjectModal';
 import { ReferidosPendientes } from './components/ReferidosPendientes';
 import { aprobarReferido, getReferidosPendientes, rechazarReferido, type ProyectoReferido } from './services/referidos-service';
-import { UnitBadge } from '../catalogs/components/UnitBadge';
 import type { ProjectRow } from './types';
 import { useDialogos } from '../../components/ui/kit';
 
@@ -31,7 +34,7 @@ const COLUMNS: Column<ProjectRow>[] = [
     mobile: 'key',
     render: (row) => (
       <div>
-        <p className="bb-body text-sm font-medium text-ink">{row.clientName}</p>
+        <p className="bb-body text-sm font-medium text-ink">{row.clientName.replace(/^DEMO - /, '')}</p>
       </div>
     ),
   },
@@ -42,21 +45,9 @@ const COLUMNS: Column<ProjectRow>[] = [
     render: (row) => (
       <div>
         <div className="flex items-center gap-1.5 flex-wrap">
-          {row.code && (
-            <span className="bb-mono text-[length:var(--fs-mini)] font-bold text-ink-soft bg-canvas border border-line px-1.5 py-0.2 rounded">
-              {row.code}
-            </span>
-          )}
-          <p className="bb-body text-sm font-medium text-ink">{row.projectName}</p>
+          <p className="bb-body font-semibold text-ink">{row.projectName.replace(/^DEMO - /, '')}</p>
         </div>
-        <div className="mt-1">
-          <UnitBadge
-            code={row.businessUnitCode}
-            name={row.businessUnitName}
-            color={row.businessUnitColor}
-            size="xs"
-          />
-        </div>
+        <p className="kpi-nota flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: row.businessUnitColor }} aria-hidden />{row.businessUnitName}{row.code && ` · ${row.code}`}</p>
       </div>
     ),
   },
@@ -69,16 +60,16 @@ const COLUMNS: Column<ProjectRow>[] = [
   },
   {
     key: 'contracted',
-    header: 'Contratado',
+    header: 'Cobrado',
     mobile: 'key',
-    render: (row) => (
-      <span className="bb-mono text-sm text-ink">{formatCurrency(row.contractedAmount)}</span>
-    ),
-    className: 'text-right',
+    mobileFull: true,
+    render: (row) => { const cobrado = row.contractedAmount - Math.max(0, row.pendingBalance); return (
+      <div className="grid gap-1.5 min-w-[130px]"><BarraDe valor={cobrado} max={row.contractedAmount} color={COLOR_SERIE.entra} />
+        <span className="kpi-nota">{formatCurrency(cobrado)} de {formatCurrency(row.contractedAmount)}</span></div>); },
   },
   {
     key: 'pending',
-    header: 'Saldo pendiente',
+    header: 'Por cobrar',
     mobile: 'highlight',
     render: (row) => (
       <span
@@ -86,7 +77,7 @@ const COLUMNS: Column<ProjectRow>[] = [
           row.pendingBalance > 0 ? 'text-rust' : 'text-ink-soft'
         }`}
       >
-        {row.pendingBalance <= 0 ? '—' : formatCurrency(row.pendingBalance)}
+        {row.pendingBalance <= 0 ? 'Pagado' : formatCurrency(row.pendingBalance)}
       </span>
     ),
     className: 'text-right',
@@ -152,27 +143,11 @@ export function ClientsProjectsPage() {
     <div className="bg-canvas">
       {/* Desktop (lg): lista + panel de detalle en 2 columnas. Mobile: lista en 1 columna,
           el detalle se abre como vista a pantalla completa (ver ProjectDetailPanel). */}
-      <div className="lg:flex lg:h-screen lg:overflow-hidden">
+      <div className="lg:flex lg:items-start">
         {/* Main content */}
-        <main className="min-w-0 lg:flex-1 lg:overflow-y-auto">
-          <div className="px-4 py-5 sm:px-6 lg:px-10 lg:py-9">
-            {/* Page header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 sm:mb-8">
-              <div>
-                <h1 className="bb-display font-bold text-ink text-2xl">Clientes y Proyectos</h1>
-                <p className="bb-body text-ink-soft text-sm mt-1">
-                  {rows.length} proyecto{rows.length !== 1 ? 's' : ''} registrado
-                  {rows.length !== 1 ? 's' : ''}
-                </p>
-              </div>
-              <button
-                onClick={() => setShowModal(true)}
-                className="flex items-center justify-center gap-2 bg-gold text-ink px-4 py-2.5 min-h-[44px] sm:min-h-0 rounded-card bb-body text-sm font-semibold hover:bg-gold/90 transition-colors"
-              >
-                <span className="text-base leading-none">+</span>
-                Nuevo proyecto
-              </button>
-            </div>
+        <div className="min-w-0 lg:flex-1">
+          <div className="pg">
+            <PageHeader title="Clientes y Proyectos" actions={<button type="button" onClick={() => setShowModal(true)} className="bt pri"><Plus size={20} aria-hidden />Nuevo proyecto</button>} />
 
             {referidoMsg && (
               <div className={`mb-4 p-3 rounded-card border ${referidoMsg.tipo === 'ok' ? 'bg-paper border-line' : 'bg-rust/10 border-rust/30'}`}>
@@ -183,20 +158,9 @@ export function ClientsProjectsPage() {
 
             {/* KPI strip */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-5 sm:mb-8">
-              <KpiCard
-                label="Total contratado"
-                value={formatCurrency(totalContracted)}
-              />
-              <KpiCard
-                label="Saldo pendiente total"
-                value={formatCurrency(totalPending)}
-                valueColor={totalPending > 0 ? 'text-rust' : 'text-ink'}
-              />
-              <KpiCard
-                label="Proyectos activos"
-                value={String(activeCount)}
-                subtext={`de ${rows.length} en total`}
-              />
+              <KpiCard label="Contratado" value={formatCurrency(totalContracted)} icono={Wallet} tono="azul" />
+              <KpiCard label="Por cobrar" value={formatCurrency(totalPending)} icono={HandCoins} tono="dorado" />
+              <KpiCard label="Proyectos activos" value={`${activeCount} de ${rows.length}`} icono={FolderKanban} tono="morado" />
             </div>
 
             {/* Search bar */}
@@ -205,7 +169,7 @@ export function ClientsProjectsPage() {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar por cliente o proyecto…"
+                aria-label="Buscar por cliente o proyecto" placeholder="Buscar cliente o proyecto"
                 className={
                   'w-full max-w-md bb-body text-base sm:text-sm text-ink bg-paper border border-line rounded-card ' +
                   'px-4 py-2.5 min-h-[44px] sm:min-h-0 focus:outline-none focus:ring-1 focus:ring-gold placeholder:text-ink-soft'
@@ -231,6 +195,7 @@ export function ClientsProjectsPage() {
             {!loading && (
               <Card padding="p-0" plainBelow="md" className="overflow-hidden max-md:overflow-visible">
                 <DataTable<ProjectRow>
+                  inicial={PRESENTACION ? 12 : undefined}
                   columns={COLUMNS}
                   rows={filtered}
                   getRowKey={(r) => r.id}
@@ -244,7 +209,7 @@ export function ClientsProjectsPage() {
               </Card>
             )}
           </div>
-        </main>
+        </div>
 
         {/* Detail panel */}
         <ProjectDetailPanel

@@ -4,8 +4,8 @@
 
 import { Link } from 'react-router-dom';
 import { Card } from '../../../components/ui/Card';
-import { KpiCard } from '../../../components/ui/KpiCard';
-import { ProgressBar } from '../../../components/ui/ProgressBar';
+import { ArrowRight, Columns3, HandCoins } from 'lucide-react';
+import { Anillo } from '../../../components/ui/visual';
 import { StatusChip } from '../../../components/ui/StatusChip';
 import { useProjectDetail } from '../hooks/useProjectDetail';
 
@@ -34,15 +34,7 @@ function formatDate(dateStr: string | null): string {
 export function ProjectDetailPanel({ projectId, onClose }: ProjectDetailPanelProps) {
   const { detail, loading, error } = useProjectDetail(projectId);
 
-  if (projectId === null) {
-    return (
-      <aside className="hidden lg:flex w-[360px] flex-shrink-0 items-center justify-center bg-canvas border-l border-line h-full min-h-[400px]">
-        <p className="bb-body text-ink-soft text-sm text-center px-8">
-          Selecciona un proyecto para ver el detalle
-        </p>
-      </aside>
-    );
-  }
+  if (projectId === null) return null;
 
   return (
     // Mobile/tablet (<1024px): vista a pantalla completa que se desliza sobre la lista.
@@ -51,7 +43,7 @@ export function ProjectDetailPanel({ projectId, onClose }: ProjectDetailPanelPro
       className={[
         'fixed inset-0 z-[45] overflow-y-auto overscroll-contain bg-canvas animate-bb-slide-in-right',
         'pb-[env(safe-area-inset-bottom)]',
-        'lg:static lg:inset-auto lg:z-auto lg:animate-none lg:w-[360px] lg:flex-shrink-0 lg:border-l lg:border-line lg:pb-0',
+        'lg:sticky lg:inset-auto lg:top-0 lg:h-screen lg:z-auto lg:animate-none lg:w-[360px] lg:flex-shrink-0 lg:border-l lg:border-line lg:pb-0',
       ].join(' ')}
     >
       {/* Header */}
@@ -99,7 +91,7 @@ export function ProjectDetailPanel({ projectId, onClose }: ProjectDetailPanelPro
                   </span>
                 )}
                 <h2 className="bb-display font-semibold text-ink text-base leading-snug inline">
-                  {detail.name}
+                  {detail.name.replace(/^DEMO - /, '')}
                 </h2>
               </div>
               <StatusChip status={detail.status} />
@@ -109,11 +101,28 @@ export function ProjectDetailPanel({ projectId, onClose }: ProjectDetailPanelPro
             )}
           </div>
 
+          <section className="pn !p-4 grid gap-4">
+            <div className="flex items-center gap-4">
+              <Anillo tam={92} nombre="Cobrado" valor={detail.contractedAmount > 0 ? (detail.paidAmount / detail.contractedAmount) * 100 : null} />
+              <div className="min-w-0"><p className="kpi-nota">Saldo pendiente</p><p className="kpi-valor">{formatCurrency(detail.pendingBalance)}</p>
+                {detail.pendingBalance <= 0 && <p className="text-ok font-semibold">✓ Pagado completo</p>}</div>
+            </div>
+            <p className="kpi-nota">Pagó {formatCurrency(detail.paidAmount)} de {formatCurrency(detail.contractedAmount)}</p>
+            {detail.pendingBalance > 0 && (
+              <Link to={`/movements?cobrar=${projectId}`} data-testid="register-payment" className="bt pri">
+                <HandCoins size={20} aria-hidden />Registrar pago (falta {formatCurrency(detail.pendingBalance)})
+              </Link>
+            )}
+            {detail.payments.length > 0 && <details><summary>Pagos recibidos ({detail.payments.length})</summary>
+              <ul className="grid gap-2 mt-2">{detail.payments.map((pmt) => <li key={pmt.id} className="flex justify-between gap-3">
+                <span className="text-ink-soft">{formatDate(pmt.payment_date)}{pmt.payment_method ? `, ${pmt.payment_method}` : ''}</span><b>{formatCurrency(pmt.amount)}</b></li>)}</ul></details>}
+          </section>
+
           {/* Client info */}
           <Card padding="p-4">
             <p className="bb-label-xs text-ink-soft mb-2">Cliente</p>
             <div className="flex items-center justify-between">
-              <p className="bb-body font-medium text-ink text-sm">{detail.clientName}</p>
+              <p className="bb-body font-medium text-ink text-sm">{detail.clientName.replace(/^DEMO - /, '')}</p>
               {detail.clientType && (
                 <span className="bb-mono text-[length:var(--fs-mini)] bg-canvas border border-line px-1.5 py-0.5 rounded text-ink-soft">
                   {detail.clientType}
@@ -179,74 +188,14 @@ export function ProjectDetailPanel({ projectId, onClose }: ProjectDetailPanelPro
             </dl>
           </Card>
 
-          {/* Financial KPIs */}
-          <div className="grid grid-cols-1 gap-3">
-            <KpiCard
-              label="Monto contratado"
-              value={formatCurrency(detail.contractedAmount)}
-            />
-            <KpiCard
-              label="Monto pagado"
-              value={formatCurrency(detail.paidAmount)}
-              valueColor="text-ink"
-            />
-            <KpiCard
-              label="Saldo pendiente"
-              value={formatCurrency(detail.pendingBalance)}
-              valueColor={detail.pendingBalance > 0 ? 'text-rust' : 'text-ink'}
-              subtext={detail.pendingBalance <= 0 ? '✓ Pagado completo' : undefined}
-            />
-          </div>
-
-          {detail.pendingBalance > 0 && (
-            <Link to={`/movements?cobrar=${projectId}`} data-testid="register-payment"
-              className="flex items-center justify-center min-h-[44px] bg-gold text-ink rounded-card bb-body text-sm font-semibold hover:bg-gold/90">
-              Registrar pago (falta {formatCurrency(detail.pendingBalance)})
-            </Link>
-          )}
-
-          {/* Payment progress bar */}
-          <Card padding="p-4">
-            <ProgressBar
-              pct={
-                detail.contractedAmount > 0
-                  ? (detail.paidAmount / detail.contractedAmount) * 100
-                  : 0
-              }
-              showLabel
-              height="h-3"
-            />
-            {/* Payment history */}
-            {detail.payments.length > 0 && (
-              <div className="mt-4">
-                <p className="bb-label-xs text-ink-soft mb-2">Historial de pagos</p>
-                <ul className="space-y-1.5">
-                  {detail.payments.map((pmt) => (
-                    <li key={pmt.id} className="flex justify-between items-center">
-                      <span className="bb-mono text-xs text-ink-soft">
-                        {formatDate(pmt.payment_date)}
-                        {pmt.payment_method && (
-                          <span className="ml-1 opacity-60">· {pmt.payment_method}</span>
-                        )}
-                      </span>
-                      <span className="bb-mono text-xs font-medium text-ink">
-                        {formatCurrency(pmt.amount)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </Card>
-
           {/* Acceso al tablero Kanban del proyecto */}
           <Link
             to={`/kanban/${projectId}`}
             className="w-full py-2.5 px-4 min-h-[44px] border border-line rounded-card bb-body text-sm text-ink hover:bg-paper transition-colors flex items-center gap-2"
           >
-            <span>🗂️</span>
+            <Columns3 size={20} aria-hidden />
             <span>Ver Kanban del proyecto</span>
-            <span className="ml-auto text-ink-soft">→</span>
+            <ArrowRight size={18} className="ml-auto" aria-hidden />
           </Link>
         </div>
       )}

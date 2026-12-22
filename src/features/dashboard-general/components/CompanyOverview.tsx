@@ -4,11 +4,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import { ErrorBanner } from '../../../components/ui/ErrorBanner';
 import { TOKENS } from '../../../lib/design-tokens';
-import { formatPen, formatPenShort, monthLabel, monthShort } from '../../../lib/format';
+import { currentMonth, formatPen, formatPenShort, monthLabel, monthShort } from '../../../lib/format';
 import { getCostCategories } from '../../catalogs/services/catalog-service';
 import type { CostCategory } from '../../catalogs/types';
 import { getProjectRows } from '../../clients-projects/services/project-service';
@@ -21,59 +21,32 @@ import { AXIS_TICK, AXIS_TICK_X, GRID_STROKE } from '../../results-cash/componen
 import { getPeriodReport, type MonthReport } from '../../results-cash/services/results-service';
 import { salesByClient } from '../domain/company-overview';
 import { PanelGrafico, TarjetaCifra } from './Tablero';
+import { COLOR_SERIE, ListaBarras, Veredicto } from '../../../components/ui/visual';
+import { HandCoins, Receipt, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { Cargando } from '../../../components/ui/Cargando';
 
 interface Data { report: MonthReport; categories: CostCategory[]; projects: ProjectRow[] }
 
-const SERIE = [TOKENS.gold, TOKENS.positive, TOKENS.rust, TOKENS.ink, TOKENS.inkSoft];
-
-function useOverview() {
+function useOverview(year?: string) {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
     setError(null);
     try {
       const [report, categories, projects] = await Promise.all([
-        getPeriodReport({ kind: 'all' }), getCostCategories(), getProjectRows().catch(() => []),
+        getPeriodReport(year ? { kind: 'year', year } : { kind: 'all' }), getCostCategories(), getProjectRows().catch(() => []),
       ]);
       setData({ report, categories, projects });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo cargar el resumen.');
     }
-  }, []);
+  }, [year]);
   useEffect(() => { void load(); }, [load]);
   return { data, error, refetch: load };
 }
 
-/** Barra horizontal con nombre y monto (toca para ver los registros). */
-function HBars({ items, color, testId, onTrace, empty }: {
-  items: { key: string | number; name: string; amount: number; ids: number[] }[];
-  color: string; testId: string; empty: string;
-  onTrace: (title: string, ids: number[]) => void;
-}) {
-  const max = Math.max(1, ...items.map((i) => i.amount));
-  if (items.length === 0) return <p className="bb-body text-sm text-ink-soft">{empty}</p>;
-  return (
-    <ul className="space-y-2.5" data-testid={testId}>
-      {items.map((i, n) => (
-        <li key={i.key}>
-          <button type="button" className="w-full text-left group" onClick={() => onTrace(i.name, i.ids)}>
-            <div className="flex justify-between gap-2 bb-body text-xs">
-              <span className="text-ink group-hover:underline truncate">{i.name}</span>
-              <span className="bb-mono text-ink whitespace-nowrap">{formatPen(i.amount)}</span>
-            </div>
-            <div className="h-2.5 bg-canvas rounded-sm mt-1 overflow-hidden">
-              <div className="h-full rounded-sm" style={{ width: `${(i.amount / max) * 100}%`, background: color === 'serie' ? SERIE[n % SERIE.length] : color }} />
-            </div>
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export function CompanyOverview({ onTrace }: { onTrace: (title: string, ids: number[], report: MonthReport) => void }) {
-  const { data, error, refetch } = useOverview();
+export function CompanyOverview({ year, onTrace }: { /** Sin año: desde el inicio. */ year?: string; onTrace: (title: string, ids: number[], report: MonthReport) => void }) {
+  const { data, error, refetch } = useOverview(year);
 
   const view = useMemo(() => {
     if (!data) return null;
@@ -88,7 +61,7 @@ export function CompanyOverview({ onTrace }: { onTrace: (title: string, ids: num
     return {
       summary,
       expenses: expensesByCategory(report.movements, report.months, names, 6).map((e) => ({ key: e.categoryId, name: e.name, amount: e.amount, ids: e.ids })),
-      sales: salesByClient(report.movements, clientOf),
+      sales: salesByClient(report.movements.filter((m) => report.months.includes(m.mes)), clientOf),
     };
   }, [data]);
 
@@ -101,104 +74,71 @@ export function CompanyOverview({ onTrace }: { onTrace: (title: string, ids: num
   const first = report.dataMonths[0];
   const months = report.evolution.map((m) => ({ ...m, label: monthShort(m.mes) }));
   const cashPoints = report.cashByMonth.map((c) => ({ ...c, label: monthShort(c.mes) }));
-  const winning = s.sinceStart.result >= 0;
-  const green = 'text-belt-en_revision';
+  const t = year ? s : s.sinceStart; const winning = t.result >= 0;
+  // Las deudas son las de hoy: en un año cerrado confundirían.
+  const vigente = report.months.includes(currentMonth());
+  const eje = { tickLine: false, axisLine: { stroke: GRID_STROKE } };
+  const alto = (min: number) => Math.min(0, min);
 
   return (
-    <div className="space-y-3" data-testid="company-overview">
-      <p className="bb-body text-sm text-ink bg-paper border border-line rounded-card px-3 py-2">
-        <span className="text-ink-soft">{first ? `Desde ${monthLabel(first)} hasta hoy` : 'Desde el inicio'} · </span>
-        <strong className={`bb-display ${winning ? green : 'text-rust'}`} data-testid="overview-verdict">
-          {winning ? `La empresa ha ganado ${formatPen(s.sinceStart.result)}` : `La empresa ha perdido ${formatPen(Math.abs(s.sinceStart.result))}`}
-        </strong>
-        <span className="block sm:inline" data-testid="overview-phrase">
-          {' '}Vendió {formatPen(s.sinceStart.income)} y gastó {formatPen(s.sinceStart.spent)}. Hoy hay {formatPen(s.cash)} en caja.
-          {s.projected && (s.receivable > 0 || s.payable > 0) && <> Si cobra lo que le deben y paga lo que debe, quedaría con {formatPen(s.projected.result)} de ganancia.</>}
-        </span>
-      </p>
+    <div className="grid gap-5" data-testid="company-overview">
+      <Veredicto de="dinero" sobre={year ? `Año ${year}` : first ? `Desde ${monthLabel(first).toLowerCase()}` : 'Desde el inicio'} testId="overview-verdict"
+        texto={winning ? `La empresa ha ganado ${formatPen(t.result)}` : `La empresa ha perdido ${formatPen(Math.abs(t.result))}`}>
+        {t.income > 0 && <small data-testid="overview-phrase">De cada S/ 100 vendidos, {winning ? 'quedan' : 'se pierden'} S/ {Math.abs(Math.round((t.result / t.income) * 100))}</small>}
+      </Veredicto>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-3" data-testid="overview-kpis">
-        <TarjetaCifra etiqueta="Vendió" valor={formatPen(s.sinceStart.income)} color={green} testId="ov-income" />
-        <TarjetaCifra etiqueta="Gastó" valor={formatPen(s.sinceStart.spent)} color="text-rust" testId="ov-spent" />
-        <TarjetaCifra etiqueta={winning ? 'Ganó' : 'Perdió'} valor={formatPen(Math.abs(s.sinceStart.result))} color={winning ? green : 'text-rust'} testId="ov-result"
-          nota={s.sinceStart.income > 0 ? `Margen ${Math.round((s.sinceStart.result / s.sinceStart.income) * 100)} %` : undefined} />
-        <TarjetaCifra etiqueta="Dinero en caja" valor={formatPen(s.cash)} color={s.cash < 0 ? 'text-rust' : 'text-ink'} testId="ov-cash" />
-        <TarjetaCifra etiqueta="Le deben" valor={formatPen(s.receivable)} testId="ov-receivable" nota="Clientes" />
-        <TarjetaCifra etiqueta="Debe" valor={formatPen(s.payable)} color={s.payable > 0 ? 'text-rust' : 'text-ink'} testId="ov-payable"
-          nota={s.loans > 0 ? 'Equipo, gastos y préstamos' : 'Equipo y gastos sin pagar'} />
+      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 [&>:last-child:nth-child(odd)]:max-lg:col-span-2" data-testid="overview-kpis">
+        <TarjetaCifra etiqueta="Ingresos" valor={formatPen(t.income)} icono={TrendingUp} tono="verde" testId="ov-income" />
+        <TarjetaCifra etiqueta="Egresos" valor={formatPen(t.spent)} icono={TrendingDown} tono="dorado" testId="ov-spent" />
+        <TarjetaCifra etiqueta="En caja" valor={formatPen(s.cash)} icono={Wallet} tono="morado" testId="ov-cash" />
+        {vigente && <><TarjetaCifra etiqueta="Nos deben" valor={formatPen(s.receivable)} icono={HandCoins} tono="azul" testId="ov-receivable" />
+        <TarjetaCifra etiqueta="Debemos" valor={formatPen(s.payable)} icono={Receipt} tono="rojo" testId="ov-payable" /></>}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-        <PanelGrafico titulo="Vendió y gastó por mes">
-          <ResponsiveContainer width="100%" height={190}>
-            <BarChart data={months} margin={{ top: 6, right: 6, bottom: 0, left: -10 }}>
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-5">
+        <PanelGrafico titulo="Ingresos y egresos por mes">
+          <p className="ley mb-2"><span><i style={{ background: COLOR_SERIE.entra }} />Ingresos</span><span><i style={{ background: COLOR_SERIE.sale }} />Egresos</span></p>
+          <ResponsiveContainer width="100%" height={230}>
+            <BarChart data={months} barGap={2} margin={{ top: 6, right: 0, bottom: 0, left: 0 }}>
               <CartesianGrid vertical={false} stroke={GRID_STROKE} />
-              <XAxis dataKey="label" tick={AXIS_TICK_X} tickLine={false} axisLine={{ stroke: GRID_STROKE }} />
+              <XAxis dataKey="label" tick={AXIS_TICK_X} {...eje} />
               <YAxis tick={AXIS_TICK} tickFormatter={formatPenShort} tickLine={false} axisLine={false} width={52} />
               <Tooltip cursor={{ fill: TOKENS.canvas }} content={<MoneyTooltip />} />
-              <Bar isAnimationActive={false} dataKey="income" name="Vendió" fill={TOKENS.positive} radius={[3, 3, 0, 0]} maxBarSize={26} />
-              <Bar isAnimationActive={false} dataKey="costs" name="Gastó" fill={TOKENS.rust} radius={[3, 3, 0, 0]} maxBarSize={26} />
+              <Bar isAnimationActive={false} dataKey="income" name="Ingresos" fill={COLOR_SERIE.entra} radius={[4, 4, 0, 0]} maxBarSize={30} />
+              <Bar isAnimationActive={false} dataKey="costs" name="Egresos" fill={COLOR_SERIE.sale} radius={[4, 4, 0, 0]} maxBarSize={30} />
             </BarChart>
           </ResponsiveContainer>
-          <div className="flex gap-1 px-1 mt-1" data-testid="overview-months">
+          <div className="flex gap-1 pl-[52px] mt-2" data-testid="overview-months" aria-label="Ganancia de cada mes">
             {months.map((m) => (
-              <div key={m.mes} className="flex-1 min-w-0 text-center" title={`${monthLabel(m.mes)}: vendió ${formatPen(m.income)}, gastó ${formatPen(m.costs)}, ${m.result >= 0 ? 'ganó' : 'perdió'} ${formatPen(Math.abs(m.result))}`}>
-                {/* Monto abreviado (p. ej. +10.2k): el completo está en el título y en el gráfico. Así no se desborda en el celular. */}
-                <p className={`bb-mono text-[length:var(--fs-mini)] truncate ${m.result >= 0 ? green : 'text-rust'}`}>{m.result >= 0 ? '+' : '−'}{formatPenShort(Math.abs(m.result))}</p>
+              <div key={m.mes} className="flex-1 min-w-0 text-center" title={`${monthLabel(m.mes)}: ${m.result >= 0 ? 'ganó' : 'perdió'} ${formatPen(Math.abs(m.result))}`}>
+                <span className={`text-sm font-semibold whitespace-nowrap ${m.result >= 0 ? 'text-ok' : 'text-peligro'}`}>{m.result >= 0 ? '+' : '−'}{formatPenShort(Math.abs(m.result))}</span>
               </div>
             ))}
           </div>
-          <p className="text-[length:var(--fs-mini)] text-ink-soft text-center mt-1">
-            <span className="inline-block w-2 h-2 rounded-sm bg-belt-en_revision align-middle mr-1" />Vendió
-            <span className="inline-block w-2 h-2 rounded-sm bg-rust align-middle ml-3 mr-1" />Gastó · debajo: lo que ganó (+) o perdió (−)
-          </p>
+          <p className="kpi-nota mt-1">Abajo: lo que quedó (+) o faltó (−) cada mes.</p>
         </PanelGrafico>
-
-        <PanelGrafico titulo="Ganancia por mes">
-          <ResponsiveContainer width="100%" height={215}>
-            <ComposedChart data={months} margin={{ top: 6, right: 10, bottom: 0, left: -10 }}>
+        <PanelGrafico titulo="Dinero en caja al cierre de mes" testId="overview-cash">
+          <ResponsiveContainer width="100%" height={290}>
+            <BarChart data={cashPoints} margin={{ top: 6, right: 0, bottom: 0, left: 0 }}>
               <CartesianGrid vertical={false} stroke={GRID_STROKE} />
-              <XAxis dataKey="label" tick={AXIS_TICK_X} tickLine={false} axisLine={{ stroke: GRID_STROKE }} />
-              <YAxis tick={AXIS_TICK} tickFormatter={formatPenShort} tickLine={false} axisLine={false} width={52}
-                domain={[(min: number) => Math.min(0, min), (max: number) => Math.max(0, max)]} />
-              <ReferenceLine y={0} stroke={TOKENS.inkSoft} strokeDasharray="2 2" />
+              <XAxis dataKey="label" tick={AXIS_TICK_X} {...eje} />
+              <YAxis tick={AXIS_TICK} tickFormatter={formatPenShort} tickLine={false} axisLine={false} width={52} domain={[alto, (max: number) => Math.max(0, max)]} />
+              <ReferenceLine y={0} stroke={TOKENS.inkSoft} />
               <Tooltip cursor={{ fill: TOKENS.canvas }} content={<MoneyTooltip />} />
-              <Bar isAnimationActive={false} dataKey="result" name="Ganó / perdió" radius={[3, 3, 0, 0]} maxBarSize={30}>
-                {months.map((m) => <Cell key={m.mes} fill={m.result >= 0 ? TOKENS.positive : TOKENS.rust} />)}
+              <Bar isAnimationActive={false} dataKey="balance" name="Dinero en caja" radius={[4, 4, 0, 0]} maxBarSize={36}>
+                {cashPoints.map((c) => <Cell key={c.mes} fill={c.balance < 0 ? COLOR_SERIE.falta : '#6B5BB5'} />)}
               </Bar>
-              <Line isAnimationActive={false} type="linear" dataKey="result" name="Tendencia" stroke={TOKENS.ink} strokeWidth={2}
-                dot={{ r: 3.5, fill: TOKENS.gold, stroke: TOKENS.paper, strokeWidth: 2 }} legendType="none" tooltipType="none" />
-            </ComposedChart>
+            </BarChart>
           </ResponsiveContainer>
-        </PanelGrafico>
-
-        <PanelGrafico titulo="Dinero en caja al cierre de cada mes" className="md:col-span-2 xl:col-span-1">
-          <div data-testid="overview-cash">
-            <ResponsiveContainer width="100%" height={215}>
-              <BarChart data={cashPoints} margin={{ top: 6, right: 6, bottom: 0, left: -10 }}>
-                <CartesianGrid vertical={false} stroke={GRID_STROKE} />
-                <XAxis dataKey="label" tick={AXIS_TICK_X} tickLine={false} axisLine={{ stroke: GRID_STROKE }} />
-                <YAxis tick={AXIS_TICK} tickFormatter={formatPenShort} tickLine={false} axisLine={false} width={52}
-                  domain={[(min: number) => Math.min(0, min), (max: number) => Math.max(0, max)]} />
-                <ReferenceLine y={0} stroke={TOKENS.inkSoft} strokeDasharray="2 2" />
-                <Tooltip cursor={{ fill: TOKENS.canvas }} content={<MoneyTooltip />} />
-                <Bar isAnimationActive={false} dataKey="balance" name="Dinero en caja" radius={[3, 3, 0, 0]} maxBarSize={34}>
-                  {cashPoints.map((c) => <Cell key={c.mes} fill={c.balance < 0 ? TOKENS.rust : TOKENS.gold} />)}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
         </PanelGrafico>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
-        <PanelGrafico titulo="¿En qué se gastó?">
-          <HBars items={view.expenses} color={TOKENS.rust} testId="overview-expenses" empty="Aún no hay gastos." onTrace={(n, ids) => trace(`Gastos: ${n}`, ids)} />
-          <p className="bb-body text-[length:var(--fs-mini)] text-ink-soft mt-3 text-center">Toca una barra para ver los registros.</p>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+        <PanelGrafico titulo="¿En qué se gasta?">
+          <ListaBarras items={view.expenses} color={COLOR_SERIE.sale} testId="overview-expenses" vacio="Aún no hay gastos." onAbrir={(n, ids) => trace(`Gastos: ${n}`, ids)} />
         </PanelGrafico>
-
-        <PanelGrafico titulo="¿Quién nos pagó? (ventas por cliente)">
-          <HBars items={view.sales} color="serie" testId="overview-sales" empty="Aún no hay ventas." onTrace={(n, ids) => trace(`Ventas: ${n}`, ids)} />
+        <PanelGrafico titulo="¿Quién nos paga?">
+          <ListaBarras items={view.sales} color={COLOR_SERIE.entra} testId="overview-sales" vacio="Aún no hay ventas." onAbrir={(n, ids) => trace(`Ventas: ${n}`, ids)} />
         </PanelGrafico>
       </div>
     </div>
