@@ -24,6 +24,7 @@ import { periodo } from '../domain/objetivos';
 import { Agenda } from './Agenda';
 import { Semana, type AlgunGasto } from './Semana';
 import { Actividades } from './Actividades';
+import { HistorialAreas } from './HistorialAreas';
 import { NavProcesos } from '../components/NavProcesos';
 import { procesosUnicos, avanceArea, estructura, grupoDe, asignaciones, esPersona, fecha, finanzas, guardarSemana, numero, resumen, ritmoEsperado, soles, tarifas, type Registro, type Encargo } from './modelo';
 import './areas.css';
@@ -36,8 +37,8 @@ const ilustracion=(area:Area)=>dibujos['./area'+lugar(area)+'.svg'];
 const fondo=(area:Area)=>({'--fondo':['#fff2cd','#e1efff','#d9f6ee','#efeaff','#ffe9e0','#e0f3fb'][lugar(area)]}) as CSSProperties;
 type Datos={areas:Area[];movimientos:Awaited<ReturnType<typeof getMovements>>;metas:Awaited<ReturnType<typeof getBudgets>>};
 type Props={usuario:number;pendientes:number;persona:string;gerente:boolean;mes:string;meses:string[];cambiarMes:(m:string)=>void;ir:(v:string)=>void;navegarA:(v:string)=>void;inicial:string;indicadores:Indicador[];seguimiento:Fila[]};
-type Vista='Áreas'|'Comparar'|'Mi semana'|'Actividades'|'Reuniones';
-const esVista=(v:string):v is Vista=>['Áreas','Comparar','Mi semana','Actividades','Reuniones'].includes(v);
+type Vista='Áreas'|'Historial'|'Comparar'|'Mi semana'|'Actividades'|'Reuniones';
+const esVista=(v:string):v is Vista=>['Áreas','Historial','Comparar','Mi semana','Actividades','Reuniones'].includes(v);
 export default function PanelAreas(props:Props){
   const [datos,cargar]=useState<Datos>();
   const [error,fallo]=useState(false);
@@ -76,7 +77,7 @@ export default function PanelAreas(props:Props){
   return <Panel {...props} remoto={panel} persistir={persistir} esperando={!DEMO_MODE&&mesListo!==mes} persona={persona} datos={datos} refrescar={()=>refrescar(version+1)}/>;
 }
 function Panel({usuario,datos,pendientes:numeroAvisos,remoto,persistir,esperando,gerente,persona,mes,meses,cambiarMes,ir,navegarA,inicial,indicadores,seguimiento,refrescar}:Props&{remoto?:PanelRemoto;esperando:boolean;persistir:(accion:Accion,datos:object)=>Promise<void>;persona:keyof typeof tarifas;datos:Datos;refrescar:()=>void}){
-  const [vista,mostrar]=useState<Vista>(inicial&&esVista(inicial)&&(gerente||!['Áreas','Comparar'].includes(inicial))?inicial:gerente?'Áreas':'Mi semana');
+  const [vista,mostrar]=useState<Vista>(inicial&&esVista(inicial)&&(gerente||!['Áreas','Historial','Comparar'].includes(inicial))?inicial:gerente?'Áreas':'Mi semana');
   const [area,filtrar]=useState('');
   const [codigo,porProceso]=useState('');
   const [semana,porSemana]=useState('');
@@ -86,10 +87,11 @@ function Panel({usuario,datos,pendientes:numeroAvisos,remoto,persistir,esperando
   const hoy=todayIso();
   const irA=useNavigate();
   if(esperando)return <p>Cargando registros del mes…</p>;
-  const definiciones=PRESENTACION?procesosUnicos:DEMO_MODE?asignaciones:procesosUnicos.map(a=>{
-    const config=remoto?.parametros.find(p=>p.id===a.id);
+  const definir=(parametros:Parametros[]=[])=>PRESENTACION?procesosUnicos:DEMO_MODE?asignaciones:procesosUnicos.map(a=>{
+    const config=parametros.find(p=>p.id===a.id);
     return {...a,meta:config?.meta??0,tarifa:config?.tarifa??null};
   });
+  const definiciones=definir(remoto?.parametros);
   const agrupar=(c:string)=>integrado?grupoDe(c):c;
   const areas=integrado?estructura.map(g=>({...datos.areas.find(a=>a.code===g.code)!,code:g.code,name:g.name})):datos.areas;
   const propias=definiciones.filter(a=>a.persona===persona);
@@ -144,14 +146,17 @@ function Panel({usuario,datos,pendientes:numeroAvisos,remoto,persistir,esperando
   const faltanSemana=tareas.filter(t=>!(PRESENTACION&&t.codigo===DERIVADO)&&!lista.some(r=>r.id===t.id&&r.semana===periodo(hoy,'Semana').inicio)).length;
   return <section className="bb-areas eq" aria-label="Gestión por áreas">
     <NavProcesos actual={vista} gerente={gerente} avisos={numeroAvisos} ir={v=>v==='Reuniones'&&PRESENTACION?irA('/reuniones'):!esVista(v)?navegarA(v):navegar(v,v==='Actividades'?area:'')}/>
-    <div className="fila">
+    {vista==='Historial'?<HistorialAreas meses={meses} hoy={hoy} movimientos={datos.movimientos} presupuestos={datos.metas}
+      grupos={areas.map(a=>({area:a,ids:datos.areas.filter(x=>agrupar(x.code)===a.code).map(x=>x.id),esSuya:t=>agrupar(t.area)===a.code,estilo:fondo(a),dibujo:ilustracion(a)}))}
+      cargar={async m=>{if(DEMO_MODE)return{mes:m,tareas:definir(),registros:cargarMes(m)};const r=m===mes&&remoto?remoto:await consultar(m,persona,gerente);return{mes:m,tareas:definir(r.parametros),registros:r.semanas}}}
+      abrirMes={(c,m)=>{cambiarMes(m);navegar('Áreas',c)}}/>:<div className="fila">
       {esCosto?(seleccion||vista==='Comparar'?<button className="enlace" onClick={()=>navegar('Áreas',detalle?area:'')}><ArrowLeft size={18} aria-hidden/>{detalle&&seleccion?seleccion.name:'Todas las áreas'}</button>:<h2>¿Cómo va cada área?</h2>):vista==='Mi semana'?<h2>¿Qué hizo esta semana?</h2>:
       <select aria-label="Filtrar por área" className="ar-mes" value={seleccion?.code??''} onChange={e=>navegar(vista,e.target.value)}>
         <option value="">{gerente?'Todas las áreas':'Mis áreas'}</option>
         {catalogo.map(a=><option key={a.code} value={a.code}>{a.name}</option>)}
       </select>}
       {vista!=='Reuniones'&&<MonthSelect id="areas-mes" label="Mes de seguimiento" value={mes} months={meses} onChange={m=>{cambiarMes(m);porSemana('')}} className="ar-mes [&>label]:sr-only"/>}
-    </div>
+    </div>}
     {esCosto&&gerente&&(detalle?<Detalle {...{lista,indicadores}} nombreArea={seleccion?.name} parametros={remoto?.parametros.find(p=>p.id===detalle.id)} configurar={p=>persistir('parametros',p)} tarea={detalle}
       registrar={detalle.persona===persona?()=>navegar('Mi semana',area,id):undefined} actividades={()=>{navegar('Actividades',area);porProceso(detalle.codigo)}}/>:<>
       {seleccion&&<header className="ar-cabeza" style={fondo(seleccion)}><img src={ilustracion(seleccion)} alt=""/><div><h2>{seleccion.name}</h2><span>{plural(tareas.length,'proceso','procesos')}</span></div></header>}

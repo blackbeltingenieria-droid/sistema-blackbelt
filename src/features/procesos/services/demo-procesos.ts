@@ -22,6 +22,12 @@ const UMBRALES: Record<string, [number, number]> = {
   'S.03.I01': [90, 70], 'S.04.I01': [100, 90], 'S.05.I01': [0, 2],
 };
 
+/** Metas de ejemplo ya aprobadas, ajustadas al volumen del escenario «Empresa en marcha». */
+export const metasMarcha = (): Registro[] => CATALOGO.map(({ cod, sentido }) => {
+  const [verde, amarillo] = ({ 'M.02.I06': [20, 15], 'M.01.I04': [1100, 900], 'E.03.I01': [18, 15], 'E.03.I02': [100, 130], 'M.08.I01': [38, 28] } as Record<string, [number, number]>)[cod] ?? UMBRALES[cod];
+  return { indicador: cod, sentido, verde, amarillo, estado: 'aprobada' };
+});
+
 export function datosDemo(): Record<NombreTabla, Registro[]> {
   const canales = ['facebook', 'whatsapp', 'instagram', 'facebook', 'referido', 'whatsapp', 'facebook', 'instagram', 'facebook', 'whatsapp'];
   const contactos: Registro[] = canales.map((canal, i) => {

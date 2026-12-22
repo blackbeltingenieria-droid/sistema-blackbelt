@@ -5,6 +5,8 @@ import { leerPlan } from './plan-remoto';
 import { leerMensajes, publicar, type Mensaje } from './seguimiento-demo';
 import { todayIso } from '../../../lib/autofill';
 import { demoUsers } from '../../demo/demo-data';
+import { marcha } from '../../demo/marcha-actual';
+import { procesosUnicos } from '../areas/estructura';
 import { NOMBRES } from '../domain/mapa';
 import { periodo, type Objetivo, type Proceso } from '../domain/objetivos';
 
@@ -54,6 +56,9 @@ if (previo) {
   procesos.splice(0, procesos.length, ...previo.procesos);
   Object.assign(NOMBRES, previo.nombres);
   publicar(previo.mensajes);
+} else if (marcha) {
+  objetivos.push(...marcha.objetivos);
+  for (const p of procesos) p.responsable = cuenta(procesosUnicos.find(t => t.codigo === p.codigo)?.persona ?? '') || p.responsable;
 } else if (demoUsers) {
   const hoy = todayIso();
   for (const [autor, planes] of Object.entries(ejemplos)) {
@@ -101,6 +106,7 @@ if(PRESENTACION&&!previo){
     'Alinear al equipo':'Confirme los acuerdos de la reunión de planeamiento.',
     'Preparar las fichas del plan semanal':'Adjunte las dos fichas pendientes del plan.',
     'Ampliar la red':'Registre los contactos con aliados y las siguientes reuniones.',
+    'Firmar nuevos convenios':'Confirme la fecha de firma del próximo convenio.',
     'Difundir la marca':'Revise el calendario editorial y confirme las publicaciones de la semana.',
   };
   publicar(objetivos.filter(o=>o.frecuencia==='Semana'&&o.inicio===actual.inicio&&textos[o.nombre]).map((o,i)=>({

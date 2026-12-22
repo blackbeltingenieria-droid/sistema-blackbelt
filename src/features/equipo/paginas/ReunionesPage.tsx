@@ -18,7 +18,7 @@ const orden = (a: Reunion, b: Reunion) => (a.dia + a.hora).localeCompare(b.dia +
 export function ReunionesPage() {
   const { yo, e, hoy } = useYo(); const { guardar, ocupado, error } = useGuardar(); const dialogo = useDialogos();
   const [form, abrir] = useState<Reunion | 'nueva' | null>(null); const [acuerdo, acordar] = useState<Reunion | null>(null);
-  const [mes, irAMes] = useState(hoy.slice(0, 7)); const [elegido, elegir] = useState('');
+  const [mes, irAMes] = useState(hoy.slice(0, 7)); const [elegido, elegir] = useState(''); const [todas, verTodas] = useState(false);
   const convoca = puede(yo, 'programar_reunion'); const general = perfilDe(yo.perfil).alcance === 'organizacion'; const dirige = (r: Reunion) => convoca && (r.organizadorId === yo.id || general);
   const reuniones = e.reuniones.filter((r) => r.estado !== 'cancelada').sort(orden);
   const abiertos = e.acuerdos.filter((a) => !a.cumplido).sort((a, b) => a.limite.localeCompare(b.limite)); const cumplidos = e.acuerdos.filter((a) => a.cumplido);
@@ -65,7 +65,8 @@ export function ReunionesPage() {
         <p className="re-leyenda"><span><i className="programada" />Programada</span><span><i className="realizada" />Realizada</span><span><i className="acuerdo" />Vence un acuerdo</span></p>
       </section>
       <Panel titulo={elegido ? dia(elegido).replace(/^./, (c) => c.toUpperCase()) : 'Próximas'} accion={elegido ? <button type="button" className="eq-btn liso" onClick={() => elegir('')}>Ver próximas</button> : undefined}>
-        {lista.length > 0 && <ul className="re-citas">{lista.map(ficha)}</ul>}
+        {lista.length > 0 && <ul className="re-citas">{(elegido || todas ? lista : lista.slice(0, 3)).map(ficha)}</ul>}
+        {!elegido && lista.length > 3 && <button type="button" className="eq-btn liso" onClick={() => verTodas(!todas)}>{todas ? 'Ver menos' : `Ver las ${lista.length}`}</button>}
         {venceElDia.length > 0 && <><h3>Vence este día</h3><ul className="re-citas">{venceElDia.map(tarjeta)}</ul></>}
         {!lista.length && !venceElDia.length && <Vacio de="reuniones" titulo={elegido ? 'Día libre' : 'No hay reuniones programadas'}>{convoca && (!elegido || elegido >= hoy) && <button type="button" className="eq-btn" onClick={() => abrir('nueva')}><CalendarPlus size={20} aria-hidden />{elegido ? 'Programar este día' : 'Programar la primera'}</button>}</Vacio>}
       </Panel>

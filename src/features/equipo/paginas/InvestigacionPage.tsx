@@ -40,7 +40,7 @@ function Direccion() {
   const cola = e.entregas.filter((x) => x.estado === 'por_revisar').sort((a, b) => a.fecha.localeCompare(b.fecha)); const primera = primeraRevision(e, e.actividades);
   const orden = { atrasado: 0, en_riesgo: 1, en_plazo: 2, por_iniciar: 3, terminado: 4, archivado: 5 };
   const lista = e.proyectos.filter((p) => p.estado === filtro).sort((a, b) => orden[situacion(e, a, hoy)] - orden[situacion(e, b, hoy)] || a.entrega.localeCompare(b.entrega));
-  const equipo = e.personas.filter((p) => p.id !== yo.id && supervisaPersona(yo, p) && p.activo && puede(p, 'registrar') && perfilDe(p.perfil).nivel < 50);
+  const equipo = e.personas.filter((p) => p.id !== yo.id && supervisaPersona(yo, p) && p.activo && puede(p, 'registrar') && (perfilDe(p.perfil).nivel < 50 || e.actividades.some((a) => a.asignadoId === p.id)));
   const tiempos = tiempoPorTipo(e); const ids = new Set(actividadesActivas(e).map((a) => a.id));
   const dificultades = e.registros.filter((r) => r.dificultad && r.fecha >= addDays(hoy, -14) && ids.has(r.actividadId)).sort((a, b) => b.fecha.localeCompare(a.fecha));
   return <Pagina titulo={pantallasDe(yo).find((x) => x.ruta === '/investigacion')!.nombre} acciones={<button type="button" className="eq-btn pri" onClick={() => crear(true)}><Plus size={20} aria-hidden />Nuevo proyecto</button>}>

@@ -2,17 +2,19 @@
 // No hay indicadores escritos: todo lo que muestran las pantallas se calcula desde estas filas.
 
 import { addDays, addMonths } from '../../../lib/autofill';
+import { empresaEnMarcha } from '../../demo/marcha';
+import { ID, type Escenario } from './escenario';
 import { inicioMes, lunes } from '../dominio/indicadores';
 import { AREA_INVESTIGACION, type Actividad, type Estado, type Evento, type Persona, type Proyecto } from '../dominio/tipos';
 
-export type Escenario = 'normal' | 'retrasos' | 'al_dia';
+export { ID, type Escenario };
+
 export const ESCENARIOS: Record<Escenario, { nombre: string; descripcion: string }> = {
+  marcha: { nombre: 'Empresa en marcha', descripcion: 'Solo Henry, Johann, Teddy y Jeferson, con cinco meses de trabajo registrado.' },
   normal: { nombre: 'Operación normal', descripcion: 'Avances mixtos, algunas observaciones y algún proyecto atrasado.' },
   retrasos: { nombre: 'Equipo con retrasos', descripcion: 'Varias entregas vencidas y trabajo acumulado por revisar.' },
   al_dia: { nombre: 'Equipo al día', descripcion: 'Sin entregas vencidas ni observaciones pendientes.' },
 };
-
-export const ID = { henry: 9001, johann: 9019, teddy: 9020, jeferson: 9021, lucia: 9101, diego: 9102, camila: 9103, bruno: 9104, andrea: 9105, valentina: 9106, renzo: 9107 } as const;
 
 const persona = (id: number, nombre: string, correo: string, datos: Partial<Persona>, hoy: string): Persona => ({
   id, nombre, correo, telefono: '', cargo: '', funcion: '', perfil: 'investigacion', area: AREA_INVESTIGACION, procesos: ['M.02'],
@@ -60,6 +62,7 @@ export function sembrar(hoy: string, escenario: Escenario = 'normal'): Estado {
     persona(ID.valentina, 'Valentina Cruz Mejía', 'valentina.cruz@example.com', { cargo: 'Practicante de investigación', funcion: 'Apoya en la búsqueda de fuentes y la redacción.', ingreso: d(-3), guiaVista: false }, hoy),
     persona(ID.renzo, 'Renzo Aguilar Vidal', 'renzo.aguilar@example.com', { cargo: 'Asistente de investigación', funcion: 'Apoyó en la redacción de informes.', fin: d(-28), activo: false, acceso: { estado: 'revocado', sesion: 2 } }, hoy),
   ];
+  if (escenario === 'marcha') return { ...empresaEnMarcha(hoy).equipo, personas: personas.slice(0, 4) };
   const tarifas: [number, number][] = [[ID.henry, 40], [ID.johann, 30], [ID.teddy, 35], [ID.jeferson, 25], [ID.lucia, 18], [ID.diego, 20], [ID.camila, 16], [ID.bruno, 14], [ID.andrea, 15], [ID.valentina, 12], [ID.renzo, 16]];
   const desde = d(-900);
   const e: Estado = {
@@ -165,10 +168,15 @@ export function sembrar(hoy: string, escenario: Escenario = 'normal'): Estado {
 }
 
 /** Gastos ficticios de los proyectos. Viven en el libro de Finanzas, no en este módulo. */
-export function gastosSemilla(hoy: string): GastoSemilla[] {
+export function gastosSemilla(hoy: string, escenario: Escenario = 'normal'): GastoSemilla[] {
   const d = (n: number) => addDays(hoy, n);
   const g = (proyectoId: number | null, personaId: number, concepto: string, importe: number, dia: number, categoria: number, situacion: GastoSemilla['situacion'], vinculado = false, observacion?: string): GastoSemilla =>
     ({ proyectoId, personaId, concepto, importe, fecha: d(dia), categoria, situacion, vinculado, operacion: `DEMO-OP-${7000 + dia}-${importe * 100}`, observacion });
+  if (escenario === 'marcha') return [
+    g(1, ID.teddy, 'Impresión de encuestas', 85, -75, 5, 'validado'), g(4, ID.teddy, 'Movilidad para entrevistas', 60, -44, 7, 'validado'), g(9, ID.teddy, 'Base de datos académica', 120, -26, 3, 'validado', true),
+    g(14, ID.teddy, 'Licencia de análisis estadístico', 160, -9, 3, 'validado'), g(17, ID.teddy, 'Impresión de cuestionarios', 48.5, -3, 5, 'pendiente'), g(18, ID.teddy, 'Movilidad para encuestas', 72, -1, 7, 'pendiente'),
+    g(16, ID.teddy, 'Fotocopias de instrumentos', 35, -5, 5, 'observado', false, 'El comprobante no se lee. Adjunte una imagen más clara.'),
+  ];
   return [
     g(1, ID.lucia, 'Impresión de encuestas', 85, -80, 5, 'validado'), g(2, ID.camila, 'Movilidad a mercados', 60, -60, 7, 'validado'),
     g(3, ID.lucia, 'Suscripción a base de datos', 120, -45, 3, 'validado', true), g(4, ID.lucia, 'Movilidad a comunidades', 150, -20, 7, 'validado'),

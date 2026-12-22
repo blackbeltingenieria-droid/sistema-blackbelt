@@ -21,7 +21,8 @@ import { isSupabaseConfigured, supabase } from '../../../lib/supabase';
 import type { Acta } from '../domain/revision';
 import type { Datos } from '../domain/indicadores';
 import { TABLAS, type NombreTabla, type Registro } from '../domain/tablas';
-import { datosDemo } from './demo-procesos';
+import { datosDemo, metasMarcha } from './demo-procesos';
+import { marcha } from '../../demo/marcha-actual';
 
 export class ProcesosNoDisponible extends Error {}
 
@@ -35,6 +36,15 @@ function mem(): Record<NombreTabla, Registro[]> {
   if (!memoria) {
     const previo = leerDemo<{ memoria: Record<NombreTabla, Registro[]>; actas: Acta[] }>('procesos');
     if (previo?.memoria) { actas.push(...previo.actas); memoria = previo.memoria; return memoria; }
+    if (marcha) {
+      const m = memoria = { ...structuredClone(marcha.formatos), metas: metasMarcha() };
+      Object.keys(marcha.semanas).slice(0, -1).forEach((periodo) => {
+        const cierre = periodo + '-28';
+        actas.push({ id: 'marcha-' + periodo, periodo, autor: 'Henry · Demo', creada_en: cierre + 'T15:00:00Z', decisiones: 'Se revisaron las metas y se repartieron los pendientes.',
+          filas: structuredClone(revisar(calcularIndicadores({ ...m, plan: marcha!.objetivos }, periodo, periodo + '-31'), m.seguimiento, periodo)) });
+      });
+      return memoria;
+    }
     memoria = DEMO_MODE ? trasladar(datosDemo()) : Object.fromEntries(TODAS.map((t) => [t, []])) as unknown as Record<NombreTabla, Registro[]>;
     if (CIERRE_DEMO) {
       for (const [nombre, filas] of Object.entries(trasladar(cierre.cambios))) {

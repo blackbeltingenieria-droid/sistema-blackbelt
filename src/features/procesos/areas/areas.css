@@ -46,3 +46,20 @@
   .bb-areas .panel { padding: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .ar-area { transition: none; } }
+
+/* Historial total por área. */
+.hi-leyenda { display: flex; flex-wrap: wrap; gap: 8px 20px; } .hi-leyenda span { display: inline-flex; align-items: center; gap: 8px; } .hi-leyenda i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; color: #fff; }
+:is(.hi-leyenda, .hi-barras) .bien { background: #1E7F4F; } :is(.hi-leyenda, .hi-barras) .regular { background: #A66E0A; } :is(.hi-leyenda, .hi-barras) .bajo { background: #9A2F1C; } .hi-barras .neutro { background: #B98516; }
+.hi-leyenda .curso { border: 2px dashed #5C574B; } .hi-barras i.curso { background-image: repeating-linear-gradient(135deg, #ffffff47 0 5px, transparent 5px 11px); }
+.bb-areas .hi-area { cursor: default; grid-template-rows: auto 1fr auto auto; } .hi-area .tapa h3 { margin-bottom: 8px; }
+.hi-barras { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(52px, 1fr); gap: 6px; padding: 16px 16px 8px; overflow-x: auto; }
+.hi-barras button { display: grid; justify-items: center; gap: 6px; padding: 8px 2px; border-radius: 12px; cursor: pointer; line-height: 1.2; } .hi-barras button:hover { background: #F6F3EC; } .hi-barras b { font-variant-numeric: tabular-nums; }
+.hi-barras .riel { display: flex; align-items: flex-end; width: 34px; height: 108px; border-bottom: 2px solid #8A8374; } .hi-barras .riel i { display: grid; place-items: start center; width: 100%; padding-top: 4px; border-radius: 5px 5px 0 0; color: #fff; overflow: hidden; transition: height .3s ease; }
+.hi-grande .hi-barras { padding: 0; } .hi-grande .riel { height: 170px; width: 52px; }
+.hi-area dl { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 10px; padding: 10px 20px 16px; } .hi-area dt { font-size: 15px; color: #5C574B; } .hi-area dd { margin: 0; font-weight: 650; font-size: 18px; }
+.bb-areas .hi-area > .pie { width: 100%; cursor: pointer; } .hi-area > .pie:hover { background: #F6F3EC; }
+.hi-logros { list-style: none; margin: 0; padding: 0; } .hi-logros li { display: grid; grid-template-columns: minmax(190px, 1fr) 70px minmax(0, 2fr); gap: 16px; align-items: center; padding: 14px 0; border-top: 1px solid #E4DFD3; } .hi-logros li:first-child { border-top: 0; }
+.hi-logros .que { display: flex; align-items: center; gap: 12px; } .hi-logros strong { font-size: 26px; text-align: right; } .hi-logros .meses { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(48px, 1fr); gap: 6px; overflow-x: auto; }
+.hi-logros .meses > span { display: grid; justify-items: center; gap: 2px; padding: 6px 2px; border-radius: 10px; background: #F6F3EC; line-height: 1.25; } .hi-logros .meses .listo { background: #DFF3E6; color: #17603C; } .bb-areas .hi-logros .listo small { color: #17603C; } .hi-logros .hueco { height: 16px; }
+@media (max-width: 760px) { .ar-cabeza:has(> .linea) { flex-wrap: wrap; } .ar-cabeza > .linea { width: 100%; justify-content: center; } .hi-barras { gap: 2px; padding-inline: 8px; } .hi-grande .riel { height: 130px; width: 38px; } .hi-area dl { padding-inline: 16px; } .hi-logros li { grid-template-columns: minmax(0, 1fr) auto; } .hi-logros .meses { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: reduce) { .hi-barras .riel i { transition: none; } }

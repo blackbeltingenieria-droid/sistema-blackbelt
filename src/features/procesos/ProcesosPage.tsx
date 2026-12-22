@@ -283,10 +283,10 @@ function EspacioProcesos() {
   const [pestana, setPestana] = useState<string>(() => {
     const vista=new URLSearchParams(location.search).get('vista');
     if (vista==='avisos'||vista==='objetivos') return vista;
-    if (vista==='actividades') return 'areas';
+    if (vista==='actividades'||vista==='historial') return 'areas';
     return !DEMO_MODE||CIERRE_DEMO||vista==='areas'?'areas':'registro';
   });
-  const [vistaAreas, setVistaAreas] = useState(new URLSearchParams(location.search).get('vista')==='actividades'?'Actividades':'');
+  const [vistaAreas, setVistaAreas] = useState(new URLSearchParams(location.search).get('vista')==='actividades'?'Actividades':new URLSearchParams(location.search).get('vista')==='historial'?'Historial':'');
   const navegar = (v:string) => {
     const destino = ({Objetivos:'objetivos',Pendientes:'avisos','Panel anterior':esAdmin?'equipo':'registro','Más opciones':esAdmin?'equipo':'registro'} as Record<string,string>)[v];
     if (!destino) setVistaAreas(v);

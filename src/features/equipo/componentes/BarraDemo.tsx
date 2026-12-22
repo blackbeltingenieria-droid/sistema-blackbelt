@@ -16,7 +16,7 @@ export function BarraDemo() {
   const enLinea = demo.conexion(); const adelanto = demo.adelantado();
   const finMes = diasHasta(addMonths(inicioMes(hoy), 1), hoy);
   function avanzar(dias: number) { try { demo.avanzar(dias); window.location.reload(); } catch (e) { avisos.error((e as Error).message); } }
-  const filas = comparar ? (Object.keys(ESCENARIOS) as Escenario[]).map((k) => {
+  const filas = comparar ? (['normal', 'retrasos', 'al_dia'] as Escenario[]).map((k) => {
     const e = sembrar(hoy, k); const mes = mesDe(hoy);
     return { k, atrasados: e.proyectos.filter((p) => situacion(e, p, hoy) === 'atrasado').length, vencidas: actividadesActivas(e).filter((a) => vencida(a, hoy)).length, revisar: e.entregas.filter((x) => x.estado === 'por_revisar').length,
       aprobados: entregablesAprobados(e, mes).length, plazo: puntualidad(e, e.actividades, hoy).pct, costo: costoHoras(e, e.registros.filter((r) => r.fecha >= mes.inicio)).total };

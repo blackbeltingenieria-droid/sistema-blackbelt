@@ -9,14 +9,16 @@ import { EXCEL_DB_MOVEMENTS } from '../../excel-data/excel-local';
 import { PRESENTACION } from '../../../lib/demo-mode';
 import { todayIso } from '../../../lib/autofill';
 import { gastosSemilla, ID } from '../../equipo/datos/semilla';
+import { diaDeLosEjemplos, escenarioActual } from '../../equipo/datos/escenario';
+import { marcha } from '../../demo/marcha-actual';
 import type { VinculoDemo } from '../types';
 
 export const SEED_MOVEMENTS: DbMovement[] = demoData ? [...demoData.movements, ...(PRESENTACION ? gastosDeProyectos() : [])] : EXCEL_DB_MOVEMENTS.map((m) => ({ ...m }));
 
 /** Gastos ficticios de los proyectos de investigación: viven en el mismo libro que los demás movimientos. */
 function gastosDeProyectos(): DbMovement[] {
-  const hoy = todayIso();
-  return gastosSemilla(hoy).map((g, i) => {
+  const hoy = marcha ? diaDeLosEjemplos(todayIso()) : todayIso();
+  return gastosSemilla(hoy, escenarioActual()).map((g, i) => {
     const validado = g.situacion === 'validado';
     const paso = (accion: string, actorId: number, detalle = '') => ({ fecha: `${g.fecha}T10:00:00`, actorId, accion, detalle });
     const procesoDemo: VinculoDemo = {

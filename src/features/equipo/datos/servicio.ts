@@ -18,7 +18,8 @@ import { costoHoras } from '../dominio/costos';
 import { ESTADO_VACIO, type Estado, type Persona } from '../dominio/tipos';
 import { borrarDemo, guardarDemo, leerDemo } from './almacen';
 import { claveTemporal, huellaDe, motivoClaveDebil } from './claves';
-import { sembrar as sembrarDemo, type Escenario } from './semilla';
+import { sembrar as sembrarDemo } from './semilla';
+import { diaDeLosEjemplos, escenarioActual, type Escenario } from './escenario';
 
 const CLAVE = 'equipo';
 const oyentes = new Set<() => void>();
@@ -47,7 +48,7 @@ function guardar(nuevo: Estado) { guardarDemo(CLAVE, nuevo); estado = nuevo; pub
 const actual = () => leerDemo<Estado>(CLAVE) ?? estado;
 
 if (PRESENTACION) {
-  estado = leerDemo<Estado>(CLAVE) ?? sembrar(todayIso());
+  estado = leerDemo<Estado>(CLAVE) ?? sembrar(escenarioActual() === 'marcha' ? diaDeLosEjemplos(todayIso()) : todayIso(), escenarioActual());
   try { guardarDemo(CLAVE, estado); } catch { /* sigue en memoria */ }
   sincronizarCuentas();
   if (typeof window !== 'undefined') window.addEventListener('storage', (ev) => {
@@ -152,11 +153,11 @@ export const vigente = (id: number) => { const p = estado.personas.find((x) => x
 export const demo = {
   conexion: () => conexion,
   cambiarConexion(activa: boolean) { conexion = activa; publicar(); },
-  reiniciar(escenario: Escenario = 'normal') {
+  reiniciar(escenario: Escenario = escenarioActual()) {
     borrarDemo(); adelantar(0);
     guardarDemo(CLAVE, sembrar(todayIso(), escenario)); guardarDemo('escenario', escenario);
   },
-  escenario: () => leerDemo<Escenario>('escenario') ?? 'normal',
+  escenario: escenarioActual,
   adelantado: diasAdelantados,
   /** Avanza días hábiles usando las MISMAS operaciones que las pantallas. */
   avanzar(dias: number) {
@@ -176,7 +177,7 @@ export function jornada(previo: Estado, hoy: string): Estado {
   let e = previo; const dia = new Date(hoy).getUTCDay();
   if (dia % 6 === 0) return e;
   const aplicar = (actor: number, op: Operacion) => { try { e = ejecutar(e, actor, op, hoy); } catch { /* una regla lo impidió: ese día no se registra */ } };
-  for (const p of e.personas.filter((x) => perfilDe(x.perfil).alcance === 'asignado' && accesoVigente(x, hoy) && puede(x, 'registrar'))) {
+  for (const p of e.personas.filter((x) => e.actividades.some((a) => a.asignadoId === x.id) && accesoVigente(x, hoy) && puede(x, 'registrar'))) {
     const activos = new Set(e.proyectos.filter((x) => x.estado === 'activo').map((x) => x.id));
     const a = e.actividades.filter((x) => x.asignadoId === p.id && activos.has(x.proyectoId) && ['pendiente', 'en_proceso', 'observado'].includes(x.estado)).sort((x, y) => x.entrega.localeCompare(y.entrega))[0];
     if (!a) continue;

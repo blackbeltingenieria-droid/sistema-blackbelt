@@ -25,6 +25,6 @@ export default defineConfig({
     { command: 'npm run dev:demo -- --host 127.0.0.1 --port 5174', url: 'http://127.0.0.1:5174', reuseExistingServer: true, timeout: 60_000, env: { VITE_SIMULACION: '' } },
     { command: 'npm run dev:vacio -- --host 127.0.0.1 --port 5175', url: 'http://127.0.0.1:5175', reuseExistingServer: true, timeout: 60_000 },
     { command: 'npm run dev:login -- --host 127.0.0.1 --port 5176', url: 'http://127.0.0.1:5176', reuseExistingServer: true, timeout: 60_000 },
-    { command: 'npm run dev:demo -- --host 127.0.0.1 --port 5179', url: 'http://127.0.0.1:5179', reuseExistingServer: true, timeout: 60_000 },
+    { command: 'npm run dev:demo -- --host 127.0.0.1 --port 5179', url: 'http://127.0.0.1:5179', reuseExistingServer: true, timeout: 60_000, env: { VITE_ESCENARIO: 'normal' } },
   ],
 });

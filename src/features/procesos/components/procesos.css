@@ -42,9 +42,12 @@
 .ac-etiquetas { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; } .ac-etiquetas li { background: #F6F3EC; border-radius: 6px; padding: 3px 10px; font-size: 15px; }
 .ac-grupo > summary { font-size: 19px; } .pr-ficha details[open] > :not(summary) { margin-top: 10px; } .ac-grupo > .pr-fichas { margin-top: 12px; }
 @media (max-width: 760px) {
+  .pr-nav:has(> :nth-child(6)) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pr-nav { width: 100%; gap: 2px; padding: 4px; margin-bottom: 16px; } .pr-nav > * { flex: 1 1 auto; } .pr-nav > button, .pr-nav summary { flex-direction: column; gap: 2px; justify-content: center; padding: 6px 4px; font-size: 14px; min-height: 56px; } .pr-nav summary svg { order: -1; } .pr-nav summary .cuenta { order: -1; font-size: 14px; line-height: 20px; } .pr-nav summary:has(.cuenta) svg { display: none; }
   .pr { gap: 18px; } .pr-periodo { gap: 10px; } .pr-pares, .pr-fecha, .pr-periodo > select { width: 100% !important; } .pr-pares button { flex: 1; } .pr-fecha b { flex: 1; min-width: 0; }
   .pr-resumen { display: grid; grid-template-columns: auto minmax(0, 1fr); padding: 16px; gap: 16px; } .pr-resumen > div { display: contents; } .pr-resumen .pr-filtros { grid-column: 1 / -1; } .pr-gente { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .pr-gente button { padding: 8px 10px; gap: 10px; } .pr-fichas { grid-template-columns: minmax(0, 1fr); }
   .ac-semanas { gap: 2px; } .ac-semanas button { font-size: 14px; padding-inline: 0; }
   .bb-areas .fila.filtros { flex-wrap: nowrap; } .bb-areas .fila.filtros > * { flex: 1 1 0; min-width: 0; }
 }
+/* Tableta: seis opciones en una sola línea, con menos aire. */
+@media (min-width: 761px) and (max-width: 1100px) { .pr-nav { gap: 2px; } .pr-nav > button, .pr-nav summary { padding-inline: 9px; gap: 6px; } .pr-nav > button svg { width: 18px; } }
