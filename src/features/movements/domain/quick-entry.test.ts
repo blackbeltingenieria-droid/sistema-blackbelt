@@ -62,6 +62,24 @@ describe('buildMainMovement — egreso sin clasificar', () => {
   });
 });
 
+describe('área del gasto', () => {
+  const area = (o: Partial<QuickEntryInput>) => code(SEED_AREAS, buildMainMovement({ ...base, ...o }, C).area_id);
+  it.each([
+    ['Adelanto a practicante Jeferson Rodríguez', 'MKT'], ['Especialista Teddy García', 'U03-MET'], ['Sueldo de Johann', 'ADM'],
+    ['Sueldo de otra persona', 'RRHH'], ['Canva', 'MKT'], ['Dominio de la página web', 'MKT'], ['Turnitin', 'U03-MET'],
+    ['Plataforma de aula virtual', 'U05-CAP'], ['Comisión por transferencia a Teddy', 'FIN'], ['Claude ai', 'ADM'],
+  ])('%s → %s', (concept, expected) => { expect(area({ concept })).toBe(expected); });
+  it('la elegida manda sobre la propuesta', () => {
+    expect(area({ concept: 'Claude ai', areaId: SEED_AREAS.find((a) => a.code === 'U03-MET')!.id })).toBe('U03-MET');
+  });
+  it('editar un gasto conserva su área y repetirlo la recuerda', () => {
+    const mkt = SEED_AREAS.find((a) => a.code === 'MKT')!.id;
+    const m = { movement_code: 'MOV-1', ...buildMainMovement({ ...base, areaId: mkt }, C) };
+    expect(buildMainMovement(quickInputFromMovement(m, true, C), C).area_id).toBe(mkt);
+    expect(findConcept(buildConceptMemory([m], 6), base.concept)?.areaId).toBe(mkt);
+  });
+});
+
 describe('ingreso', () => {
   it('exige unidad o proyecto', () => {
     expect(validateQuick({ ...base, kind: 'INGRESO' }, C).unit).toBeTruthy();

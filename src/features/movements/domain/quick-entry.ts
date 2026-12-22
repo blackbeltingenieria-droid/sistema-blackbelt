@@ -31,6 +31,8 @@ export interface QuickEntryInput {
   unitId: number | null;
   projectId: number | null;
   categoryId: number | null;
+  /** Área que asume el gasto. Si falta, se propone según el concepto. */
+  areaId?: number | null;
   /** Notas que se conservan al editar (enlace a un contrato de mano de obra, origen del Excel…). */
   notes?: string | null;
 }
@@ -99,6 +101,27 @@ export function defaultAreaId(areas: Area[], unit: BusinessUnit | undefined, cat
   return own[0]?.id ?? general('DIR');
 }
 
+// Gastos de «Toda la empresa» que en realidad son de un área concreta.
+const AREA_WORDS: [string, string[]][] = [
+  ['U05-CAP', ['aula virtual']],
+  ['U03-MET', ['tesis', 'investigacion', 'turnitin', 'turniting', 'quillbot', 'just done', 'validacion de expertos']],
+  ['MKT', ['canva', 'video', 'pagina web', 'marketing', 'marketeo', 'redes sociales']],
+];
+const AREA_PERSON: Record<string, string> = { jeferson: 'MKT', teddy: 'U03-MET', johan: 'ADM' };
+
+/** Área propuesta para un gasto: por el concepto; si es pago de personal, por la persona; si no, la automática. */
+export function suggestAreaId(input: Pick<QuickEntryInput, 'concept' | 'counterparty'>, areas: Area[], unit: BusinessUnit | undefined, categoryCode: string): number {
+  if ((!unit || unit.code === CORP_CODE) && categoryCode !== 'BAN' && categoryCode !== 'PUB') {
+    const concept = normalize(input.concept);
+    const who = `${concept} ${normalize(input.counterparty ?? '')}`;
+    const found = AREA_WORDS.find(([, words]) => words.some((w) => concept.includes(w)))?.[0]
+      ?? (categoryCode === 'MO' ? Object.entries(AREA_PERSON).find(([name]) => new RegExp(`(^|[^a-z])${name}`).test(who))?.[1] : undefined);
+    const area = found && byCode(areas, found);
+    if (area) return area.id;
+  }
+  return defaultAreaId(areas, unit, categoryCode);
+}
+
 /** Unidad efectiva: la del proyecto, la elegida o (solo egresos) CORP = "toda la empresa". */
 export function resolveUnit(input: QuickEntryInput, c: QuickCatalogs): BusinessUnit | undefined {
   const project = input.projectId ? c.projects.find((p) => p.id === input.projectId) : undefined;
@@ -134,7 +157,8 @@ export function buildMainMovement(input: QuickEntryInput, c: QuickCatalogs): Mov
     record_type: recordType,
     amount: input.amount,
     business_unit_id: unit?.id ?? 0,
-    area_id: defaultAreaId(c.areas, unit, category?.code ?? 'OTR'),
+    area_id: isIncome ? defaultAreaId(c.areas, unit, category?.code ?? 'OTR')
+      : (input.areaId || suggestAreaId(input, c.areas, unit, category?.code ?? 'OTR')),
     responsible: null,
     cost_category_id: category?.id ?? 0,
     expense_class: suggestClass(recordType, unit?.code ?? '', input.projectId !== null, EXPENSE_CLASS.NO_APLICA),
@@ -195,7 +219,7 @@ export function buildCashPair(
 
 /** Valores del formulario rápido a partir de un movimiento guardado (para editar). */
 export function quickInputFromMovement(
-  m: Pick<MovementFormValues, 'record_type' | 'movement_date' | 'amount' | 'business_unit_id' | 'project_id' | 'cost_category_id' | 'counterparty' | 'detail' | 'payment_method'> & { notes?: string | null; operacion?:string; voucher_number?:string|null },
+  m: Pick<MovementFormValues, 'record_type' | 'movement_date' | 'amount' | 'business_unit_id' | 'project_id' | 'cost_category_id' | 'counterparty' | 'detail' | 'payment_method'> & { area_id?: number; notes?: string | null; operacion?:string; voucher_number?:string|null },
   hasPair: boolean,
   c: QuickCatalogs,
 ): QuickEntryInput {
@@ -213,6 +237,8 @@ export function quickInputFromMovement(
     unitId: m.business_unit_id === corpId ? null : m.business_unit_id,
     projectId: m.project_id,
     categoryId: m.cost_category_id || null,
+    // Al editar se conserva el área del gasto: antes se volvía a calcular y se perdía la elegida.
+    areaId: m.record_type === RECORD_TYPE.COSTO_RECONOCIDO ? (m.area_id || null) : null,
     notes: m.notes ?? null,
   };
 }
@@ -303,13 +329,14 @@ export interface ConceptMemory {
   unitId: number | null;      // null = toda la empresa
   projectId: number | null;
   categoryId: number | null;
+  areaId: number | null;
   paymentMethod: string | null;
   counterparty: string | null;
   settled: boolean;
 }
 
 type MemoryRow = Pick<MovementFormValues, 'record_type' | 'amount' | 'business_unit_id' | 'project_id' | 'cost_category_id' | 'payment_method' | 'counterparty' | 'detail'>
-  & { movement_code: string; notes: string | null };
+  & { area_id?: number; movement_code: string; notes: string | null };
 
 const memKey = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
 
@@ -327,6 +354,7 @@ export function buildConceptMemory(rows: MemoryRow[], corpUnitId: number | undef
       unitId: main.business_unit_id === corpUnitId ? null : main.business_unit_id,
       projectId: main.project_id,
       categoryId: main.cost_category_id || null,
+      areaId: main.record_type === RECORD_TYPE.COSTO_RECONOCIDO ? (main.area_id || null) : null,
       paymentMethod: (pair?.payment_method ?? main.payment_method) || null,
       counterparty: main.counterparty,
       settled: Boolean(pair),

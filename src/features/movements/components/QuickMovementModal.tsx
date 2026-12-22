@@ -9,10 +9,11 @@ import { ModalShell } from '../../../components/ui/ModalShell';
 import { formatPen } from '../../../lib/format';
 import type { ProjectRow } from '../../clients-projects/types';
 import {
-  CATEGORY_SHORT, EXPENSE_CATEGORY_CODES, findConcept, type ConceptMemory, PAYMENT_METHODS, projectIncomeFill, projectPaymentNote, resolveUnit, suggestCategoryCode, validateQuick,
+  CATEGORY_SHORT, EXPENSE_CATEGORY_CODES, findConcept, type ConceptMemory, PAYMENT_METHODS, projectIncomeFill, projectPaymentNote, resolveUnit, suggestAreaId, suggestCategoryCode, validateQuick,
   type QuickCatalogs, type QuickEntryInput, type QuickKind,
 } from '../domain/quick-entry';
 import { CORP_CODE } from '../domain/movement-rules';
+import { estructura, grupoDe } from '../../procesos/areas/estructura';
 import { laborCodeIn, withLaborTag } from '../../labor/domain/labor';
 
 /** Contrato de mano de obra con saldo (para "¿Es pago a un colaborador?"). */
@@ -113,10 +114,22 @@ export function QuickMovementModal({ catalogs, initial, editingCode, onSubmit, o
   const chosenCategory = v.categoryId ? catalogs.categories.find((c) => c.id === v.categoryId) : undefined;
   const categoryCode = chosenCategory?.code ?? suggested ?? 'OTR';
 
+  // Área que asume el gasto: la elegida o la propuesta.
+  const areaId = v.areaId || suggestAreaId(v, catalogs.areas, unit, categoryCode);
+  const areaCode = catalogs.areas.find((a) => a.id === areaId)?.code ?? '';
+  const areaGroup = grupoDe(areaCode);
+  const chooseArea = (group: string) => {
+    if (group === areaGroup) { patch({ areaId }); return; }
+    const code = group === 'CAL' ? 'ADM' : group;
+    patch({ areaId: catalogs.areas.find((a) => a.code === code)?.id ?? null });
+  };
+
   const patch = (changes: Partial<QuickEntryInput>) => setV((prev) => ({ ...prev, ...changes }));
 
   // Repetir un registro conocido: al escribir un concepto ya usado, se rellena con lo de la última vez.
   const [filledFrom, setFilledFrom] = useState<string | null>(null);
+  // Lo que se rellenó solo se retira si el concepto cambia; lo elegido a mano se conserva.
+  const [autoFill, setAutoFill] = useState<Pick<QuickEntryInput, 'categoryId' | 'areaId'>>({ categoryId: null, areaId: null });
   const conceptOptions = memory
     ? [...memory.values()].filter((m) => m.kind === v.kind).map((m) => m.concept).slice(0, 40)
     : [];
@@ -125,18 +138,29 @@ export function QuickMovementModal({ catalogs, initial, editingCode, onSubmit, o
   const [methodTouched, setMethodTouched] = useState(Boolean(initial));
   function onConcept(text: string) {
     const m = !editingCode && memory ? findConcept(memory, text) : undefined;
-    if (!m || m.kind !== v.kind) { patch({ concept: text }); setFilledFrom(null); return; }
+    if (!m || m.kind !== v.kind) {
+      patch({
+        concept: text,
+        ...(autoFill.categoryId && v.categoryId === autoFill.categoryId ? { categoryId: null } : {}),
+        ...(autoFill.areaId && v.areaId === autoFill.areaId ? { areaId: null } : {}),
+      });
+      setAutoFill({ categoryId: null, areaId: null });
+      setFilledFrom(null);
+      return;
+    }
     const destinationChosen = v.projectId !== null || v.unitId !== null;
     const projectRow = !destinationChosen && m.projectId ? catalogs.projects.find((p) => p.id === m.projectId) : undefined;
     const useAmount = !(v.amount > 0) && !(m.kind === 'INGRESO' && projectRow);
     const useCategory = v.categoryId === null && m.categoryId !== null;
     const useMethod = !methodTouched && m.paymentMethod !== null;
     if (useAmount) setAmountText(String(m.amount));
+    setAutoFill({ categoryId: useCategory ? m.categoryId : null, areaId: !destinationChosen && !v.areaId ? m.areaId : null });
     setV((prev) => ({
       ...prev, concept: text,
       amount: useAmount ? m.amount : prev.amount,
       ...(destinationChosen ? {} : { unitId: m.unitId, projectId: m.projectId }),
       categoryId: useCategory ? m.categoryId : prev.categoryId,
+      areaId: destinationChosen ? prev.areaId : (prev.areaId ?? m.areaId),
       paymentMethod: useMethod ? m.paymentMethod : prev.paymentMethod,
       counterparty: prev.counterparty ?? m.counterparty,
     }));
@@ -150,7 +174,7 @@ export function QuickMovementModal({ catalogs, initial, editingCode, onSubmit, o
     ].filter(Boolean);
     setFilledFrom(parts.length ? `Rellené con lo de la última vez: ${parts.join(' · ')}. Revisa y guarda.` : null);
   }
-  const setKind = (kind: QuickKind) => patch({ kind, categoryId: null });
+  const setKind = (kind: QuickKind) => patch({ kind, categoryId: null, areaId: null });
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -173,7 +197,7 @@ export function QuickMovementModal({ catalogs, initial, editingCode, onSubmit, o
     ? (unit && unit.code !== CORP_CODE ? unit.name : 'falta elegir la unidad')
     : (unit && unit.code !== CORP_CODE ? unit.name : 'toda la empresa');
   const summary = `${isIncome ? 'Ingreso' : 'Egreso'} de ${v.amount > 0 ? formatPen(v.amount) : 'S/ —'} · ${who}${
-    isIncome ? '' : ` · ${CATEGORY_SHORT[categoryCode] ?? 'Otros'}`
+    isIncome ? '' : ` · ${estructura.find((g) => g.code === areaGroup)?.name ?? areaCode} · ${CATEGORY_SHORT[categoryCode] ?? 'Otros'}`
   }${project ? ` · ${project.code ?? project.projectName}` : ''} · ${
     v.settled ? (isIncome ? 'ya cobrado' : 'ya pagado') : (isIncome ? 'por cobrar' : 'por pagar')
   }`;
@@ -305,6 +329,20 @@ export function QuickMovementModal({ catalogs, initial, editingCode, onSubmit, o
             </p>
           )}
         </div>
+
+        {/* 3b. Área que asume el gasto: decide dónde aparece en Procesos y en el Inicio */}
+        {!isIncome && (
+          <div role="group" aria-labelledby="q-area">
+            <p className="bb-label" id="q-area">¿De qué área es el gasto?</p>
+            <div className="grid grid-cols-2 gap-2">
+              {estructura.map((g) => (
+                <button key={g.code} type="button" aria-pressed={areaGroup === g.code} onClick={() => chooseArea(g.code)} className={chip(areaGroup === g.code)}>
+                  {g.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* 2. Monto y fecha */}
         <div className="grid grid-cols-2 gap-3">
