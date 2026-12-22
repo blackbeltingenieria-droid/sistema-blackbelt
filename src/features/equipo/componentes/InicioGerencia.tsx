@@ -10,7 +10,7 @@ import { resumenMensual } from '../../procesos/domain/avance';
 import { objetivos } from '../../procesos/services/plan-demo';
 import { corteAnterior, mesesHasta, resumenMes, variacion, type MesEmpresa } from '../dominio/empresa';
 import { actividadesActivas, sinRegistro, situacion, vencida } from '../dominio/indicadores';
-import { accesoVigente, puede } from '../dominio/permisos';
+import { accesoVigente } from '../dominio/permisos';
 import { useGerencia } from './useGerencia';
 import { Chip, Dato, dia, diasHasta, Hecho, horas, Pagina, Panel, pct, plural, primerNombre, useYo, nombreDe } from './comun';
 
@@ -48,7 +48,7 @@ export function InicioGerencia() {
   const activos = e.proyectos.filter((p) => p.estado === 'activo'); const atrasados = activos.filter((p) => situacion(e, p, hoy) === 'atrasado');
 
   const asuntos: Asunto[] = [];
-  if (c?.decidir.length) asuntos.push({ id: 'gastos', orden: 1, icono: Receipt, titulo: plural(c.decidir.length, 'gasto por validar', 'gastos por validar'), detalle: puede(yo, 'validar_gasto') ? soles(c.datos.importePorValidar) : `${soles(c.datos.importePorValidar)}. Decide Henry`, a: '/movements' });
+  if (c?.decidir.length) asuntos.push({ id: 'gastos', orden: 1, icono: Receipt, titulo: plural(c.decidir.length, 'gasto por validar', 'gastos por validar'), detalle: soles(c.datos.importePorValidar), a: '/movements' });
   c?.areas.filter((a) => a.uso !== null && a.uso >= 85).forEach((a) => asuntos.push({ id: `pre${a.code}`, orden: a.uso! > 100 ? 1.5 : 4, icono: Wallet, titulo: a.nombre, detalle: `${a.uso! > 100 ? 'Pasó su presupuesto' : 'Presupuesto casi agotado'}: ${pct(a.uso)}`, a: '/budgets' }));
   atrasados.map((p) => ({ p, n: e.actividades.filter((a) => a.proyectoId === p.id && vencida(a, hoy)).length })).sort((x, y) => y.n - x.n)
     .forEach(({ p }) => asuntos.push({ id: `p${p.id}`, orden: 2, icono: FolderClock, titulo: p.nombre, detalle: 'Proyecto atrasado', a: `/investigacion/${p.id}` }));

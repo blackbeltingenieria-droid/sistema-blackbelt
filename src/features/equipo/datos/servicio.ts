@@ -94,10 +94,11 @@ export function autorizarGasto(actorId: number, proyectoId: number | null): Pers
 }
 export function autorizarValidacion(actorId: number): Persona {
   const yo = actual().personas.find((p) => p.id === actorId);
-  if (!accesoVigente(yo, todayIso()) || !puede(yo, 'validar_gasto')) throw new Error('Solo Henry puede validar u observar gastos.');
+  if (!accesoVigente(yo, todayIso()) || !puede(yo, 'validar_gasto')) throw new Error('Solo Gerencia puede validar u observar gastos.');
   return yo;
 }
-export function esGerente(id: number) { return actual().personas.some((p) => p.id === id && p.perfil === 'gerente_general' && accesoVigente(p, todayIso())); }
+export function validaGastos(id: number): boolean { return actual().personas.some((p) => p.id === id && accesoVigente(p, todayIso()) && puede(p, 'validar_gasto')); }
+export const useValidaGastos = (id: number | undefined) => useSyncExternalStore(suscribir, () => PRESENTACION && validaGastos(id ?? 0));
 export function alcanceGastos(actorId: number): { todos: boolean; registra: boolean; nombre: string } {
   const yo = actual().personas.find((p) => p.id === actorId);
   if (!accesoVigente(yo, todayIso())) return { todos: false, registra: false, nombre: '' };

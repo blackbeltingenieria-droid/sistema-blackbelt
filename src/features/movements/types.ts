@@ -38,7 +38,7 @@ export type VinculoDemo = {
   existente?: boolean;
   archivo?: Adjunto; observacion?: string; anulado?: string; historial?: PasoGasto[];
 };
-export type DatosBanco={operacion?:string;justificacion?:string;justificada_el?:string};
+export type DatosBanco={operacion?:string;justificacion?:string;justificada_el?:string;justificada_por?:string};
 export interface EnrichedMovement extends DbMovement, DatosBanco {
   procesoDemo?: VinculoDemo;
   unitCode: string;     // UN01…UN05 | CORP (de business_unit_id)

@@ -238,7 +238,7 @@ export const TABLAS: Record<NombreTabla, DefTabla> = {
   },
   metas: {
     tabla: 'metas', formato: 'IN', titulo: 'Metas de los indicadores', proceso: 'E.01', clave: 'indicador',
-    descripcion: 'Cualquiera puede proponer una meta provisional; Henry la aprueba después de la línea base. Sin meta, el indicador se muestra sin semáforo.',
+    descripcion: 'Cualquiera puede proponer una meta provisional; Gerencia la aprueba después de la línea base. Sin meta, el indicador se muestra sin semáforo.',
     orden: { key: 'indicador', asc: true },
     campos: [
       { key: 'indicador', label: 'Indicador', tipo: 'opcion', requerido: true, enLista: true, opciones: CATALOGO.map(opcionIndicador) },
@@ -246,7 +246,7 @@ export const TABLAS: Record<NombreTabla, DefTabla> = {
       { key: 'verde', label: 'Verde desde', tipo: 'numero', requerido: true, enLista: true },
       { key: 'amarillo', label: 'Amarillo desde', tipo: 'numero', requerido: true, enLista: true, ayuda: 'Peor que esto es rojo' },
       { key: 'estado', label: 'Estado', tipo: 'opcion', requerido: true, enLista: true, soloAdmin: true,
-        opciones: [{ valor: 'provisional', texto: 'Provisional' }, { valor: 'aprobada', texto: 'Aprobada por Henry' }],
+        opciones: [{ valor: 'provisional', texto: 'Provisional' }, { valor: 'aprobada', texto: 'Aprobada por Gerencia' }],
         ayuda: 'Solo el Administrador aprueba una meta.' },
     ],
   },

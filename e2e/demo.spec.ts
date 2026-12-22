@@ -11,7 +11,7 @@ test.describe('Datos demo + Resultados y caja visual', () => {
     await page.getByRole('tab', { name: 'Gráficos' }).click();
     for (const id of ['chart-unit-bars', 'chart-waterfall', 'chart-trend', 'chart-cash', 'chart-categories']) {
       await expect(page.getByTestId(id)).toBeVisible();
-      await expect(page.getByTestId(id).locator('svg').first()).toBeVisible();
+      await expect(page.getByTestId(id).locator('svg, .bb-barra').first()).toBeVisible();
     }
     await expect(page.getByTestId('kpi-delta').first()).toContainText('mes anterior');
     await expect(page.getByTestId('kpi-note').first()).not.toBeEmpty();
@@ -30,7 +30,7 @@ test.describe('Datos demo + Resultados y caja visual', () => {
     await go(page, 'Resultados y caja');
     await page.getByRole('tab', { name: 'Gráficos' }).click();
     await expect(page.getByTestId('chart-unit-bars')).toBeVisible();
-    await page.getByTestId('chart-unit-bars').locator('.recharts-bar-rectangle path').first().click({ force: true });
+    await page.getByTestId('chart-unit-bars').getByRole('button').first().click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await expect(page.getByRole('dialog')).toContainText('DEMO-');
   });

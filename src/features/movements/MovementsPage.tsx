@@ -1,5 +1,6 @@
 import { todayIso } from '../../lib/autofill';
 import { useAuth } from '../auth/hooks/useAuth';
+import { useValidaGastos } from '../equipo/datos/servicio';
 import { PRESENTACION } from '../../lib/demo-mode';
 import { Coincidencias } from './components/Coincidencias';
 import { BandejaGastos } from '../procesos/areas/BandejaGastos';
@@ -56,7 +57,7 @@ const EnBandeja = () => <a className="bt liso" href="#gastos-por-validar" onClic
 
 export function MovementsPage() {
   const {user}=useAuth();
-  const henry=user?.role==='admin'&&user.email.startsWith('henry@');
+  const gerencia=useValidaGastos(user?.id);
   const { rows, loading, error, refetch } = useMovements();
   const catalogs = useMovementCatalogs();
   const [month, setMonth] = useState((PRESENTACION && new URLSearchParams(window.location.search).get('procesos')) || currentMonth());
@@ -157,8 +158,8 @@ export function MovementsPage() {
   }
 
   const idsOf = (e: Event) => [e.main.id, ...(e.pair ? [e.pair.id] : [])];
-  // En la demo completa, los gastos solo los valida Henry y los que nacen en Procesos se resuelven en su bandeja.
-  const puedeValidar = !PRESENTACION || henry;
+  // En la demo completa, los gastos solo los valida Gerencia y los que nacen en Procesos se resuelven en su bandeja.
+  const puedeValidar = !PRESENTACION || gerencia;
   const openEvent = (e: Event) => e.main.procesoDemo ? document.getElementById('gastos-por-validar')?.scrollIntoView() :
     setModal(isQuickEditable(e.main.record_type) ? { kind: 'quick', event: e } : { kind: 'full', movement: e.main });
 
@@ -260,14 +261,14 @@ export function MovementsPage() {
   );
 
   async function submitQuick(input: QuickEntryInput) {
-    if (modal.kind === 'quick' && modal.event) await updateQuickMovement(modal.event.main, modal.event.pair, input, quickCatalogs,henry);
-    else await createQuickMovement(input, quickCatalogs,henry);
+    if (modal.kind === 'quick' && modal.event) await updateQuickMovement(modal.event.main, modal.event.pair, input, quickCatalogs,gerencia);
+    else await createQuickMovement(input, quickCatalogs,gerencia);
     await refetch();
     catalogs.refetch();
   }
   async function submitFull(values: MovementFormValues) {
-    if (modal.kind === 'full' && modal.movement) await updateMovement(modal.movement.id, values,henry);
-    else await createMovement(values,henry);
+    if (modal.kind === 'full' && modal.movement) await updateMovement(modal.movement.id, values,gerencia);
+    else await createMovement(values,gerencia);
     await refetch();
   }
 

@@ -18,7 +18,7 @@ import { buildCashPair, buildMainMovement, type QuickCatalogs, type QuickEntryIn
 import type { EnrichedMovement, MovementFormValues, MovementRow } from '../types';
 import { SEED_MOVEMENTS } from './seed-data';
 import { guardarDemo, leerDemo } from '../../equipo/datos/almacen';
-import { autorizarValidacion } from '../../equipo/datos/servicio';
+import { autorizarValidacion, validaGastos } from '../../equipo/datos/servicio';
 import { readStoredUserId } from '../../auth/services/auth-service';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- patrón del proyecto: filas tipadas en types/database.ts
@@ -33,8 +33,9 @@ const releer = () => { mem.rows = leerDemo<Local[]>('movimientos') ?? mem.rows; 
 function conservarLibro(previo: Local[]) {
   try { guardarDemo('movimientos', mem.rows); } catch (e) { mem.rows = previo; throw e; }
 }
-/** En la demo solo Henry deja un gasto validado; lo que registran los demás queda por validar. */
-const validaHenry = () => { try { autorizarValidacion(readStoredUserId() ?? 0); return true; } catch { return false; } };
+/** En la demo solo Gerencia deja un gasto validado; lo que registran los demás queda por validar. */
+const valida = () => validaGastos(readStoredUserId() ?? 0);
+const firma = () => ({ justificada_el: new Date().toISOString(), justificada_por: autorizarValidacion(readStoredUserId() ?? 0).nombre });
 const DESDE_PROCESOS = 'Este gasto viene de Procesos o Investigación. Revíselo en la bandeja «Gastos por validar»; su responsable puede corregirlo.';
 
 function toRow(r: DbMovement): DbMovement {
@@ -80,16 +81,16 @@ function assertValid(values: MovementFormValues): void {
   if (first) throw new Error(first);
 }
 
-export async function createMovement(values: MovementFormValues,henry=false): Promise<DbMovement> {
+export async function createMovement(values: MovementFormValues,gerencia=false): Promise<DbMovement> {
   assertValid(values);
   const existing = await fetchRaw();
   const code = nextMovementCode(existing.map((r) => r.movement_code), values.movement_date);
 
   if (!isSupabaseConfigured()) {
     if(PRESENTACION){
-      comprobarBanco(values,mem.rows,henry);
-      if(values.justificacion&&henry)values.justificada_el=new Date().toISOString();
-      if(values.record_type===RECORD_TYPE.COSTO_RECONOCIDO&&!validaHenry())values={...values,status:MOVEMENT_STATUS.BORRADOR};
+      comprobarBanco(values,mem.rows,gerencia);
+      if(values.justificacion&&gerencia&&!values.justificada_el)Object.assign(values,firma());
+      if(values.record_type===RECORD_TYPE.COSTO_RECONOCIDO&&!valida())values={...values,status:MOVEMENT_STATUS.BORRADOR};
     }
     const nextId = mem.rows.reduce((mx, r) => Math.max(mx, r.id), 0) + 1;
     const row: DbMovement = { id: nextId, movement_code: code, ...values, created_at: new Date().toISOString() };
@@ -104,7 +105,7 @@ export async function createMovement(values: MovementFormValues,henry=false): Pr
   return toRow(data as DbMovement);
 }
 
-export async function updateMovement(id: number, values: MovementFormValues,henry=false): Promise<DbMovement> {
+export async function updateMovement(id: number, values: MovementFormValues,gerencia=false): Promise<DbMovement> {
   assertValid(values);
   if (!isSupabaseConfigured()) {
     releer();
@@ -114,11 +115,11 @@ export async function updateMovement(id: number, values: MovementFormValues,henr
     if(PRESENTACION){
       const anterior=mem.rows[i];
       if(anterior.procesoDemo)throw Error(DESDE_PROCESOS);
-      // Cambiar un gasto validado exige que Henry lo vuelva a revisar.
-      if(values.record_type===RECORD_TYPE.COSTO_RECONOCIDO&&!validaHenry())values={...values,status:MOVEMENT_STATUS.BORRADOR};
+      // Cambiar un gasto validado exige que Gerencia lo vuelva a revisar.
+      if(values.record_type===RECORD_TYPE.COSTO_RECONOCIDO&&!valida())values={...values,status:MOVEMENT_STATUS.BORRADOR};
       if(anterior.justificacion&&clave(anterior)!==clave(values))throw Error('No se puede cambiar el gasto justificado.');
-      comprobarBanco({...anterior,...values},mem.rows.filter(x=>x.id!==id),henry);
-      if(values.justificacion&&henry)values.justificada_el=new Date().toISOString();
+      comprobarBanco({...anterior,...values},mem.rows.filter(x=>x.id!==id),gerencia);
+      if(values.justificacion&&gerencia&&!values.justificada_el)Object.assign(values,firma());
     }
     const nueva: Local = { ...mem.rows[i], ...values, updated_at: new Date().toISOString() };
     mem.rows = previo.map((r) => (r.id === id ? nueva : r));
@@ -139,7 +140,7 @@ export async function setMovementStatus(id: number, status: MovementStatus): Pro
     if (i < 0) throw new Error('Movimiento no encontrado.');
     if(PRESENTACION){
       if(mem.rows[i].procesoDemo)throw Error(DESDE_PROCESOS);
-      if((status==='VALIDADO'||mem.rows[i].record_type===RECORD_TYPE.COSTO_RECONOCIDO)&&!validaHenry())throw Error('Solo Henry puede validar registros o devolver gastos a borrador.');
+      if((status==='VALIDADO'||mem.rows[i].record_type===RECORD_TYPE.COSTO_RECONOCIDO)&&!valida())throw Error('Solo Gerencia puede validar registros o devolver gastos a borrador.');
       if(status==='VALIDADO')comprobarBanco(mem.rows[i],mem.rows.filter(x=>x.id!==id),false);
     }
     mem.rows = previo.map((r) => (r.id === id ? { ...r, status, updated_at: new Date().toISOString() } : r));
@@ -180,8 +181,8 @@ const isProjectIncome = (m: Pick<DbMovement, 'record_type' | 'project_id'>) =>
 
 /** Crea el ingreso/gasto y, si ya se cobró/pagó, su fila de caja enlazada.
  *  Si es el cobro de un proyecto, también lo anota en los pagos del proyecto (baja el "falta pagar"). */
-export async function createQuickMovement(input: QuickEntryInput, c: QuickCatalogs,henry=false): Promise<DbMovement> {
-  const main = await createMovement(buildMainMovement(input, c),henry);
+export async function createQuickMovement(input: QuickEntryInput, c: QuickCatalogs,gerencia=false): Promise<DbMovement> {
+  const main = await createMovement(buildMainMovement(input, c),gerencia);
   if (input.settled) {
     await createMovement(buildCashPair(main, main.movement_code, c));
     if (isProjectIncome(main)) {
@@ -192,12 +193,12 @@ export async function createQuickMovement(input: QuickEntryInput, c: QuickCatalo
 }
 
 /** Edita un evento del formulario rápido y crea, actualiza o quita su cobro/pago (y el pago del proyecto). */
-export async function updateQuickMovement(main: EventMain, pair: EventPair | null, input: QuickEntryInput, c: QuickCatalogs,henry=false): Promise<void> {
+export async function updateQuickMovement(main: EventMain, pair: EventPair | null, input: QuickEntryInput, c: QuickCatalogs,gerencia=false): Promise<void> {
   if (pair && isProjectIncome(main)) {
     await removeProjectPayment({ project_id: main.project_id as number, amount: pair.amount, payment_date: pair.movement_date });
   }
   const values = buildMainMovement(input, c);
-  await updateMovement(main.id, values,henry);
+  await updateMovement(main.id, values,gerencia);
   let cashDate: string | null = null;
   if (input.settled && pair) {
     await updateMovement(pair.id, buildCashPair(values, main.movement_code, c, pair.movement_date));
@@ -253,12 +254,12 @@ export function editarLibroDemo(editar:(filas:Local[],crear:(valores:MovementFor
   conservarLibro(previo);
 }
 
-export async function justificar(m:MovementRow,operacion:string,justificacion:string,henry:boolean){
-  if(!henry||!validaHenry()||!operacion||justificacion.trim().length<10)throw Error('Solo Henry puede justificar con una operación y un motivo.');
+export async function justificar(m:MovementRow,operacion:string,justificacion:string,gerencia:boolean){
+  if(!gerencia||!valida()||!operacion||justificacion.trim().length<10)throw Error('Solo Gerencia puede justificar con una operación y un motivo.');
   editarLibroDemo(filas=>{
     const fila=filas.find(x=>x.id===m.id);
     if(!fila||fila.justificacion||fila.operacion&&fila.operacion!==operacion)throw Error('Actualice el movimiento.');
     comprobarBanco({...fila,operacion,justificacion},filas.filter(x=>x.id!==m.id),true);
-    Object.assign(fila,{operacion,justificacion,justificada_el:new Date().toISOString()});
+    Object.assign(fila,{operacion,justificacion,...firma()});
   });
 }

@@ -57,13 +57,10 @@ test('Jeferson registra la semana y S/ 150; Henry observa; Jeferson corrige; Hen
   await expect(mio).toContainText('El importe del recibo es 140');
   await mio.getByRole('button', { name: 'Corregir' }).first().click();
   await page.getByRole('dialog').getByLabel('Monto (S/)').fill('140');
-  await page.getByRole('button', { name: 'Enviar a Henry para validar' }).click();
+  await page.getByRole('button', { name: 'Enviar para validar' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await como(page, ID.johann, '/movements');
-  await expect(page.getByText('Solo Henry puede validar u observar.', { exact: false })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Validar', exact: true })).toHaveCount(0);
-  await como(page, ID.henry, '/movements');
   await expect(fila).toContainText('S/ 140.00');
   await fila.getByRole('button', { name: 'Validar', exact: true }).click();
   await expect(page.getByText('Ya cuenta en el costo.', { exact: false })).toBeVisible();

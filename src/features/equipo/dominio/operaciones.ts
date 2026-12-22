@@ -3,7 +3,7 @@
 // Son funciones puras: si una regla falla se lanza el error y el estado anterior queda intacto.
 
 import {
-  accesoVigente, alcanzaActividad, motivoNoAdministra, perfilDe, puede, supervisaPersona, supervisaProyecto,
+  accesoVigente, alcanzaActividad, dirige, motivoNoAdministra, perfilDe, puede, supervisaPersona, supervisaProyecto,
 } from './permisos';
 import type {
   Acceso, Accion, Actividad, Acuerdo, Entrega, Estado, Evento, IndicadorMeta, Persona, Proyecto, RegistroHoras, Reunion,
@@ -67,6 +67,7 @@ export function ejecutar(previo: Estado, actorId: number, op: Operacion, hoy: st
       const actual = op.id ? persona(op.id) : null;
       if (actual) { administra(actual); versionOk(actual, op.version); }
       administra({ id: actual?.id ?? 0, perfil: d.perfil, excepciones: d.excepciones });
+      exigir((actual?.perfil === 'gerente_general') === (d.perfil === 'gerente_general'), 'La Gerencia General tiene una sola cuenta y conserva su perfil.');
       exigir(d.nombre.length >= 3, 'Escriba el nombre completo.');
       exigir(CORREO.test(d.correo), 'Escriba un correo válido.');
       exigir(!e.personas.some((p) => p.id !== actual?.id && p.correo.toLowerCase() === d.correo), 'Ya existe una cuenta con ese correo.');
@@ -79,7 +80,7 @@ export function ejecutar(previo: Estado, actorId: number, op: Operacion, hoy: st
         const jefe = persona(d.supervisorId);
         exigir(jefe.id !== actual?.id && accesoVigente(jefe, hoy) && perfilDe(jefe.perfil).nivel > perfilDe(d.perfil).nivel,
           'El supervisor debe tener acceso vigente y un perfil superior.');
-      } else exigir(false, 'Seleccione un supervisor.');
+      } else exigir(d.perfil === 'gerente_general', 'Seleccione un supervisor.');
       if (actual) {
         const cambios = (['cargo', 'perfil', 'area', 'supervisorId', 'fin'] as const).filter((k) => actual[k] !== d[k]).map((k) => `${ETIQUETA[k]}: ${mostrar(e, k, actual[k])} → ${mostrar(e, k, d[k])}`);
         if (actual.procesos.join() !== d.procesos.join()) cambios.push(`procesos: ${actual.procesos.join(', ') || 'ninguno'} → ${d.procesos.join(', ') || 'ninguno'}`);
@@ -107,6 +108,7 @@ export function ejecutar(previo: Estado, actorId: number, op: Operacion, hoy: st
       return e;
     case 'persona.desactivar': {
       const p = persona(op.id); administra(p);
+      exigir(p.perfil !== 'gerente_general', 'La cuenta de Gerencia General no se desactiva.');
       const abiertas = e.actividades.filter((a) => a.asignadoId === p.id && a.estado !== 'aprobado' && proyecto(a.proyectoId).estado === 'activo');
       const aCargo = e.proyectos.filter((x) => x.responsableId === p.id && x.estado === 'activo');
       const acuerdos = e.acuerdos.filter((a) => a.responsableId === p.id && !a.cumplido);
@@ -150,7 +152,7 @@ export function ejecutar(previo: Estado, actorId: number, op: Operacion, hoy: st
     }
     case 'meta.fijar': {
       const p = persona(op.personaId);
-      exigir(puede(yo, 'asignar') && p.id !== yo.id && supervisaPersona(yo, p) && perfilDe(p.perfil).nivel < perfilDe(yo.perfil).nivel, NO_AUTORIZADO);
+      exigir(puede(yo, 'asignar') && p.id !== yo.id && supervisaPersona(yo, p) && dirige(yo, p), NO_AUTORIZADO);
       exigir(Number.isFinite(op.valor) && op.valor > 0 && (op.indicador !== 'plazo' || op.valor <= 100), 'La meta debe ser mayor que cero.');
       exigir(esFecha(op.desde) && (op.periodo === 'mes' ? op.desde.endsWith('-01') : new Date(op.desde).getUTCDay() === 1), 'La meta debe empezar con el período.');
       const igual = (m: Estado['metas'][number]) => m.personaId === op.personaId && m.indicador === op.indicador && m.periodo === op.periodo && m.desde === op.desde;

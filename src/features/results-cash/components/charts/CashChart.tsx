@@ -1,39 +1,31 @@
-// Caja: barras de entradas (cobros + aportes) y salidas (pagos + retiros) por mes + línea del saldo acumulado.
-import { Bar, CartesianGrid, ComposedChart, Legend, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { formatPenShort, monthShort } from '../../../../lib/format';
+// Dinero en caja al cierre de cada mes. Lo que entró y salió en el último mes abre sus registros.
+import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+import { Bar, BarChart, LabelList, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { TOKENS } from '../../../../lib/design-tokens';
+import { formatPen, formatPenShort, monthShort } from '../../../../lib/format';
 import type { CashPoint } from '../../domain/presentation';
-import { ChartCard, MoneyTooltip } from './chart-parts';
-import { AXIS_TICK, AXIS_TICK_X, GRID_STROKE, rowOf } from './chart-utils';
+import { MoneyTooltip } from './chart-parts';
+import { AXIS_TICK_X, GRID_STROKE } from './chart-utils';
 
-interface Props { data: CashPoint[]; onTrace: (title: string, ids: number[]) => void }
+const COLOR_CAJA = '#225492';
 
-export function CashChart({ data, onTrace }: Props) {
-  const rows = data.map((d) => ({ ...d, label: monthShort(d.mes, false) }));
-  type Row = (typeof rows)[number];
-  const summary = data.map((d) => `${d.mes}: entradas ${d.inflow}, salidas ${d.outflow}, saldo ${d.balance}`).join('; ');
-  return (
-    <ChartCard
-      title="Caja: entradas, salidas y saldo"
-      hint="Barras verdes = entradas (cobros y aportes) · barras rojizas = salidas (pagos y retiros) · línea = saldo acumulado."
-      testId="chart-cash"
-      ariaLabel={`Caja por mes. ${summary}`}
-    >
-      <ResponsiveContainer width="100%" height={260}>
-        <ComposedChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: 0 }} barCategoryGap="20%" barGap={2}>
-          <CartesianGrid vertical={false} stroke={GRID_STROKE} />
-          <XAxis dataKey="label" tick={AXIS_TICK_X} axisLine={{ stroke: GRID_STROKE }} tickLine={false} />
-          <YAxis tick={AXIS_TICK} tickFormatter={formatPenShort} axisLine={false} tickLine={false} width={52} />
-          <ReferenceLine y={0} stroke={TOKENS.inkSoft} strokeDasharray="2 2" />
-          <Tooltip cursor={{ fill: TOKENS.canvas }} content={<MoneyTooltip />} />
-          <Legend verticalAlign="bottom" wrapperStyle={{ fontSize: 13, paddingTop: 8 }} />
-          <Bar isAnimationActive={false} dataKey="inflow" name="Entradas" fill={TOKENS.positive} radius={[4, 4, 0, 0]} maxBarSize={20} cursor="pointer"
-            onClick={(d) => { const r = rowOf<Row>(d); onTrace(`Entradas de caja ${r.label}`, r.inflowIds); }} />
-          <Bar isAnimationActive={false} dataKey="outflow" name="Salidas" fill={TOKENS.rust} radius={[4, 4, 0, 0]} maxBarSize={20} cursor="pointer"
-            onClick={(d) => { const r = rowOf<Row>(d); onTrace(`Salidas de caja ${r.label}`, r.outflowIds); }} />
-          <Line isAnimationActive={false} type="monotone" dataKey="balance" name="Saldo acumulado" stroke={TOKENS.ink} strokeWidth={3} dot={{ r: 3.5, stroke: TOKENS.paper, strokeWidth: 2 }} activeDot={{ r: 5 }} />
-        </ComposedChart>
+export function CashChart({ data, onTrace }: { data: CashPoint[]; onTrace: (title: string, ids: number[]) => void }) {
+  const filas = data.map((d) => ({ ...d, label: monthShort(d.mes, false) })); const u = filas[filas.length - 1];
+  return <section className="pn"><h2>¿Cuánto dinero hay en caja?</h2>
+    <div role="img" data-testid="chart-cash" className="min-w-0" aria-label={`Dinero en caja al cierre de cada mes. ${filas.map((d) => `${d.label}: ${d.balance}`).join('; ')}`}>
+      <ResponsiveContainer width="100%" height={230}>
+        <BarChart data={filas} margin={{ top: 24, right: 4, bottom: 0, left: 4 }} barCategoryGap="24%">
+          <XAxis dataKey="label" tick={AXIS_TICK_X} axisLine={{ stroke: GRID_STROKE }} tickLine={false} interval={0} />
+          <YAxis hide /><ReferenceLine y={0} stroke={GRID_STROKE} />
+          <Tooltip cursor={{ fill: TOKENS.canvas }} content={<MoneyTooltip extra={(f) => [{ name: 'Entró', value: (f as CashPoint).inflow }, { name: 'Salió', value: (f as CashPoint).outflow }]} />} />
+          <Bar isAnimationActive={false} dataKey="balance" name="En caja" fill={COLOR_CAJA} radius={[4, 4, 0, 0]} maxBarSize={48}>
+            <LabelList dataKey="balance" position="top" formatter={(v: unknown) => formatPenShort(Number(v))} style={{ fontSize: 14, fontWeight: 600, fill: TOKENS.ink }} />
+          </Bar>
+        </BarChart>
       </ResponsiveContainer>
-    </ChartCard>
-  );
+    </div>
+    {u && <div className="flex flex-wrap gap-3 mt-3">
+      <button type="button" className="bt" disabled={!u.inflowIds.length} onClick={() => onTrace(`Entró a caja en ${u.label}`, u.inflowIds)}><ArrowDownLeft size={18} aria-hidden />Entró en {u.label}: {formatPen(u.inflow)}</button>
+      <button type="button" className="bt" disabled={!u.outflowIds.length} onClick={() => onTrace(`Salió de caja en ${u.label}`, u.outflowIds)}><ArrowUpRight size={18} aria-hidden />Salió: {formatPen(u.outflow)}</button></div>}
+  </section>;
 }

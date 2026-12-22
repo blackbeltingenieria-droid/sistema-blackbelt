@@ -52,3 +52,5 @@
 .bb-vacio { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 28px 16px; color: #5C574B; font-size: 17px; } .bb-vacio b { color: #15130F; font-size: 19px; }
 @media (max-width: 639px) { .bb-titulo { font-size: 25px; } .kpi { padding: 14px; } .kpi-valor { font-size: 21px; } .kpi-nombre { font-size: 15px; gap: 8px; } .kpi-icono { width: 34px; height: 34px; } .pn { padding: 16px; } .vd { padding: 18px; gap: 10px 14px; } .vd > svg { width: 56px; } .vd > div { flex-basis: 190px; } .bt-tabs { width: 100%; } .bt-tabs > button { flex: 1 0 auto; justify-content: center; padding-inline: 12px; } }
 @media (prefers-reduced-motion: reduce) { .bb-barra > i { transition: none; } }
+/* Renglón que se abre: ocupa todo el ancho y lleva flecha en lugar de subrayado. */
+details.unidad > summary { display: flex; width: 100%; text-decoration: none; border: 0; list-style: none; } details.unidad > summary::-webkit-details-marker { display: none; } details.unidad > summary * { text-decoration: none; } details.unidad[open] > summary .giro { transform: rotate(180deg); }

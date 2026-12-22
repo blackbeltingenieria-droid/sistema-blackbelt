@@ -105,12 +105,34 @@ test('Cada módulo de Henry abre con su título, sin errores ni desbordes', asyn
   }
 });
 
-test('Solo Henry valida: Johann no ve el botón en ningún registro', async ({ page }) => {
-  await entrar(page, 9019, '/movements');
-  await expect(page.getByRole('button', { name: 'Editar', exact: true }).filter({ visible: true }).first()).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Validar', exact: true })).toHaveCount(0);
-  await entrar(page, 9001, '/movements');
-  expect(await page.getByRole('button', { name: 'Validar', exact: true }).count()).toBeGreaterThan(0);
+test('Henry y Johann ven el mismo menú y los mismos botones de validar', async ({ page }, info) => {
+  const lado = page.getByRole('navigation', { name: info.project.name.startsWith('desktop') ? 'Secciones' : 'Navegación principal' });
+  const ver = async (id: number) => {
+    await entrar(page, id, '/movements');
+    await expect(page.getByRole('button', { name: 'Editar', exact: true }).filter({ visible: true }).first()).toBeVisible();
+    return { menu: await lado.getByRole('link').evaluateAll((l) => l.map((x) => x.getAttribute('href'))), validar: await page.getByRole('button', { name: 'Validar', exact: true }).count() };
+  };
+  const henry = await ver(9001); const johann = await ver(9019);
+  expect(henry.validar).toBeGreaterThan(0); expect(johann).toEqual(henry);
+  expect(henry.menu.slice(0, 3)).toEqual(['/inicio', '/movements', '/results-cash']);
+});
+
+test('Gráficos y Detalle: sin códigos, con sus registros a un toque y las cuentas cuadradas', async ({ page }) => {
+  await entrar(page, 9001, '/results-cash');
+  const n = async (l: ReturnType<Page['getByTestId']>) => Number((await l.innerText()).replace(/[^\d.]/g, ''));
+  await page.getByRole('tab', { name: 'Gráficos' }).click();
+  await expect(page.getByTestId('chart-cash').locator('svg').first()).toBeVisible();
+  await expect(page.locator('main')).not.toContainText(/UN0\d|CORP|NaN|undefined/);
+  await page.getByRole('button', { name: /^Ingresos de Ingeniería Especializada/ }).click();
+  await expect(page.getByRole('dialog')).toContainText('Ingeniería Especializada'); await page.keyboard.press('Escape');
+  await page.getByRole('tab', { name: 'Detalle' }).click();
+  await expect(page.getByTestId('reconciliation-status')).toHaveText('Las cuentas cuadran');
+  await expect(page.locator('main')).not.toContainText(/UN0\d|CORP|NaN|undefined/);
+  const u = page.getByTestId('results-by-unit').locator('details').first(); await u.locator('summary').click();
+  await expect(u.getByText('Hacer los servicios')).toBeVisible();
+  const [abre, neto, cierra] = [await n(page.getByTestId('cash-period-opening')), await n(page.getByTestId('cash-net')), await n(page.getByTestId('cash-closing'))];
+  expect(Math.abs(cierra - abre)).toBeCloseTo(neto, 2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 
 test('Mano de obra e Inversiones leen del mismo libro que la caja', async ({ page }) => {

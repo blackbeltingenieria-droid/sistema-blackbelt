@@ -13,7 +13,7 @@ export function gruposIguales(rows:MovementRow[]){
   return [...mapa.values()].filter(g=>g.length>1);
 }
 export const requiereRevision=(m:MovementRow,rows:MovementRow[])=>!m.justificacion&&rows.some(r=>r.id!==m.id&&r.record_type==='COSTO_RECONOCIDO'&&clave(r)===clave(m));
-export function comprobarBanco(m:Costo,otros:Costo[],henry:boolean,pendiente=false){
+export function comprobarBanco(m:Costo,otros:Costo[],gerencia:boolean,pendiente=false){
   if(m.record_type!=='COSTO_RECONOCIDO')return;
   const filas=otros.filter(x=>x.record_type==='COSTO_RECONOCIDO');
   const op=normal(m.operacion),recibo=normal(m.voucher_number);
@@ -22,6 +22,6 @@ export function comprobarBanco(m:Costo,otros:Costo[],henry:boolean,pendiente=fal
   if(recibo&&filas.some(x=>normal(x.voucher_number)===recibo))throw Error('Este comprobante ya existe. Vincule el gasto original.');
   const igual=!!normal(m.detail)&&filas.some(x=>clave(x)===clave(m));
   if(igual&&!op)throw Error('Este gasto ya existe. Si es una operación distinta, indique su número bancario.');
-  if(igual&&!pendiente&&!m.justificada_el&&(!henry||(m.justificacion?.trim().length??0)<10))
-    throw Error('Gasto coincidente. Solo Henry puede justificar una operación distinta con un motivo de al menos 10 caracteres.');
+  if(igual&&!pendiente&&!m.justificada_el&&(!gerencia||(m.justificacion?.trim().length??0)<10))
+    throw Error('Gasto coincidente. Solo Gerencia puede justificar una operación distinta con un motivo de al menos 10 caracteres.');
 }

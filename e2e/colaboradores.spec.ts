@@ -127,9 +127,9 @@ test('C · tres personas, un gasto validado por Henry y costos que concilian', a
   const conHoras = await cifra(page, 'Costo acumulado');
   // Tarifas de ejemplo: 2 h × S/ 20 + 1 h × S/ 20 + 3 h × S/ 16 = S/ 108. El gasto pendiente aún no cuenta.
   expect(conHoras).toBeCloseTo(antes + 108, 2);
-  // Johann consulta, pero no valida.
+  // Johann ve la misma bandeja que Henry, con los mismos botones.
   await como(page, ID.johann, '/movements'); await expect(page.getByText('Copias de encuestas').first()).toBeVisible();
-  await expect(page.locator('#gastos-por-validar').getByRole('button', { name: 'Validar' })).toHaveCount(0);
+  await expect(page.locator('#gastos-por-validar li').filter({ hasText: 'Copias de encuestas' }).getByRole('button', { name: /^Validar/ })).toBeVisible();
   await como(page, ID.henry, '/movements');
   await page.locator('#gastos-por-validar li, #gastos-por-validar article, #gastos-por-validar tr').filter({ hasText: 'Copias de encuestas' }).first().getByRole('button', { name: /^Validar/ }).click();
   await expect(page.locator('#gastos-por-validar li').filter({ hasText: 'Copias de encuestas' }).getByRole('button', { name: /^Validar/ })).toHaveCount(0);
@@ -146,7 +146,7 @@ test('D · cada perfil solo abre lo suyo, también escribiendo la dirección', a
   await page.goto(URL + '/investigacion/4'); await expect(page.getByRole('heading', { name: 'Proyecto no disponible' })).toBeVisible();
   await como(page, ID.bruno, '/investigacion'); expect(await page.getByRole('main').getByRole('heading', { level: 2 }).count()).toBeGreaterThan(1);
   await como(page, ID.teddy, '/investigacion/4'); await expect(page.getByText('Costo acumulado')).toHaveCount(0); await page.goto(URL + '/colaboradores'); await expect(page).toHaveURL(URL + '/inicio');
-  await como(page, ID.johann, `/colaboradores/${ID.henry}`); await expect(page.getByText('No puede administrar un perfil igual o superior al suyo.')).toBeVisible(); await expect(page.getByRole('button', { name: 'Cambiar permisos' })).toHaveCount(0);
+  await como(page, ID.johann, `/colaboradores/${ID.henry}`); await expect(page.getByRole('button', { name: 'Cambiar datos' })).toBeVisible(); for (const b of ['Cambiar permisos', 'Desactivar cuenta']) await expect(page.getByRole('button', { name: b })).toHaveCount(0);
   await como(page, ID.henry, '/movements'); await expect(page.locator('#gastos-por-validar').getByRole('button', { name: /^Validar/ }).first()).toBeVisible();
 });
 

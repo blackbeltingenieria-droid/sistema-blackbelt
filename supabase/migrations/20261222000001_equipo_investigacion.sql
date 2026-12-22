@@ -21,7 +21,9 @@ CREATE TABLE equipo.fichas (
   quitar text[] NOT NULL DEFAULT '{}',
   guia_vista boolean NOT NULL DEFAULT false,
   version int NOT NULL DEFAULT 1,
-  CHECK (perfil <> 'temporal' OR fin IS NOT NULL)
+  CHECK (perfil <> 'temporal' OR fin IS NOT NULL),
+  -- Gerencia General y Administración tienen los mismos permisos, sin excepciones.
+  CHECK (perfil NOT IN ('gerente_general','admin_calidad') OR (conceder = '{}' AND quitar = '{}'))
 );
 CREATE UNIQUE INDEX una_gerencia_general ON equipo.fichas (perfil) WHERE perfil = 'gerente_general' AND activo;
 
@@ -89,8 +91,7 @@ CREATE FUNCTION equipo.yo() RETURNS bigint LANGUAGE sql STABLE SECURITY DEFINER 
 $$;
 CREATE FUNCTION equipo.puede(accion text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
   SELECT coalesce((SELECT NOT accion = ANY (f.quitar) AND (accion = ANY (f.conceder) OR accion = ANY (CASE
-      WHEN f.perfil = 'gerente_general' THEN ARRAY['ver','registrar','editar_propios','editar_equipo','asignar','revisar','exportar','programar_reunion','registrar_gasto','administrar','archivar','ver_costos','validar_gasto']
-      WHEN f.perfil = 'admin_calidad' THEN ARRAY['ver','registrar','editar_propios','editar_equipo','asignar','revisar','exportar','programar_reunion','registrar_gasto','administrar','archivar','ver_costos']
+      WHEN f.perfil IN ('gerente_general','admin_calidad') THEN ARRAY['ver','registrar','editar_propios','editar_equipo','asignar','revisar','exportar','programar_reunion','registrar_gasto','administrar','archivar','ver_costos','validar_gasto']
       WHEN f.perfil IN ('responsable_area','responsable_proceso') THEN ARRAY['ver','registrar','editar_propios','editar_equipo','asignar','revisar','exportar','programar_reunion','registrar_gasto']
       WHEN f.perfil = 'colaborador' THEN ARRAY['ver','registrar','editar_propios','registrar_gasto']
       WHEN f.perfil IN ('investigacion','temporal') THEN ARRAY['ver','registrar','editar_propios']

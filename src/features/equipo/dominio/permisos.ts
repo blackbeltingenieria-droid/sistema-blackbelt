@@ -8,7 +8,7 @@ export type Alcance = 'organizacion' | 'area' | 'proceso' | 'asignado';
 
 export interface Perfil {
   id: PerfilId; nombre: string; descripcion: string; alcance: Alcance;
-  /** Nadie administra a alguien de su mismo nivel o superior. */
+  /** Fuera de Gerencia, nadie administra a alguien de su mismo nivel o superior. */
   nivel: number;
   acciones: Accion[];
 }
@@ -16,13 +16,15 @@ export interface Perfil {
 const BASE: Accion[] = ['ver', 'registrar', 'editar_propios'];
 const SUPERVISA: Accion[] = [...BASE, 'editar_equipo', 'asignar', 'revisar', 'exportar', 'programar_reunion', 'registrar_gasto'];
 
+/** Henry y Johann: las mismas acciones, sin excepciones. El nivel solo ordena el organigrama. */
+export const GERENCIA: PerfilId[] = ['gerente_general', 'admin_calidad'];
+const GESTIONA: Accion[] = [...SUPERVISA, 'administrar', 'archivar', 'ver_costos', 'validar_gasto'];
+
 export const PERFILES: Perfil[] = [
   { id: 'gerente_general', nombre: 'Gerente general', nivel: 100, alcance: 'organizacion',
-    descripcion: 'Toda la organización. Es quien valida gastos y justifica coincidencias.',
-    acciones: [...SUPERVISA, 'administrar', 'archivar', 'ver_costos', 'validar_gasto'] },
+    descripcion: 'Toda la organización: decide, administra y valida gastos.', acciones: GESTIONA },
   { id: 'admin_calidad', nombre: 'Administrador y calidad', nivel: 90, alcance: 'organizacion',
-    descripcion: 'Supervisa toda la organización y administra colaboradores. No valida gastos.',
-    acciones: [...SUPERVISA, 'administrar', 'archivar', 'ver_costos'] },
+    descripcion: 'Los mismos permisos que Gerencia General.', acciones: GESTIONA },
   { id: 'responsable_area', nombre: 'Responsable de área', nivel: 60, alcance: 'area',
     descripcion: 'Reparte y revisa el trabajo de su área, sin ver costos.', acciones: SUPERVISA },
   { id: 'responsable_proceso', nombre: 'Responsable de proceso', nivel: 50, alcance: 'proceso',
@@ -47,6 +49,7 @@ export const NOMBRE_ACCION: Record<Accion, string> = {
 /** Exclusivas de Gerencia: no se conceden como excepción a nadie. */
 export const EXCLUSIVAS: Accion[] = ['validar_gasto'];
 
+export const esGerencia = (p: Pick<Persona, 'perfil'>): boolean => GERENCIA.includes(p.perfil);
 export const perfilDe = (id: PerfilId): Perfil => PERFILES.find((p) => p.id === id)!;
 
 export function accesoVigente(p: Persona | undefined, hoy: string): p is Persona {
@@ -58,13 +61,16 @@ export function accionesDe(p: Persona): Accion[] {
   const extra = p.excepciones.conceder.filter((a) => !EXCLUSIVAS.includes(a));
   return [...new Set([...base, ...extra])].filter((a) => !p.excepciones.quitar.includes(a));
 }
+/** Gerencia dirige a cualquiera; los demás, solo a perfiles de menor nivel. */
+export const dirige = (actor: Pick<Persona, 'perfil'>, otro: Pick<Persona, 'perfil'>): boolean => esGerencia(actor) || perfilDe(otro.perfil).nivel < perfilDe(actor.perfil).nivel;
 export const puede = (p: Persona, accion: Accion): boolean => accionesDe(p).includes(accion);
 
 /** Devuelve el motivo por el que `actor` no puede administrar a `objetivo` con esos permisos, o null. */
 export function motivoNoAdministra(actor: Persona, objetivo: Pick<Persona, 'id' | 'perfil' | 'excepciones'>): string | null {
   if (!puede(actor, 'administrar')) return 'Su cuenta no administra colaboradores.';
   if (actor.id === objetivo.id) return 'Nadie puede cambiar sus propios permisos.';
-  if (perfilDe(objetivo.perfil).nivel >= perfilDe(actor.perfil).nivel) return 'No puede administrar un perfil igual o superior al suyo.';
+  if (!dirige(actor, objetivo)) return 'No puede administrar un perfil igual o superior al suyo.';
+  if (esGerencia(objetivo) && (objetivo.excepciones.conceder.length || objetivo.excepciones.quitar.length)) return 'Los permisos de Gerencia no llevan excepciones.';
   const propias = accionesDe(actor);
   if (objetivo.excepciones.conceder.some((a) => EXCLUSIVAS.includes(a))) return 'Validar gastos es exclusivo de Gerencia.';
   if (objetivo.excepciones.conceder.some((a) => !propias.includes(a))) return 'No puede conceder un permiso que usted no tiene.';

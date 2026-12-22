@@ -40,13 +40,15 @@ it('vincula el costo una vez, evita duplicados y exige validar para contabilizar
   expect(await costo()).toBe(150);
 });
 
-it('solo Henry valida u observa, y no se puede rodear desde Finanzas',async()=>{
+it('solo Gerencia valida u observa, y no se puede rodear desde Finanzas',async()=>{
   registrarGastos(ID.jeferson,tarea,fecha,[gasto],fecha);
   const [m]=await getMovements();
-  for(const id of [ID.johann,ID.teddy,ID.jeferson,ID.lucia])expect(()=>revisar(id,m.id)).toThrow(/Solo Henry/);
+  for(const id of [ID.teddy,ID.jeferson,ID.lucia])expect(()=>revisar(id,m.id)).toThrow(/Solo Gerencia/);
   await expect(setMovementStatus(m.id,'VALIDADO')).rejects.toThrow(/bandeja/);
   await expect(updateMovement(m.id,{...m,status:'VALIDADO'} as unknown as MovementFormValues,true)).rejects.toThrow(/bandeja/);
   expect(await costo()).toBe(0);
+  revisar(ID.johann,m.id);
+  expect(await costo()).toBe(150);
 });
 
 it('cada responsable corrige y anula solo lo suyo, y anular no borra',async()=>{
@@ -55,7 +57,7 @@ it('cada responsable corrige y anula solo lo suyo, y anular no borra',async()=>{
   expect(()=>corregirGasto(ID.teddy,m.id,gasto,fecha)).toThrow(/propios/);
   expect(()=>anularGasto(ID.teddy,m.id,'No corresponde')).toThrow(/propios/);
   revisar(ID.henry,m.id);
-  expect(()=>anularGasto(ID.jeferson,m.id,'Me equivoqué')).toThrow(/Solo Henry/);
+  expect(()=>anularGasto(ID.jeferson,m.id,'Me equivoqué')).toThrow(/Solo Gerencia/);
   anularGasto(ID.henry,m.id,'Se devolvió el servicio');
   expect(await costo()).toBe(0);
   const filas=await getMovements();

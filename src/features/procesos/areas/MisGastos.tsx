@@ -30,6 +30,6 @@ export function MisGastos({ usuario, movimientos, refrescar }: { usuario: number
       </div></li>)}</ul>
     {editando && <FormGasto titulo="Corregir gasto" deProyecto={!!editando.procesoDemo!.proyectoId} observacion={editando.procesoDemo!.observacion} onCerrar={() => editar(null)}
       inicial={{ concepto: editando.detail ?? '', importe: String(editando.amount), fecha: editando.movement_date, categoria: editando.cost_category_id, metodo: editando.payment_method ?? '', numero: editando.voucher_number ?? '', operacion: editando.operacion ?? '' }}
-      guardar={(g) => { corregirGasto(usuario, editando.id, g, todayIso()); avisos.ok('Gasto corregido. Volvió a la bandeja de Henry.'); refrescar(); }} />}
+      guardar={(g) => { corregirGasto(usuario, editando.id, g, todayIso()); avisos.ok('Gasto corregido. Gerencia lo revisará de nuevo.'); refrescar(); }} />}
   </section>;
 }

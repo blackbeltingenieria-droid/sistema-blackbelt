@@ -110,13 +110,13 @@ export function registrarGastoProyecto(actorId: number, proyecto: { id: number; 
 const propio = (m: Fila | undefined, actorId: number, nombre: string) =>
   !!m?.procesoDemo && (m.procesoDemo.personaId ? m.procesoDemo.personaId === actorId : nombre.startsWith(m.procesoDemo.persona));
 
-/** El responsable corrige su gasto mientras no esté validado; vuelve a la bandeja de Henry. */
+/** El responsable corrige su gasto mientras no esté validado; vuelve a la bandeja de Gerencia. */
 export function corregirGasto(actorId: number, id: number, g: GastoNuevo, hoy: string) {
   const yo = autorizarGasto(actorId, null);
   editarLibroDemo((filas) => {
     const m = filas.find((x) => x.id === id);
     if (!propio(m, actorId, yo.nombre)) throw Error('Solo puede corregir sus propios gastos.');
-    if (!porValidar(m!)) throw Error('Este gasto ya no se puede corregir. Pida a Henry que lo anule.');
+    if (!porValidar(m!)) throw Error('Este gasto ya no se puede corregir. Pida a Gerencia que lo anule.');
     if (m!.procesoDemo!.existente) throw Error('Este movimiento se registró en Finanzas. Corríjalo allí o quite el vínculo.');
     comprobar(g, hoy); if (m!.procesoDemo!.proyectoId) sinPersonal(g.categoria);
     const antes = `${m!.detail} · S/ ${m!.amount.toFixed(2)}`;
@@ -128,7 +128,7 @@ export function corregirGasto(actorId: number, id: number, g: GastoNuevo, hoy: s
   anotarGasto(actorId, id, 'Corrigió un gasto', '');
 }
 
-/** Anular no borra: la fila queda en el historial y deja de contar. Lo validado solo lo anula Henry. */
+/** Anular no borra: la fila queda en el historial y deja de contar. Lo validado solo lo anula Gerencia. */
 export function anularGasto(actorId: number, id: number, motivo: string) {
   if (motivo.trim().length < 5) throw Error('Explique por qué se anula.');
   editarLibroDemo((filas) => {
@@ -137,9 +137,9 @@ export function anularGasto(actorId: number, id: number, motivo: string) {
     const historial = [...(m.procesoDemo.historial ?? [])];
     if (m.status === 'VALIDADO') autorizarValidacion(actorId);
     else {
-      let esHenry = true;
-      try { autorizarValidacion(actorId); } catch { esHenry = false; }
-      if (!esHenry && !propio(m, actorId, autorizarGasto(actorId, null).nombre)) throw Error('Solo puede anular sus propios gastos.');
+      let gerencia = true;
+      try { autorizarValidacion(actorId); } catch { gerencia = false; }
+      if (!gerencia && !propio(m, actorId, autorizarGasto(actorId, null).nombre)) throw Error('Solo puede anular sus propios gastos.');
     }
     if (m.procesoDemo.existente) { delete m.procesoDemo; return; } // El movimiento de Finanzas sigue intacto; solo se quita el enlace.
     m.status = 'BORRADOR';
@@ -148,7 +148,7 @@ export function anularGasto(actorId: number, id: number, motivo: string) {
   anotarGasto(actorId, id, 'Anuló un gasto', motivo.trim());
 }
 
-/** Validar u observar: exclusivo de Henry. */
+/** Validar u observar: exclusivo de Gerencia. */
 export function revisar(actorId: number, id: number, observacion = '') {
   autorizarValidacion(actorId);
   editarLibroDemo((filas) => {

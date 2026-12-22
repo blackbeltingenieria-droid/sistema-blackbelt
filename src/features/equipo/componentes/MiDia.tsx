@@ -61,7 +61,7 @@ export function MiDia() {
         <h2>Cómo empezar</h2>
         <ol className="eq-pasos"><li><span><b>Mire su primera tarea.</b> Aparece resaltada en esta pantalla, con su fecha y a quién se entrega.</span></li>
           <li><span><b>{investiga ? 'Registre su avance.' : 'Registre su semana.'}</b> {investiga ? 'Elija la actividad y anote las horas. Lo demás se completa solo.' : 'Anote horas y resultados de cada proceso.'}</span></li>
-          <li><span><b>{investiga ? 'Al terminar, envíe su trabajo a revisión.' : 'Agregue sus gastos.'}</b> {investiga ? 'Si le piden una corrección, la verá aquí mismo.' : 'Henry los valida y, si observa algo, lo verá aquí mismo.'}</span></li></ol>
+          <li><span><b>{investiga ? 'Al terminar, envíe su trabajo a revisión.' : 'Agregue sus gastos.'}</b> {investiga ? 'Si le piden una corrección, la verá aquí mismo.' : 'Gerencia los valida y, si observa algo, lo verá aquí mismo.'}</span></li></ol>
         <button type="button" className="eq-btn" disabled={ocupado} onClick={() => void guardar({ tipo: 'persona.guia', vista: true }, 'Puede volver a verla con «Ver guía».')}>Entendido, empezar</button>
       </section>}
       {movimientos && puede(yo, 'registrar_gasto') && <MisGastos usuario={yo.id} movimientos={movimientos} refrescar={refrescar} />}

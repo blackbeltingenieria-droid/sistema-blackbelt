@@ -58,20 +58,25 @@ export function MobileNav({ items, userName, onSignOut, signOutLabel = 'Cambiar 
               <button type="button" onClick={() => setMoreOpen(false)} aria-label="Cerrar" autoFocus
                 className="w-10 h-10 -mr-2 rounded-full inline-flex items-center justify-center hover:bg-canvas"><X size={20} aria-hidden="true" /></button>
             </div>
-            {resto.length > 0 && (
-              <ul className="grid grid-cols-3 gap-2 px-4 pb-3">
-                {resto.map((item) => (
-                  <li key={item.to}>
-                    <NavLink to={item.to}
-                      className={`h-full flex flex-col items-center justify-center gap-1.5 rounded-card border px-2 py-4 text-sm text-center ${rutaActiva(pathname, item.to) ? 'border-gold bg-gold/10 font-semibold' : 'border-line active:bg-canvas'}`}>
-                      <item.icon size={24} aria-hidden="true" />
-                      <span className="bb-body leading-tight">{item.shortLabel}</span>
-                    </NavLink>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="px-4 pb-5 flex gap-2">
+            <div className="max-h-[60vh] overflow-y-auto px-4">
+              {[...new Set(resto.map((i) => i.grupo ?? ''))].map((g) => (
+                <section key={g} aria-label={g || undefined} className="pb-3">
+                  {g && <h2 className="pb-1.5 text-sm font-semibold text-ink-soft">{g}</h2>}
+                  <ul className="grid grid-cols-3 gap-2">
+                    {resto.filter((i) => (i.grupo ?? '') === g).map((item) => (
+                      <li key={item.to}>
+                        <NavLink to={item.to}
+                          className={`h-full flex flex-col items-center justify-center gap-1 rounded-card border px-1 py-3 text-sm text-center ${rutaActiva(pathname, item.to) ? 'border-gold bg-gold/10 font-semibold' : 'border-line active:bg-canvas'}`}>
+                          <item.icon size={22} aria-hidden="true" />
+                          <span className="bb-body leading-tight">{item.shortLabel}</span>
+                        </NavLink>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+            <div className="px-4 pt-3 pb-5 flex gap-2">
               {onChangePassword && (
                 <button type="button" onClick={() => { setMoreOpen(false); onChangePassword(); }}
                   className="flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-[8px] border border-line text-sm active:bg-canvas">

@@ -9,7 +9,17 @@ import type { Persona } from './tipos';
 
 const ICONOS: Record<string, NavItem['icon']> = { '/inicio': House, '/investigacion': FlaskConical, '/procesos': ClipboardCheck, '/reuniones': CalendarDays, '/colaboradores': UsersRound, '/avisos': Bell };
 const CORTAS: Record<string, string> = { '/colaboradores': 'Equipo', '/procesos': 'Procesos', '/avisos': 'Avisos', '/investigacion': 'Proyectos' };
-const FINANZAS = ['/movements', '/budgets', '/results-cash', '/labor', '/recurring'];
+/** Menú de Gerencia: primero lo de todos los días; plegado, lo que se consulta de vez en cuando. */
+const SECCIONES: { grupo?: string; plegado?: boolean; rutas: string[] }[] = [
+  { rutas: ['/inicio'] },
+  { grupo: 'Dinero', rutas: ['/movements', '/results-cash', '/budgets'] },
+  { grupo: 'Trabajo', rutas: ['/procesos', '/clients-projects', '/investigacion', '/reuniones', '/kanban'] },
+  { grupo: 'Equipo', rutas: ['/colaboradores', '/avisos'] },
+  { grupo: 'Costos y capital', plegado: true, rutas: ['/labor', '/recurring', '/investments'] },
+  { grupo: 'Empresa y sedes', plegado: true, rutas: ['/dashboard', '/consolidado', '/blackbelt-institute'] },
+];
+/** Barra inferior del celular para Gerencia; el resto queda en «Más», con los mismos títulos. */
+const DIARIAS = ['/inicio', '/movements', '/results-cash', '/procesos'];
 /** Lo reemplazan Inicio, Colaboradores e Investigación: mantenerlas abriría un segundo lugar para lo mismo. */
 const REEMPLAZADAS = ['/users', '/my', '/work-hours', '/procesos'];
 const NUEVAS = ['/inicio', '/investigacion', '/reuniones', '/colaboradores', '/avisos'];
@@ -18,8 +28,11 @@ export function menuDe(p: Persona, rol: RoleCode): NavItem[] {
   const propias = pantallasDe(p).map(({ ruta, nombre }): NavItem => ({ label: nombre, shortLabel: CORTAS[ruta] ?? nombre, to: ruta, icon: ICONOS[ruta], primary: ['/inicio', '/investigacion', '/procesos'].includes(ruta) }));
   if (perfilDe(p.perfil).alcance !== 'organizacion') return propias;
   const previas = NAV_ITEMS.filter((i) => !REEMPLAZADAS.includes(i.to) && canAccess(rol, i.to));
-  const marcar = (lista: NavItem[], grupo: string) => lista.map((i) => ({ ...i, grupo, primary: i.to === '/movements' }));
-  return [...propias, ...marcar(previas.filter((i) => FINANZAS.includes(i.to)), 'Finanzas'), ...marcar(previas.filter((i) => !FINANZAS.includes(i.to)), 'Más módulos')];
+  const todas = [...propias.map((i) => (['/investigacion', '/colaboradores'].includes(i.to) ? { ...i, shortLabel: i.label } : i)), ...previas];
+  const de = (rutas: string[]) => rutas.flatMap((r) => todas.filter((i) => i.to === r));
+  const ordenadas = SECCIONES.flatMap(({ grupo, plegado, rutas }) => de(rutas).map((i): NavItem => ({ ...i, grupo, plegado, primary: DIARIAS.includes(i.to) })));
+  // Un módulo nuevo sin sección asignada no se pierde: aparece al final.
+  return [...ordenadas, ...todas.filter((i) => !ordenadas.some((o) => o.to === i.to)).map((i) => ({ ...i, primary: false, grupo: 'Otros' }))];
 }
 export function puedeAbrir(p: Persona, rol: RoleCode, ruta: string): boolean {
   return menuDe(p, rol).some((i) => ruta === i.to || ruta.startsWith(`${i.to}/`));

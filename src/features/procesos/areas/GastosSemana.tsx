@@ -51,6 +51,6 @@ export function GastosSemana({a,semana,hoy,movimientos,gastos,cambiar}:Props){
     })}
     <div className="acciones"><button type="button" className="linea" onClick={nuevo}><Receipt size={20} aria-hidden/>Nuevo gasto</button>
       <button type="button" className="linea" disabled={!opciones.length} onClick={()=>cambiar([...gastos,{id:0}])}><Link2 size={20} aria-hidden/>Vincular existente</button></div>
-    {gastos.length>0&&<small>Al guardar, Henry recibirá los gastos nuevos para validarlos.</small>}
+    {gastos.length>0&&<small>Al guardar, Gerencia recibirá los gastos nuevos para validarlos.</small>}
   </section>;
 }

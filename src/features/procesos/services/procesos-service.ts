@@ -4,7 +4,7 @@ import { revisar } from '../domain/revision';
 import { calcularIndicadores, reemplazarMeta } from '../domain/indicadores';
 import { CIERRE_DEMO, PRESENTACION } from '../../../lib/demo-mode';
 import { mesDeLosEjemplos, trasladar } from '../../../lib/reloj';
-import { esGerente } from '../../equipo/datos/servicio';
+import { validaGastos } from '../../equipo/datos/servicio';
 import { addMonths, todayIso } from '../../../lib/autofill';
 import { conservar, leerDemo } from '../../equipo/datos/almacen';
 import type { AuthUser } from '../../auth/types';
@@ -106,9 +106,9 @@ export async function guardar(user: AuthUser, tabla: NombreTabla, registro: Regi
       const j = filas.findIndex((f, k) => k !== i && mismaUnica(f));
       if (j >= 0) throw new Error(DUPLICADO);
     }
-    if (tabla === 'metas' && PRESENTACION && limpio.estado === 'aprobada' && !esGerente(user.id)) {
+    if (tabla === 'metas' && PRESENTACION && limpio.estado === 'aprobada' && !validaGastos(user.id)) {
       const igual = i >= 0 && filas[i].estado === 'aprobada' && ['verde', 'amarillo', 'sentido'].every((k) => String(filas[i][k]) === String(limpio[k]));
-      if (!igual) throw new Error('Solo Henry aprueba una meta o cambia una aprobada. Guárdela como provisional.');
+      if (!igual) throw new Error('Solo Gerencia aprueba una meta o cambia una aprobada. Guárdela como provisional.');
     }
     if (i >= 0 && tabla === 'metas') { filas[i] = reemplazarMeta(filas[i], limpio, addMonths(todayIso().slice(0, 7) + '-01', -1).slice(0, 7)); return filas[i]; }
     if (i >= 0) { filas[i] = { ...filas[i], ...limpio }; return filas[i]; }

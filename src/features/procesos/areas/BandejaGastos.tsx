@@ -1,4 +1,4 @@
-// Bandeja única de gastos que nacen en Procesos o Investigación. Validar u observar es exclusivo de Henry.
+// Bandeja única de gastos que nacen en Procesos o Investigación. Validar u observar es exclusivo de Gerencia (Henry o Johann).
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAvisos, useDialogos } from '../../../components/ui/kit';
@@ -48,7 +48,7 @@ export function BandejaGastos({ rows, refetch, mes }: { rows: MovementRow[]; ref
   };
   return <section className="eq eq-panel" id="gastos-por-validar" aria-label="Gastos por validar">
     <div className="eq-cab"><h2>Gastos por validar</h2><Link className="eq-btn liso" to={`/procesos?vista=areas&mes=${mes}`}>Ver costos por área</Link></div>
-    <p className="eq-suave">{listos.length ? `${listos.length} por decidir, ${soles(listos.reduce((s, m) => s + m.amount, 0))}. ` : 'No hay gastos por decidir. '}{pendientes.length - listos.length ? `${pendientes.length - listos.length} en espera de corrección. ` : ''}{!decide && 'Solo Henry puede validar u observar.'}</p>
+    <p className="eq-suave">{listos.length ? `${listos.length} por decidir, ${soles(listos.reduce((s, m) => s + m.amount, 0))}. ` : 'No hay gastos por decidir. '}{pendientes.length - listos.length ? `${pendientes.length - listos.length} en espera de corrección. ` : ''}{!decide && 'Solo Gerencia puede validar u observar.'}</p>
     {!!pendientes.length && <ul className="eq-filas">{pendientes.map(ficha)}</ul>}
     {!!resueltos.length && <details><summary>Resueltos {mes ? 'del mes' : ''} ({resueltos.length})</summary><ul className="eq-filas">{resueltos.map(ficha)}</ul></details>}
   </section>;

@@ -17,7 +17,7 @@ export function FormGasto({ titulo, inicial, observacion, deProyecto, onCerrar, 
       e.preventDefault(); e.stopPropagation(); if (ocupado) return; bloquear(true);
       try { await guardar(g); onCerrar(); } catch (err) { avisar((err as Error).message); bloquear(false); }
     }}>
-      {observacion && <p className="eq-nota alerta"><b>Lo que pidió Henry:</b> {observacion}</p>}
+      {observacion && <p className="eq-nota alerta"><b>Lo que debe corregir:</b> {observacion}</p>}
       <label>¿En qué se gastó?<input required minLength={3} maxLength={140} data-autofocus value={g.concepto} onChange={(e) => editar({ concepto: e.target.value })} placeholder="Ej. Impresión de encuestas" /></label>
       <div className="eq-dos">
         <label>Monto (S/)<input type="number" required min=".01" step=".01" inputMode="decimal" value={g.importe} onChange={(e) => editar({ importe: e.target.value })} /></label>
@@ -33,7 +33,7 @@ export function FormGasto({ titulo, inicial, observacion, deProyecto, onCerrar, 
       <input id={id} type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; try { editar({ archivo: await leerAdjunto(f) }); } catch (err) { avisar((err as Error).message); } }} />
       <small>{g.archivo ? `Adjunto: ${g.archivo.nombre}` : 'PDF, JPG o PNG de hasta 5 MB.'}</small>
       {error && <p role="alert" className="eq-error">{error}</p>}
-      <button className="eq-btn pri" disabled={ocupado}>{ocupado ? 'Guardando…' : 'Enviar a Henry para validar'}</button>
+      <button className="eq-btn pri" disabled={ocupado}>{ocupado ? 'Guardando…' : 'Enviar para validar'}</button>
     </form>
   </Modal>;
 }

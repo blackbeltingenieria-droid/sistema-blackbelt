@@ -182,16 +182,27 @@ describe('escenario D: permisos', () => {
     const crear = (actor: number, c: Partial<Persona>) => () => hacer(base, actor, { tipo: 'persona.guardar', datos: nueva(c) });
     expect(crear(ID.teddy, {})).toThrow('no administra');
     expect(crear(ID.lucia, {})).toThrow('no administra');
-    expect(crear(ID.johann, { perfil: 'admin_calidad', supervisorId: ID.henry })).toThrow('igual o superior');
-    expect(crear(ID.johann, { perfil: 'gerente_general' })).toThrow();
+    expect(crear(ID.johann, { perfil: 'gerente_general' })).toThrow('una sola cuenta');
+    expect(crear(ID.henry, { perfil: 'admin_calidad', supervisorId: ID.henry, excepciones: { conceder: [], quitar: ['validar_gasto'] } })).toThrow('no llevan excepciones');
     expect(crear(ID.henry, { excepciones: { conceder: ['validar_gasto'], quitar: [] } })).toThrow('exclusivo');
     const johann = base.personas.find((p) => p.id === ID.johann)!;
     expect(() => hacer(base, ID.johann, { tipo: 'persona.guardar', id: ID.johann, datos: johann })).toThrow('sus propios permisos');
-    expect(() => hacer(base, ID.johann, { tipo: 'persona.desactivar', id: ID.henry, reasignarA: null })).toThrow();
+    // La Gerencia General nunca queda vacante, y fuera de Gerencia nadie toca un perfil superior.
+    expect(() => hacer(base, ID.johann, { tipo: 'persona.desactivar', id: ID.henry, reasignarA: null })).toThrow('no se desactiva');
+    for (const id of [ID.henry, ID.johann]) expect(() => hacer(base, ID.teddy, { tipo: 'persona.desactivar', id, reasignarA: null })).toThrow();
   });
-  it('validar gastos es solo de Henry', () => {
-    expect(base.personas.filter((p) => accionesDe(p).includes('validar_gasto')).map((p) => p.id)).toEqual([ID.henry]);
-    expect(PERFILES.filter((p) => p.acciones.includes('validar_gasto'))).toHaveLength(1);
+  it('Henry y Johann tienen los mismos permisos y administran por igual', () => {
+    const [h, j] = [ID.henry, ID.johann].map((id) => base.personas.find((p) => p.id === id)!);
+    expect(accionesDe(j)).toEqual(accionesDe(h));
+    expect(pantallasDe(j)).toEqual(pantallasDe(h));
+    for (const [actor, otro] of [[h, j], [j, h]]) {
+      const { id, acceso: _a, version, activo: _b, guiaVista: _g, ...datos } = otro; void _a; void _b; void _g;
+      expect(hacer(base, actor.id, { tipo: 'persona.guardar', id, version, datos: { ...datos, telefono: '999111222' } }).personas.find((p) => p.id === id)!.telefono).toBe('999111222');
+    }
+  });
+  it('validar gastos es solo de Gerencia', () => {
+    expect(base.personas.filter((p) => accionesDe(p).includes('validar_gasto')).map((p) => p.id)).toEqual([ID.henry, ID.johann]);
+    expect(PERFILES.filter((p) => p.acciones.includes('validar_gasto')).map((p) => p.id)).toEqual(['gerente_general', 'admin_calidad']);
   });
   it('un colaborador no opera sobre lo ajeno', () => {
     const ajena = base.actividades.find((a) => a.asignadoId === ID.diego && a.estado !== 'aprobado')!;

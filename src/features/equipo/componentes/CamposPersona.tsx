@@ -3,7 +3,7 @@ import { useId } from 'react';
 import { estructura, grupoDe, procesosDemo } from '../../procesos/areas/modelo';
 import { NOMBRES } from '../../procesos/domain/mapa';
 import type { DatosPersona } from '../dominio/operaciones';
-import { accesoVigente, accionesDe, EXCLUSIVAS, NOMBRE_ACCION, pantallasDe, PERFILES, perfilDe, alcanzaProyecto, puede } from '../dominio/permisos';
+import { accesoVigente, accionesDe, dirige, EXCLUSIVAS, esGerencia, NOMBRE_ACCION, pantallasDe, PERFILES, perfilDe, alcanzaProyecto, puede } from '../dominio/permisos';
 import { TIPOS_ACTIVIDAD, type Accion, type PerfilId, type Persona } from '../dominio/tipos';
 import { useYo } from './comun';
 
@@ -24,15 +24,15 @@ export function CamposIdentidad({ d, cambiar }: Props) {
 }
 
 export function CamposPuesto({ d, cambiar, id }: Props) {
-  const { yo, e, hoy } = useYo(); const nivel = perfilDe(yo.perfil).nivel; const grupo = useId();
+  const { yo, e, hoy } = useYo(); const grupo = useId();
   const jefes = e.personas.filter((p) => p.id !== id && accesoVigente(p, hoy) && perfilDe(p.perfil).nivel > perfilDe(d.perfil).nivel);
   return <div className="eq-form">
-    <fieldset><legend>Perfil de acceso</legend>{PERFILES.filter((p) => p.nivel < nivel).map((p) => <label key={p.id} className="eq-check"><input type="radio" name={grupo} checked={d.perfil === p.id} onChange={() => cambiar({ perfil: p.id as PerfilId, supervisorId: e.personas.some((x) => x.id === d.supervisorId && perfilDe(x.perfil).nivel > p.nivel) ? d.supervisorId : null })} /><span><b>{p.nombre}</b><small>{p.descripcion}</small></span></label>)}</fieldset>
+    <fieldset><legend>Perfil de acceso</legend>{PERFILES.filter((p) => (p.id === 'gerente_general') === (d.perfil === 'gerente_general') && dirige(yo, { perfil: p.id })).map((p) => <label key={p.id} className="eq-check"><input type="radio" name={grupo} checked={d.perfil === p.id} onChange={() => cambiar({ perfil: p.id as PerfilId, supervisorId: e.personas.some((x) => x.id === d.supervisorId && perfilDe(x.perfil).nivel > p.nivel) ? d.supervisorId : null })} /><span><b>{p.nombre}</b><small>{p.descripcion}</small></span></label>)}</fieldset>
     {d.perfil === 'temporal' && !d.fin && <label>Fecha de término (obligatoria para este perfil)<input type="date" required min={d.ingreso} value="" onChange={(ev) => cambiar({ fin: ev.target.value || null })} /></label>}
     <label>Cargo<input value={d.cargo} onChange={(ev) => cambiar({ cargo: ev.target.value })} required maxLength={80} placeholder="Ej. Asistente de investigación" /></label>
     <label>Su función, en una frase<input value={d.funcion} onChange={(ev) => cambiar({ funcion: ev.target.value })} maxLength={160} placeholder="La verá al ingresar por primera vez" /></label>
     <div className="eq-dos"><label>Área<select value={grupoDe(d.area)} onChange={(ev) => cambiar({ area: ev.target.value, procesos: ev.target.value === 'U03-MET' ? ['M.02'] : [] })}>{estructura.map((g) => <option key={g.code} value={g.code}>{g.name}</option>)}</select></label>
-      <label>Supervisor<select value={d.supervisorId ?? ''} required onChange={(ev) => cambiar({ supervisorId: Number(ev.target.value) || null })}><option value="">Seleccione</option>{jefes.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select></label></div>
+      {d.perfil !== 'gerente_general' && <label>Supervisor<select value={d.supervisorId ?? ''} required onChange={(ev) => cambiar({ supervisorId: Number(ev.target.value) || null })}><option value="">Seleccione</option>{jefes.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select></label>}</div>
     <fieldset><legend>Procesos en los que participa</legend><div className="eq-opciones">{[...new Set([...procesosDe(d.area), ...d.procesos])].map((c) => <label key={c} className="eq-check"><input type="checkbox" checked={d.procesos.includes(c)} onChange={(ev) => cambiar({ procesos: alternar(d.procesos, c, ev.target.checked) })} /> {NOMBRES[c] ?? c}</label>)}</div></fieldset>
     {d.procesos.includes('M.02') && <details><summary>Limitar los tipos de actividad ({d.actividades.length || 'cualquiera'})</summary><p className="eq-suave">Si no marca ninguno, puede recibir cualquier actividad.</p><div className="eq-opciones">{TIPOS_ACTIVIDAD.map((t) => <label key={t} className="eq-check"><input type="checkbox" checked={d.actividades.includes(t)} onChange={(ev) => cambiar({ actividades: alternar(d.actividades, t, ev.target.checked) })} /> {t}</label>)}</div></details>}
   </div>;
@@ -41,8 +41,9 @@ export function CamposPuesto({ d, cambiar, id }: Props) {
 export function CamposPermisos({ d, cambiar }: Props) {
   const { yo } = useYo(); const base = perfilDe(d.perfil).acciones; const tiene = accionesDe(comoPersona(d));
   const fijar = (a: Accion, si: boolean) => cambiar({ excepciones: base.includes(a) ? { ...d.excepciones, quitar: alternar(d.excepciones.quitar, a, !si) } : { ...d.excepciones, conceder: alternar(d.excepciones.conceder, a, si) } });
+  if (esGerencia(d)) return <p>Gerencia tiene todos los permisos, sin excepciones.</p>;
   return <fieldset><legend>Permisos</legend><p className="eq-suave">Ya vienen marcados los del perfil «{perfilDe(d.perfil).nombre}». Cambie solo las excepciones.</p>
-    <div className="eq-opciones">{(Object.keys(NOMBRE_ACCION) as Accion[]).map((a) => { const cerrado = EXCLUSIVAS.includes(a) || a === 'ver' || !puede(yo, a); return <label key={a} className="eq-check"><input type="checkbox" disabled={cerrado} checked={tiene.includes(a)} onChange={(ev) => fijar(a, ev.target.checked)} /><span>{NOMBRE_ACCION[a]}{EXCLUSIVAS.includes(a) ? <small>Exclusivo de Henry</small> : tiene.includes(a) !== base.includes(a) && <small>{tiene.includes(a) ? 'Excepción concedida' : 'Excepción retirada'}</small>}</span></label>; })}</div>
+    <div className="eq-opciones">{(Object.keys(NOMBRE_ACCION) as Accion[]).map((a) => { const cerrado = EXCLUSIVAS.includes(a) || a === 'ver' || !puede(yo, a); return <label key={a} className="eq-check"><input type="checkbox" disabled={cerrado} checked={tiene.includes(a)} onChange={(ev) => fijar(a, ev.target.checked)} /><span>{NOMBRE_ACCION[a]}{EXCLUSIVAS.includes(a) ? <small>Exclusivo de Gerencia</small> : tiene.includes(a) !== base.includes(a) && <small>{tiene.includes(a) ? 'Excepción concedida' : 'Excepción retirada'}</small>}</span></label>; })}</div>
   </fieldset>;
 }
 
