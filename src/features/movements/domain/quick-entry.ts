@@ -104,7 +104,7 @@ export function defaultAreaId(areas: Area[], unit: BusinessUnit | undefined, cat
 // Gastos de «Toda la empresa» que en realidad son de un área concreta.
 const AREA_WORDS: [string, string[]][] = [
   ['U05-CAP', ['aula virtual']],
-  ['U03-MET', ['tesis', 'investigacion', 'turnitin', 'turniting', 'quillbot', 'just done', 'validacion de expertos']],
+  ['U03-MET', ['tesis', 'investigacion', 'turnitin', 'turniting', 'quillbot', 'just done', 'validacion de expertos', 'claude', 'chatgpt', 'chat gpt', 'google one', 'google meet']],
   ['MKT', ['canva', 'video', 'pagina web', 'marketing', 'marketeo', 'redes sociales']],
 ];
 const AREA_PERSON: Record<string, string> = { jeferson: 'MKT', teddy: 'U03-MET', johan: 'ADM' };

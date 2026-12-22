@@ -67,10 +67,11 @@ describe('área del gasto', () => {
   it.each([
     ['Adelanto a practicante Jeferson Rodríguez', 'MKT'], ['Especialista Teddy García', 'U03-MET'], ['Sueldo de Johann', 'ADM'],
     ['Sueldo de otra persona', 'RRHH'], ['Canva', 'MKT'], ['Dominio de la página web', 'MKT'], ['Turnitin', 'U03-MET'],
-    ['Plataforma de aula virtual', 'U05-CAP'], ['Comisión por transferencia a Teddy', 'FIN'], ['Claude ai', 'ADM'],
+    ['Plataforma de aula virtual', 'U05-CAP'], ['Comisión por transferencia a Teddy', 'FIN'], ['Claude ai', 'U03-MET'],
+    ['Chat gpt plus', 'U03-MET'], ['Google One · reuniones Meet', 'U03-MET'], ['Google Ads', 'MKT'], ['Suscripción Spotify', 'ADM'],
   ])('%s → %s', (concept, expected) => { expect(area({ concept })).toBe(expected); });
   it('la elegida manda sobre la propuesta', () => {
-    expect(area({ concept: 'Claude ai', areaId: SEED_AREAS.find((a) => a.code === 'U03-MET')!.id })).toBe('U03-MET');
+    expect(area({ concept: 'Claude ai', areaId: SEED_AREAS.find((a) => a.code === 'ADM')!.id })).toBe('ADM');
   });
   it('editar un gasto conserva su área y repetirlo la recuerda', () => {
     const mkt = SEED_AREAS.find((a) => a.code === 'MKT')!.id;
