@@ -1,4 +1,4 @@
-import type { DatosBanco, MovementFormValues, MovementRow } from '../types';
+import type { DatosBanco, MovementFormValues, MovementRow } from '../types.js';
 type Costo=Pick<MovementFormValues,'movement_date'|'amount'|'detail'|'record_type'|'voucher_number'>&Partial<Pick<MovementFormValues,'counterparty'>>&DatosBanco;
 export const normal=(s?:string|null)=>s?.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')??'';
 export const clave=(m:Costo)=>[m.movement_date,m.amount,normal(m.detail)].join('|');

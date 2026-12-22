@@ -1,5 +1,5 @@
 import { consolidar } from './acumulado.js';
-import type { Objetivo } from './objetivos';
+import type { Objetivo } from './objetivos.js';
 
 // Un límite máximo es una condición de cumplimiento, no una cantidad acumulable.
 export function fraccion(o: Objetivo) {

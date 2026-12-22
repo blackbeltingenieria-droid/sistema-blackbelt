@@ -14,7 +14,12 @@ const plan=[{...meta,avances:[avance]},{...meta,id:2,indicador:'Acuerdos'},
   {...meta,id:5,responsable:2}];
 
 vi.mock('postgres',()=>({default:()=>{
-  const sql=vi.fn((partes:string[])=>partes[0]?.includes?.('public.users')?cuentas:plan.map(meta=>({meta})));
+  // Base mínima: cuentas y objetivos. Sin Finanzas, el informe debe salir igual y advertirlo.
+  const sql=vi.fn(async(partes:string[])=>{
+    const q=partes.join('?');
+    if (q.includes('from public.movements m join')) throw Error('sin permiso');
+    return q.includes('from public.users')?cuentas:q.includes('from procesos.objetivos')?plan.map(meta=>({meta})):[];
+  });
   return Object.assign(sql,{end:vi.fn()});
 }}));
 afterEach(()=>{vi.unstubAllGlobals();vi.unstubAllEnvs()});
@@ -40,7 +45,10 @@ it('envía por separado a los dos gerentes solo los lunes de Lima',async()=>{
   expect(esLunes('2027-01-04')).toBe(true);
   await informeGerencial('2026-12-20');
   expect(fetch).not.toHaveBeenCalled();
-  await informeGerencial(lunes);
+  // El informe sale para ambos aunque falle Finanzas; el fallo se notifica después de enviarlo.
+  vi.spyOn(console,'error').mockImplementation(()=>{});
+  await expect(informeGerencial(lunes)).rejects.toThrow('Envíos pendientes');
+  expect(JSON.parse(fetch.mock.calls[0][1].body).text).toContain('No se pudieron leer las finanzas');
   expect(fetch.mock.calls.map(c=>JSON.parse(c[1].body).to)).toEqual([['0@example.org'],['1@example.org']]);
   expect(fetch.mock.calls[0][1].headers['Idempotency-Key']).not.toBe(fetch.mock.calls[1][1].headers['Idempotency-Key']);
 });

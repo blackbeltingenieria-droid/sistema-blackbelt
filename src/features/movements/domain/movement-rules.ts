@@ -3,9 +3,9 @@
 // y filtro de elegibilidad (VALIDADO + OK). Réplica exacta de las fórmulas del Excel
 // 06_MOVIMIENTOS (columnas P "Mes" y Q "Control"). No cambiar sin aprobación de FIN/Gerencia.
 
-import { EXPENSE_CLASS, MOVEMENT_STATUS, RECORD_TYPE } from '../../../types/database';
-import type { DbMovement } from '../../../types/database';
-import { CONTROL_STATUS, type ControlStatus, type EnrichedMovement } from '../types';
+import { EXPENSE_CLASS, MOVEMENT_STATUS, RECORD_TYPE } from '../../../types/database.js';
+import type { DbMovement } from '../../../types/database.js';
+import { CONTROL_STATUS, type ControlStatus, type EnrichedMovement } from '../types.js';
 
 export const CORP_CODE = 'CORP';
 

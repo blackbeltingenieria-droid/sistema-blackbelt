@@ -9,6 +9,9 @@ const env = process.env;
 type Peticion = IncomingMessage & {body?:{prueba?:boolean;mensajeId?:number}};
 type Aviso = {id:number; objetivo:number; destinatario:number; tipo:string; texto:string; plazo:string; atendido:string|null};
 
+// Un correo tarda poco, pero puede haber tres intentos por persona.
+export const config={maxDuration:60};
+
 export default async function handler(req:Peticion,res:ServerResponse) {
   res.setHeader('Cache-Control','no-store');
   res.setHeader('Content-Type','application/json');

@@ -1,12 +1,12 @@
-import { resumenMensual } from './avance';
-import type { Objetivo } from './objetivos';
+import { resumenMensual } from './avance.js';
+import type { Objetivo } from './objetivos.js';
 // features/procesos/domain/indicadores.ts
 // Cálculo de los indicadores del portafolio de procesos a partir de los registros (formatos).
 // Funciones puras: las usan la página y las pruebas. Los códigos coinciden con las fichas de indicador
 // de procesos.blackbeltcorp.com (#/i/<código>).
 
-import { CATALOGO, CATALOGO_POR_COD, type Sentido } from './catalogo';
-import type { Registro } from './tablas';
+import { CATALOGO, CATALOGO_POR_COD, type Sentido } from './catalogo.js';
+import type { Registro } from './tablas.js';
 
 export interface Datos {
   plan?: Objetivo[];

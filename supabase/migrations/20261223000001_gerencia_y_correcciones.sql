@@ -13,6 +13,7 @@ DO $$ DECLARE c text; BEGIN
     EXECUTE format('ALTER TABLE procesos.operaciones_bancarias DROP CONSTRAINT %I',c);
   END LOOP;
 END $$;
+ALTER TABLE procesos.operaciones_bancarias DROP CONSTRAINT IF EXISTS autoriza_gerencia;
 ALTER TABLE procesos.operaciones_bancarias ADD CONSTRAINT autoriza_gerencia CHECK (autorizado_por IN (1,2));
 
 CREATE OR REPLACE FUNCTION procesos.control_operacion(mid bigint, op text, justificacion text, pendiente boolean)
@@ -60,7 +61,7 @@ BEGIN
  END IF;
 END $$;
 
-CREATE FUNCTION procesos.justificar_gasto(datos jsonb) RETURNS void
+CREATE OR REPLACE FUNCTION procesos.justificar_gasto(datos jsonb) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE m public.movements;
 BEGIN
@@ -74,7 +75,7 @@ BEGIN
  PERFORM procesos.control_operacion(m.id,datos->>'operacion',datos->>'motivo',false);
 END $$;
 
-CREATE FUNCTION procesos.operaciones_banco() RETURNS jsonb
+CREATE OR REPLACE FUNCTION procesos.operaciones_banco() RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
 BEGIN
  IF public.is_app_admin() IS NOT TRUE THEN RAISE EXCEPTION 'Sin acceso' USING ERRCODE='42501'; END IF;
@@ -84,7 +85,7 @@ BEGIN
 END $$;
 
 -- ───────── 2. Corregir un gasto que aún no está validado ─────────
-CREATE FUNCTION procesos.corregir_gasto(gasto bigint, antes jsonb, datos jsonb) RETURNS void
+CREATE OR REPLACE FUNCTION procesos.corregir_gasto(gasto bigint, antes jsonb, datos jsonb) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE m public.movements; l procesos.gastos; f date; monto numeric; concepto text; num text:=nullif(btrim(datos->>'operacion'),''); contenido bytea;
 BEGIN
@@ -116,7 +117,7 @@ BEGIN
 END $$;
 
 -- Lo que cada responsable registró y aún no se valida, con los datos que necesita para corregirlo.
-CREATE FUNCTION procesos.mis_gastos() RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+CREATE OR REPLACE FUNCTION procesos.mis_gastos() RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
  SELECT coalesce(jsonb_agg(jsonb_build_object('id',m.id,'concepto',m.detail,'importe',m.amount,'fecha',m.movement_date,'categoria',m.cost_category_id,
    'metodo',m.payment_method,'numero',m.voucher_number,'operacion',b.operacion,'observacion',l.observacion,'nombre',l.nombre,'mes',to_char(l.semana,'YYYY-MM'))
    ORDER BY (l.observacion IS NULL),m.movement_date DESC),'[]')
@@ -125,17 +126,18 @@ CREATE FUNCTION procesos.mis_gastos() RETURNS jsonb LANGUAGE sql STABLE SECURITY
 $$;
 
 -- ───────── 3. Historial de Finanzas ─────────
-CREATE TABLE procesos.historial_movimientos (
+CREATE TABLE IF NOT EXISTS procesos.historial_movimientos (
  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, movimiento bigint NOT NULL, usuario bigint, fecha timestamptz NOT NULL DEFAULT now(),
  accion text NOT NULL CHECK(accion IN ('cambio','eliminación')), antes jsonb NOT NULL, despues jsonb
 );
-CREATE INDEX ON procesos.historial_movimientos(movimiento,fecha);
+CREATE INDEX IF NOT EXISTS historial_por_movimiento ON procesos.historial_movimientos(movimiento,fecha);
 ALTER TABLE procesos.historial_movimientos ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON procesos.historial_movimientos FROM PUBLIC,anon,authenticated;
 GRANT SELECT ON procesos.historial_movimientos TO authenticated;
+DROP POLICY IF EXISTS gerencia_consulta ON procesos.historial_movimientos;
 CREATE POLICY gerencia_consulta ON procesos.historial_movimientos FOR SELECT TO authenticated USING (procesos.es_gerente());
 
-CREATE FUNCTION procesos.anotar_movimiento() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+CREATE OR REPLACE FUNCTION procesos.anotar_movimiento() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE op text;
 BEGIN
  IF TG_OP='UPDATE' AND to_jsonb(NEW)-'updated_at'=to_jsonb(OLD)-'updated_at' THEN RETURN NULL; END IF;
@@ -145,10 +147,11 @@ BEGIN
    to_jsonb(OLD)||jsonb_strip_nulls(jsonb_build_object('operacion',op)),CASE TG_OP WHEN 'UPDATE' THEN to_jsonb(NEW) END);
  RETURN NULL;
 END $$;
+DROP TRIGGER IF EXISTS historial_procesos ON public.movements;
 CREATE TRIGGER historial_procesos AFTER UPDATE OR DELETE ON public.movements FOR EACH ROW EXECUTE FUNCTION procesos.anotar_movimiento();
 
 -- ───────── 4. Eliminar un evento completo (gasto e importe pagado), o nada ─────────
-CREATE FUNCTION procesos.eliminar_evento(ids bigint[]) RETURNS void
+CREATE OR REPLACE FUNCTION procesos.eliminar_evento(ids bigint[]) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE op text;
 BEGIN
@@ -171,10 +174,10 @@ BEGIN
 END $$;
 
 -- ───────── 5. Quién aprobó cada meta ─────────
-ALTER TABLE procesos.metas ADD COLUMN aprobada_nombre text;
+ALTER TABLE procesos.metas ADD COLUMN IF NOT EXISTS aprobada_nombre text;
 UPDATE procesos.metas m SET aprobada_nombre=u.full_name FROM auth.users a JOIN public.users u ON lower(u.email)=lower(a.email)
  WHERE m.aprobada_por=a.id AND m.estado='aprobada';
-CREATE FUNCTION procesos.nombrar_aprobacion() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+CREATE OR REPLACE FUNCTION procesos.nombrar_aprobacion() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 BEGIN
  IF NEW.estado IS DISTINCT FROM 'aprobada' THEN NEW.aprobada_nombre:=NULL;
  ELSIF TG_OP='INSERT' OR OLD.estado IS DISTINCT FROM 'aprobada' OR (NEW.verde,NEW.amarillo,NEW.sentido) IS DISTINCT FROM (OLD.verde,OLD.amarillo,OLD.sentido)
@@ -182,6 +185,7 @@ BEGIN
  ELSE NEW.aprobada_nombre:=OLD.aprobada_nombre; END IF;
  RETURN NEW;
 END $$;
+DROP TRIGGER IF EXISTS nombrar_aprobacion ON procesos.metas;
 CREATE TRIGGER nombrar_aprobacion BEFORE INSERT OR UPDATE ON procesos.metas FOR EACH ROW EXECUTE FUNCTION procesos.nombrar_aprobacion();
 
 REVOKE ALL ON FUNCTION procesos.justificar_gasto(jsonb),procesos.operaciones_banco(),procesos.corregir_gasto(bigint,jsonb,jsonb),procesos.mis_gastos(),

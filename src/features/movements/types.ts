@@ -6,7 +6,7 @@ import type {
   ExpenseClass,
   MovementStatus,
   RecordType,
-} from '../../types/database';
+} from '../../types/database.js';
 
 export type { ExpenseClass, MovementStatus, RecordType };
 export type Movement = DbMovement;

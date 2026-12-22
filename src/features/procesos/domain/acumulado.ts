@@ -1,4 +1,4 @@
-import type { Objetivo } from './objetivos';
+import type { Objetivo } from './objetivos.js';
 
 const clave = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 

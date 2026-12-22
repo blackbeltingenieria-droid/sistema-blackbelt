@@ -2,7 +2,7 @@
 // Definición de cada formato del portafolio de procesos (procesos.blackbeltcorp.com) como tabla de
 // procesos.* en Supabase. La misma definición arma el formulario, la tabla y la validación.
 
-import { CATALOGO, CATALOGO_POR_COD, MANUALES, opcionIndicador } from './catalogo';
+import { CATALOGO, CATALOGO_POR_COD, MANUALES, opcionIndicador } from './catalogo.js';
 
 export type TipoCampo = 'texto' | 'textoLargo' | 'fecha' | 'fechaHora' | 'numero' | 'si_no' | 'opcion' | 'caso' | 'reunion' | 'mes';
 

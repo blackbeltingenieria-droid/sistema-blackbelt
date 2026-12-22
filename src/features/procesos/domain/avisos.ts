@@ -1,4 +1,4 @@
-import type { Registro } from './tablas';
+import type { Registro } from './tablas.js';
 
 export type Tabla = 'seguimiento' | 'acuerdos' | 'no_conformidades' | 'reclamos';
 interface Aviso {

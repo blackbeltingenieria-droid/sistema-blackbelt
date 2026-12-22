@@ -1,4 +1,4 @@
-import { enviarCorreo, useCorreo } from '../services/correo';
+import { enviarCorreo, ultimosEnvios, useCorreo, type EnvioCorreo } from '../services/correo';
 import { useEffect, useState } from 'react';
 import { Bell, ChevronDown } from 'lucide-react';
 import { useAuth } from '../../auth/hooks/useAuth';
@@ -17,7 +17,9 @@ export function Recordatorios({ datos, esAdmin, recargar }: { datos: Datos; esAd
   const [personal, setPersonal] = useState(!esAdmin);
   const [cuentas, setCuentas] = useState<UserRow[]>([]);
   const [errorCorreo, setErrorCorreo] = useState(false);
+  const [envios, setEnvios] = useState<EnvioCorreo[]>([]);
   useEffect(() => {
+    if (esAdmin) void ultimosEnvios().then(setEnvios);
     if (esAdmin) void getUserRows().then(setCuentas).catch(() => setErrorCorreo(true));
   }, [esAdmin]);
   const [hoy, setHoy] = useState(todayIso());
@@ -49,12 +51,15 @@ export function Recordatorios({ datos, esAdmin, recargar }: { datos: Datos; esAd
         </summary>
         <div className="border-t border-line p-4">
           {esAdmin && <div className="mb-3 text-sm">
-            {correo.automatico?'Resumen diario programado a las 8 a. m. de Perú para las cuentas habilitadas. Incluye los pendientes que vencen mañana, hoy o vencieron ayer. Cada lunes, Gerencia recibe además el informe de cumplimiento del equipo.':'El correo automático al equipo está desactivado.'}
+            {correo.automatico?'Correo a las 8 a. m., de lunes a viernes y solo si hay algo por atender. Los lunes, Gerencia recibe el informe de dinero, indicadores y equipo; entre semana, solo alertas críticas nuevas.':'El correo automático al equipo está desactivado.'}
             {correo.prueba && user?.id===2 && <button className="ml-2 underline" disabled={!!estadoPrueba} onClick={async()=>{
               resultado('Enviando…');
               resultado(await enviarCorreo({prueba:true})?'Resend aceptó la prueba de hoy. Revise su bandeja.':'No se confirmó el envío. Revise la configuración.');
             }}>Enviar prueba a mi correo</button>}
             <p role="status">{estadoPrueba}</p>
+            {envios.length>0 && <details className="mt-2"><summary className="cursor-pointer underline">Últimos correos</summary><ul className="mt-2 grid gap-1">
+              {envios.map(e=><li key={e.clave}><b className={e.estado==='enviado'?'':'text-peligro'}>{e.estado==='enviado'?'Enviado':'No salió'}</b> · {e.dia.split('-').reverse().join('/')} · {cuentas.find(c=>c.id===e.usuario)?.fullName??'Cuenta retirada'} · {e.asunto.replace('BLACKBELT · ','')}</li>)}
+            </ul></details>}
           </div>}
           {esAdmin && <button type="button" className="mb-3 text-sm underline" onClick={() => setPersonal(!personal)}>
             {personal ? 'Ver pendientes del equipo' : 'Ver solo mis pendientes'}
