@@ -3,8 +3,8 @@ import { buildMovements } from '../../demo/finance';
 import { DEMO_MONTHS } from '../../demo/constants';
 import { enrichMovement } from '../../movements/domain/movement-rules';
 import type { EnrichedMovement } from '../../movements/types';
-import { computeResults } from '../../results-cash/domain/calculations';
-import { corteAnterior, mesesHasta, resumenMes, variacion } from './empresa';
+import { computeResults, computeResultsForMonths } from '../../results-cash/domain/calculations';
+import { corteAnterior, mesesDesdeInicio, mesesHasta, resumenMes, resumenTotal, variacion } from './empresa';
 
 const CODIGO: Record<number, string> = { 1: 'UN01', 2: 'UN02', 3: 'UN03', 4: 'UN04', 5: 'UN05', 6: 'CORP' };
 const libro = buildMovements(true).map((m) => enrichMovement(m, CODIGO[m.business_unit_id]));
@@ -24,6 +24,15 @@ describe('cómo va la empresa', () => {
   it('una pérdida es negativa y un mes sin ingresos no inventa porcentaje', () => {
     expect(resumenMes([mov('2026-12-01', 'COSTO_RECONOCIDO', 50)], '2026-12')).toMatchObject({ ganancia: -50, quedan: null });
     expect(variacion(50, 0)).toBeNull(); expect(variacion(50, 100)).toBe(-50);
+  });
+  it('todo el tiempo suma lo mismo que Resultados, sin perder meses vacíos ni céntimos', () => {
+    const meses = mesesDesdeInicio(libro, '2026-12'); const t = resumenTotal(meses.map((m) => resumenMes(libro, m)));
+    const r = computeResultsForMonths(libro, meses, () => ({})).totals;
+    expect(t.ingresos).toBeCloseTo(r.income, 2); expect(t.ganancia).toBeCloseTo(r.finalResult, 2);
+    const l = [mov('2025-11-02', 'INGRESO_RECONOCIDO', 0.1), mov('2026-02-02', 'INGRESO_RECONOCIDO', 0.2), mov('2025-01-02', 'INGRESO_RECONOCIDO', 9, 'BORRADOR')];
+    expect(mesesDesdeInicio(l, '2026-03')).toEqual(['2025-11', '2025-12', '2026-01', '2026-02', '2026-03']);
+    expect(resumenTotal(mesesDesdeInicio(l, '2026-03').map((m) => resumenMes(l, m)))).toMatchObject({ ingresos: 0.3, egresos: 0, quedan: 100 });
+    expect(mesesDesdeInicio([], '2026-03')).toEqual(['2026-03']); expect(resumenTotal([])).toMatchObject({ ganancia: 0, quedan: null });
   });
   it('compara contra el mes anterior al mismo día y cruza el año', () => {
     expect(corteAnterior([], '2027-01', '2027-01-09')).toBe('2026-12-09'); expect(corteAnterior([], '2026-11', '2026-12-21')).toBe('2026-10-31');

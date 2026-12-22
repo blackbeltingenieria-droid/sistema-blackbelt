@@ -11,12 +11,11 @@ const ICONOS: Record<string, NavItem['icon']> = { '/inicio': House, '/investigac
 const CORTAS: Record<string, string> = { '/colaboradores': 'Equipo', '/procesos': 'Procesos', '/avisos': 'Avisos', '/investigacion': 'Proyectos' };
 /** Menú de Gerencia: primero lo de todos los días; plegado, lo que se consulta de vez en cuando. */
 const SECCIONES: { grupo?: string; plegado?: boolean; rutas: string[] }[] = [
-  { rutas: ['/inicio'] },
+  { rutas: ['/inicio', '/dashboard'] },
   { grupo: 'Dinero', rutas: ['/movements', '/results-cash', '/budgets'] },
   { grupo: 'Trabajo', rutas: ['/procesos', '/clients-projects', '/investigacion', '/reuniones', '/kanban'] },
   { grupo: 'Equipo', rutas: ['/colaboradores', '/avisos'] },
-  { grupo: 'Costos y capital', plegado: true, rutas: ['/labor', '/recurring', '/investments'] },
-  { grupo: 'Empresa y sedes', plegado: true, rutas: ['/dashboard', '/consolidado', '/blackbelt-institute'] },
+  { grupo: 'Más módulos', plegado: true, rutas: ['/labor', '/recurring', '/investments', '/consolidado', '/blackbelt-institute'] },
 ];
 /** Barra inferior del celular para Gerencia; el resto queda en «Más», con los mismos títulos. */
 const DIARIAS = ['/inicio', '/movements', '/results-cash', '/procesos'];

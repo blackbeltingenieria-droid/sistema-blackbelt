@@ -99,7 +99,7 @@
 .eq i.entra { background: var(--entra); } .eq i.sale { background: var(--sale); }
 .eq .barra { display: block; height: 12px; width: var(--v); border-radius: 0 6px 6px 0; transition: width .35s ease; }
 .em-empresa { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
-.em-mes h2::first-letter { text-transform: uppercase; } .em-mes { display: flex; justify-content: space-between; align-items: center; } .em-mes .eq-btn { padding: 0; width: 44px; }
+.em-mes h2::first-letter { text-transform: uppercase; } .em-mes { display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: space-between; align-items: center; } .em-mes .eq-btn { padding: 0; width: 44px; }
 .em-empresa dl { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin: 0; }
 .em-empresa dl > div { background: var(--papel); border: 1px solid var(--linea); border-radius: 16px; padding: 22px 24px; display: grid; gap: 8px; align-content: start; min-width: 0; }
 .em-empresa dt { display: flex; gap: 8px; align-items: center; font-weight: 600; }
@@ -112,6 +112,7 @@
 .em-meses { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
 .em-meses button { position: relative; display: grid; gap: 8px; padding: 12px 4px 8px; border-radius: 10px; border: 2px solid transparent; cursor: pointer; justify-items: center; font-size: 16px; }
 .em-meses button:hover { background: #F6F3EC; } .em-meses button[aria-pressed=true] { background: var(--oro-claro); border-color: var(--oro); }
+.em-meses.larga { grid-template-columns: repeat(var(--n), minmax(56px, 1fr)); overflow-x: auto; } .em-meses.larga .globo { display: none !important; }
 .em-meses .barras { display: flex; align-items: flex-end; justify-content: center; gap: 2px; height: 170px; width: 100%; border-bottom: 1px solid var(--borde); }
 .em-meses .barras i { width: 34%; max-width: 24px; height: var(--v); border-radius: 4px 4px 0 0; }
 .em-meses .globo { display: none; position: absolute; bottom: calc(100% - 20px); left: 50%; transform: translateX(-50%); z-index: 5; background: var(--tinta); color: #fff; border-radius: 8px; padding: 10px 14px; font-size: 15px; text-align: left; white-space: nowrap; pointer-events: none; }

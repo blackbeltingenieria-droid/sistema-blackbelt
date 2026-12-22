@@ -43,6 +43,25 @@ test('Henry ve ingresos, egresos y ganancia, y cada mes cuadra', async ({ page }
   await expect(page.getByRole('button', { name: 'Mes siguiente' })).toBeDisabled();
 });
 
+test('Todo el tiempo: la suma de los meses coincide con el Dashboard', async ({ page }) => {
+  await entrar(page, 9001, '/inicio');
+  const meses = page.getByRole('group', { name: 'Elegir mes' }).getByRole('button');
+  await page.getByRole('button', { name: 'Todo el tiempo' }).click();
+  await expect(page.locator('.em-mes h2')).toContainText(/^Desde /);
+  await expect(page.getByRole('button', { name: 'Mes siguiente' })).toHaveCount(0);
+  const [entra, sale, queda] = [await monto(page, /^Ingresos$/), await monto(page, /^Egresos$/), await monto(page, /^(Ganancia|Pérdida)$/)];
+  let suma = 0; const n = await meses.count();
+  for (let i = 0; i < n; i++) {
+    await meses.nth(i).click(); suma += await monto(page, /^(Ganancia|Pérdida)$/);
+    await page.getByRole('button', { name: 'Todo el tiempo' }).click();
+  }
+  expect(suma).toBeCloseTo(queda, 2);
+  await page.getByRole('link', { name: 'Ver dashboard' }).click();
+  const n2 = async (id: string) => Number((await page.getByTestId(id).innerText()).replace(/[^\d.]/g, ''));
+  await expect(page.getByTestId('ov-income')).toBeVisible();
+  expect(await n2('ov-income')).toBeCloseTo(entra, 2); expect(await n2('ov-spent')).toBeCloseTo(sale, 2);
+});
+
 test('un colaborador no ve las finanzas de la empresa', async ({ page }) => {
   await entrar(page, 9021, '/inicio');
   await expect(page.locator('.em-empresa')).toHaveCount(0);
@@ -114,7 +133,7 @@ test('Henry y Johann ven el mismo menú y los mismos botones de validar', async 
   };
   const henry = await ver(9001); const johann = await ver(9019);
   expect(henry.validar).toBeGreaterThan(0); expect(johann).toEqual(henry);
-  expect(henry.menu.slice(0, 3)).toEqual(['/inicio', '/movements', '/results-cash']);
+  expect(henry.menu.slice(0, 3)).toEqual(info.project.name.startsWith('desktop') ? ['/inicio', '/dashboard', '/movements'] : ['/inicio', '/movements', '/results-cash']);
 });
 
 test('Gráficos y Detalle: sin códigos, con sus registros a un toque y las cuentas cuadradas', async ({ page }) => {

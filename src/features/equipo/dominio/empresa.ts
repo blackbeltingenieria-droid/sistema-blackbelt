@@ -13,6 +13,18 @@ export function resumenMes(movimientos: EnrichedMovement[], mes: string, hasta =
   const i = centimos(del.filter((m) => m.record_type === 'INGRESO_RECONOCIDO')); const s = centimos(del.filter((m) => m.record_type === 'COSTO_RECONOCIDO'));
   return { mes, ingresos: i / 100, egresos: s / 100, ganancia: (i - s) / 100, quedan: i ? (100 * (i - s)) / i : null };
 }
+/** Todos los meses, desde el primer registro que cuenta hasta el actual, sin saltos. */
+export function mesesDesdeInicio(movimientos: EnrichedMovement[], actual: string): string[] {
+  const con = movimientos.filter((m) => m.mes && isEligible(m) && (m.record_type === 'INGRESO_RECONOCIDO' || m.record_type === 'COSTO_RECONOCIDO')).map((m) => m.mes);
+  const fin = con.reduce((a, b) => (b > a ? b : a), actual); const lista = [con.reduce((a, b) => (b < a ? b : a), actual)];
+  while (lista[lista.length - 1] < fin) lista.push(addMonths(`${lista[lista.length - 1]}-01`, 1).slice(0, 7));
+  return lista;
+}
+/** Suma de varios meses, en céntimos para no perder redondeos. */
+export function resumenTotal(lista: MesEmpresa[]): MesEmpresa {
+  const suma = (k: 'ingresos' | 'egresos') => lista.reduce((s, m) => s + Math.round(m[k] * 100), 0); const i = suma('ingresos'); const s = suma('egresos');
+  return { mes: '', ingresos: i / 100, egresos: s / 100, ganancia: (i - s) / 100, quedan: i ? (100 * (i - s)) / i : null };
+}
 export const mesesHasta = (mes: string, n: number) => Array.from({ length: n }, (_, k) => addMonths(`${mes}-01`, k - n + 1).slice(0, 7));
 
 /** Mes anterior cortado al mismo día. Si el mes ya tiene registros con fecha posterior a hoy, el corte los acompaña. */
