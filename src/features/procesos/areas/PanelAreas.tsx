@@ -2,7 +2,7 @@ import { areaDe, estado as estadoDemo, registrarGastos, type Gasto as GastoDemo,
 import { estado, preparar, vinculado, type Gasto as GastoReal } from './gastos';
 import { cargarMes, guardarMes, vigentes, DERIVADO } from './semanas';
 import { Link, useNavigate } from 'react-router-dom';
-import { DEMO_MODE, PRESENTACION } from '../../../lib/demo-mode';
+import { DEMO_MODE, POR_DIA, PRESENTACION } from '../../../lib/demo-mode';
 import { consultar, identificar, type Accion, type PanelRemoto, type Parametros } from './remoto';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowRight, ArrowLeft, CircleCheck, Clock, PencilLine, PiggyBank, Receipt, Target, Timer, TriangleAlert, Wallet } from 'lucide-react';
@@ -41,10 +41,9 @@ const ilustracion=(area:Area)=>dibujos['./area'+lugar(area)+'.svg'];
 const fondo=(area:Area)=>({'--fondo':['#fff2cd','#e1efff','#d9f6ee','#efeaff','#ffe9e0','#e0f3fb'][lugar(area)]}) as CSSProperties;
 type Datos={areas:Area[];movimientos:Awaited<ReturnType<typeof getMovements>>;metas:Awaited<ReturnType<typeof getBudgets>>};
 type Props={usuario:number;pendientes:number;persona:string;gerente:boolean;mes:string;meses:string[];cambiarMes:(m:string)=>void;ir:(v:string)=>void;navegarA:(v:string)=>void;inicial:string;formatos:Formatos;indicadores:Indicador[];seguimiento:Fila[];recargar:()=>void};
-/** La demo registra por día; producción sigue por semana hasta que la base tenga la tabla de días. */
-const REGISTRO=PRESENTACION?'Mi día':'Mi semana';
+const REGISTRO=POR_DIA?'Mi día':'Mi semana';
 type Vista='Áreas'|'Indicadores'|'Historial'|'Flujo'|'Comparar'|'Mi semana'|'Mi día'|'Actividades'|'Reuniones';
-const esVista=(v:string):v is Vista=>['Áreas','Indicadores','Historial',...(PRESENTACION?['Flujo']:[]),'Comparar',REGISTRO,'Actividades','Reuniones'].includes(v);
+const esVista=(v:string):v is Vista=>['Áreas','Indicadores','Historial',...(POR_DIA?['Flujo']:[]),'Comparar',REGISTRO,'Actividades','Reuniones'].includes(v);
 export default function PanelAreas(props:Props){
   const [datos,cargar]=useState<Datos>();
   const [error,fallo]=useState(false);
@@ -84,7 +83,7 @@ export default function PanelAreas(props:Props){
 }
 function Panel({usuario,datos,pendientes:numeroAvisos,remoto,persistir,esperando,gerente,persona,mes,meses,cambiarMes,ir,navegarA,inicial,formatos,indicadores,seguimiento,recargar,refrescar}:Props&{remoto?:PanelRemoto;esperando:boolean;persistir:(accion:Accion,datos:object)=>Promise<void>;persona:keyof typeof tarifas;datos:Datos;refrescar:()=>void}){
   const [vista,mostrar]=useState<Vista>(inicial&&esVista(inicial)&&(gerente||!['Áreas','Historial','Comparar'].includes(inicial))?inicial:gerente?'Áreas':REGISTRO);
-  const [porMes,alternar]=useState(!PRESENTACION);
+  const [porMes,alternar]=useState(!POR_DIA);
   const [area,filtrar]=useState('');
   const [codigo,porProceso]=useState('');
   const [semana,porSemana]=useState('');
@@ -164,7 +163,7 @@ function Panel({usuario,datos,pendientes:numeroAvisos,remoto,persistir,esperando
         <option value="">{gerente?'Todas las áreas':'Mis áreas'}</option>
         {catalogo.map(a=><option key={a.code} value={a.code}>{a.name}</option>)}
       </select>}
-      {vista==='Actividades'&&PRESENTACION&&<div className="bt-tabs" role="group" aria-label="Ver actividades"><button type="button" aria-pressed={!porMes} onClick={()=>alternar(false)}>Por día</button><button type="button" aria-pressed={porMes} onClick={()=>alternar(true)}>Por mes</button></div>}
+      {vista==='Actividades'&&POR_DIA&&<div className="bt-tabs" role="group" aria-label="Ver actividades"><button type="button" aria-pressed={!porMes} onClick={()=>alternar(false)}>Por día</button><button type="button" aria-pressed={porMes} onClick={()=>alternar(true)}>Por mes</button></div>}
       {vista!=='Reuniones'&&vista!=='Mi día'&&<MonthSelect id="areas-mes" label="Mes de seguimiento" value={mes} months={meses} onChange={m=>{cambiarMes(m);porSemana('')}} className="ar-mes [&>label]:sr-only"/>}
     </div>}
     {vista==='Indicadores'&&<IndicadoresClave datos={formatos} mes={mes} hoy={hoy} gerente={gerente} persona={persona} registrar={()=>ir('registro')}/>}
@@ -216,7 +215,7 @@ function Panel({usuario,datos,pendientes:numeroAvisos,remoto,persistir,esperando
     </>)}
     {vista==='Mi semana'&&<Semana reales={reales} usuario={usuario} refrescar={refrescar} movimientos={datos.movimientos} key={area+mes+id} {...{lista,mes,hoy,guardar}} titulo={integrado?titulo:origen} unificado={integrado} inicial={id} tareas={tareas.filter(t=>t.persona===persona&&!(PRESENTACION&&t.codigo===DERIVADO))} derivado={PRESENTACION&&tareas.some(t=>t.persona===persona&&t.codigo===DERIVADO)} ver={()=>navegar('Actividades',area)}/>}
     {vista==='Reuniones'&&<Agenda agenda={remoto?.reuniones??[]} persistir={r=>persistir('agenda',r)} areas={areas} area={area} gerente={gerente} actor={persona} revision={()=>ir('revision')}/>}
-    {vista==='Mi día'&&<RegistroDia key={id} {...{persona,usuario,hoy,refrescar,guardar}} movimientos={datos.movimientos} inicial={id} ver={()=>{alternar(false);navegar('Actividades')}}/>}
+    {vista==='Mi día'&&<RegistroDia key={id} {...{gerente,persona,usuario,hoy,refrescar,guardar}} movimientos={datos.movimientos} inicial={id} ver={()=>{alternar(false);navegar('Actividades')}}/>}
     {vista==='Actividades'&&!porMes&&<PorDia {...{gerente,persona,mes,hoy,cambiarMes}} registrar={()=>navegar(REGISTRO)}/>}
     {vista==='Actividades'&&porMes&&<Actividades key={area+mes} {...{gerente,persona,mes,hoy,tareas,lista,titulo,codigo,semana,seguimiento}} gastosDe={gastosDe} elegirCodigo={porProceso} elegirSemana={porSemana}
       registrar={t=>navegar(REGISTRO,t?agrupar(t.area):misAreas.some(a=>a.code===area)?area:'',t?.id)} abrirEquipo={()=>ir('equipo')}/>}
@@ -229,7 +228,7 @@ function Detalle({lista,tarea:t,nombreArea,registrar,actividades,indicadores,par
   return <>
     <section className="pr-resumen"><Anillo tam={112} valor={t.meta&&r.registros.length?100*r.cantidad/t.meta:null} nombre="Avance de la meta"/>
       <div><h2>{NOMBRES[t.codigo]}</h2><p>{r.registros.length?<><b>{numero(r.cantidad)}</b>{t.meta?' de '+t.meta:''} {t.resultado.toLowerCase()}</>:'Sin registro este mes'}</p><span className="acciones"><Cara nombre={t.persona}/>{t.persona}{nombreArea?', '+nombreArea:''}</span></div>
-      <span className="acciones">{registrar&&<button className="accion" onClick={registrar}>{PRESENTACION?'Registrar mi día':'Registrar mi semana'}</button>}<button className="linea" onClick={actividades}>Ver actividades</button></span></section>
+      <span className="acciones">{registrar&&<button className="accion" onClick={registrar}>{POR_DIA?'Registrar mi día':'Registrar mi semana'}</button>}<button className="linea" onClick={actividades}>Ver actividades</button></span></section>
     <div className="ar-kpis tres">
       <KpiCard icono={Wallet} tono="dorado" label="Costo estimado" value={!t.tarifa?'Sin tarifa':soles(r.estimado)}/>
       <KpiCard icono={Target} tono="verde" label={'Costo por '+t.unidad} value={!t.tarifa?'Sin tarifa':r.cantidad?soles(r.estimado/r.cantidad):'Sin resultado'}/>

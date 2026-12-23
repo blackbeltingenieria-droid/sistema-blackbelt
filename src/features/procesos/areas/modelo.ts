@@ -7,7 +7,7 @@ import { periodo } from '../domain/objetivos';
 import { asignaciones, procesosUnicos, type Encargo } from './estructura';
 export * from './estructura';
 import type { Dia } from './dias';
-export type Registro={/** Detalle por día; las horas y la cantidad son su suma. */dias?:Dia[];version?:number;id:string;semana:string;horas:number;cantidad:number;gasto:number;actividades:string[];nota:string;fecha:string;/** Costo de personal ya calculado; reemplaza horas × tarifa. */costo?:number};
+export type Registro={/** Detalle por día; las horas y la cantidad son su suma. */dias?:Dia[];/** Total que la semana tenía antes de registrarse por día. */sin_dia?:{horas:number;cantidad:number}|null;version?:number;id:string;semana:string;horas:number;cantidad:number;gasto:number;actividades:string[];nota:string;fecha:string;/** Costo de personal ya calculado; reemplaza horas × tarifa. */costo?:number};
 export function semanas(mes:string){
   const {inicio,fin}=periodo(mes+'-01','Mes');
   const lista:string[]=[];

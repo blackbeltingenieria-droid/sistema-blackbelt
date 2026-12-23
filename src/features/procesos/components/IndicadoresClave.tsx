@@ -14,9 +14,8 @@ const ESTADO: Record<Indicador['semaforo'], { tono: '' | 'ok' | 'alerta' | 'peli
   sin_meta: { tono: '', icono: CircleDashed, texto: 'Con registro' }, sin_datos: { tono: '', icono: CircleDashed, texto: 'Sin datos' },
 };
 const corto = (mes: string) => monthLabel(mes).slice(0, 3).toLowerCase();
-function meta(i: Indicador, gerente: boolean) {
-  // La base solo deja leer algunas metas a quien no es gerencia: aquí no se sabe si falta o si no la ve.
-  if (!i.meta) return gerente ? 'Meta por definir' : 'Consulte la meta con Gerencia';
+function meta(i: Indicador) {
+  if (!i.meta) return 'Meta por definir';
   const v = i.meta.verde; const valor = formatoValor(v, v === 1 && i.unidad === 'rondas' ? 'ronda' : i.unidad);
   return i.unidad === '%' && v === 100 ? `Meta: ${valor}` : `Meta: ${valor} o ${i.sentido === 'menor' ? 'menos' : 'más'}`;
 }
@@ -50,7 +49,7 @@ export function IndicadoresClave({ datos, mes, hoy, gerente, persona, registrar 
       <header><span className="ic-icono"><I size={26} aria-hidden /></span><h3>{p.titulo}</h3><span className="ic-quien"><Cara nombre={p.persona} />{p.persona}</span></header>
       <div className="ic-tarjetas">{p.claves.map(({ cod, pregunta }) => { const i = actual(cod); return <article key={cod} aria-label={i.nombre}>
         <h4>{pregunta}</h4><div className="ic-valor"><strong>{formato(i)}</strong><Estado i={i} /></div>
-        <p>{meta(i, gerente)}{i.meta && i.metaProvisional ? ' (provisional)' : ''}</p><Meses meses={meses} serie={series.get(cod)!.meses} />
+        <p>{meta(i)}{i.meta && i.metaProvisional ? ' (provisional)' : ''}</p><Meses meses={meses} serie={series.get(cod)!.meses} />
         <details><summary>Cómo se mide</summary><p><b>{i.nombre}.</b> {i.detalle}.</p></details></article>; })}</div>
     </section>; })}
     {gerente && !quien && <>

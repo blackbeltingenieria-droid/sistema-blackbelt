@@ -12,4 +12,6 @@ const simulacion = DEMO_MODE ? parametro ?? (import.meta.env.VITE_SIMULACION as 
 
 /** Demo completa: equipo, investigación, gastos y herramientas de simulación. Solo existe en modo demo. */
 export const PRESENTACION = DEMO_MODE && simulacion === 'presentacion';
+/** Registro por día y flujo por pasos: en la demo guardan en el navegador; en producción, en la base (migraciones 20261224). */
+export const POR_DIA = PRESENTACION || !DEMO_MODE;
 export const CIERRE_DEMO = PRESENTACION || simulacion === 'cierre';

@@ -2,7 +2,7 @@ import type { GastoPanel } from './gastos';
 import { supabase } from '../../../lib/supabase';
 import type { Persona, Registro } from './modelo';
 
-const cuentas:Record<Persona,number>={Henry:1,Johann:2,Teddy:3,Jeferson:4};
+export const cuentas:Record<Persona,number>={Henry:1,Johann:2,Teddy:3,Jeferson:4};
 export const identificar=(id:number)=>Object.keys(cuentas).find(k=>cuentas[k as Persona]===id) as Persona|undefined;
 export type Reunion={id:number;area:string;asunto:string;dia:string;hora:string;invitados:Persona[];autor:Persona;estado:'Programada'|'Realizada'|'Cancelada';nota:string;version?:number};
 export type Parametros={id:string;meta:number;tarifa:number|null;version?:number};

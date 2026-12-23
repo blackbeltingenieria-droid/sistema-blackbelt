@@ -64,6 +64,12 @@ BEGIN
  ON CONFLICT (id,semana,usuario) DO UPDATE SET horas=excluded.horas,cantidad=excluded.cantidad,actividades=excluded.actividades,nota=excluded.nota,fecha=excluded.fecha,sin_dia=excluded.sin_dia,version=w.version+1
  RETURNING * INTO s;
  PERFORM set_config('procesos.por_dia','',true);
+ -- Los gastos van en la misma operación: si uno se rechaza, tampoco se guarda el día.
+ IF jsonb_typeof(datos->'gastos')='array' AND jsonb_array_length(datos->'gastos')>0 THEN
+  PERFORM procesos.panel_finanzas(to_char(lunes,'YYYY-MM'),'semana',jsonb_build_object('id',clave,'semana',lunes,'horas',s.horas,'cantidad',s.cantidad,'gasto',s.gasto,
+   'actividades',s.actividades,'nota',s.nota,'version',s.version,'gastos',datos->'gastos'));
+  SELECT * INTO s FROM procesos.semanas_area WHERE id=clave AND semana=lunes AND usuario=actor;
+ END IF;
  RETURN jsonb_build_object('semana',to_jsonb(s)-'usuario','dia',(SELECT to_jsonb(x)-'usuario' FROM procesos.dias_area x WHERE id=clave AND dia=d AND usuario=actor));
 END $$;
 
@@ -83,7 +89,9 @@ DECLARE actor bigint:=procesos.mi_id(); gerente boolean:=procesos.es_gerente();
 BEGIN
  IF actor IS NULL OR NOT (gerente OR coalesce(procesos.mi_perfil() IN ('investigacion','marketing'),false)) THEN RAISE EXCEPTION 'Sin acceso' USING ERRCODE='42501'; END IF;
  IF desde IS NULL OR hasta IS NULL OR hasta<desde OR hasta-desde>400 THEN RAISE EXCEPTION 'Periodo inválido' USING ERRCODE='22023'; END IF;
+ -- «inicio»: antes de ese día nadie registraba por día, así que no cuenta como falta.
  RETURN jsonb_build_object(
+  'inicio',(SELECT min(anotado) FROM procesos.dias_area),
   'dias',(SELECT coalesce(jsonb_agg(to_jsonb(x) ORDER BY x.dia,x.usuario,x.id),'[]') FROM procesos.dias_area x WHERE x.dia BETWEEN desde AND hasta AND (gerente OR x.usuario=actor)),
   'libres',(SELECT coalesce(jsonb_agg(to_jsonb(l) ORDER BY l.dia,l.usuario),'[]') FROM procesos.dias_libres l WHERE l.dia BETWEEN desde AND hasta AND (gerente OR l.usuario=actor)));
 END $$;

@@ -78,6 +78,7 @@ function traducirError(tabla: string, message: string, code?: string): Error {
   if (/schema|does not exist|not found|PGRST106|PGRST205/i.test(`${code ?? ''} ${message}`)) {
     return new ProcesosNoDisponible('El módulo de procesos aún no está instalado en esta base: falta revisar las migraciones del módulo y exponer el esquema «procesos».');
   }
+  if (code === 'P4110') return new Error(message); // Orden de pasos: la base ya explica qué falta.
   if (code === '23505' && tabla === 'mediciones') return new Error(DUPLICADO);
   return new Error(`${tabla}: ${message}`);
 }

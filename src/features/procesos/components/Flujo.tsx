@@ -1,5 +1,5 @@
 // Paso a paso: en qué va cada proyecto, consulta o campaña y qué toca ahora. Solo el paso actual tiene botón.
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Check, CircleCheck, Clock, FolderPlus, Lock, Megaphone, Plus, RotateCcw } from 'lucide-react';
 import { Modal } from '../../../components/ui/kit';
 import { Vacio } from '../../../components/ui/visual';
@@ -10,7 +10,9 @@ import { ID } from '../../equipo/datos/escenario';
 import type { Datos } from '../domain/indicadores';
 import { cumple, flujoCampana, flujoCaso, flujoConsulta, LIMITE, limites, llevaReportes, PASOS_CAMPANA, PASOS_CASO, PASOS_CONSULTA, type Avance, type Campana, type EstadoParte } from '../domain/flujo';
 import { TABLAS, type Registro } from '../domain/tablas';
-import { cargarFlujo, crearCampana, pasoCampana, prepararEntrega } from '../services/flujo-demo';
+import { PRESENTACION } from '../../../lib/demo-mode';
+import { cuentas } from '../areas/remoto';
+import { crearCampana, leerFlujo, pasoCampana, prepararEntrega, type EstadoFlujo } from '../services/flujo-service';
 import { guardar } from '../services/procesos-service';
 import './flujo.css';
 
@@ -29,16 +31,20 @@ function Pasos({ avance }: { avance: Avance<string> }) {
 }
 
 export function Flujo({ datos, gerente, persona, hoy, recargar }: { datos: Datos; gerente: boolean; persona: string; hoy: string; recargar: () => void }) {
-  const { user } = useAuth(); const [, repintar] = useState(0);
+  const { user } = useAuth(); const [e, fijar] = useState<EstadoFlujo>(); const [falla, fallar] = useState('');
+  const leer = useCallback(() => leerFlujo(datos).then((x) => { fijar({ ...x }); fallar(''); }, (x: Error) => fallar(x.message)), [datos]);
+  useEffect(() => { void leer(); }, [leer]);
   const vistas: Vista[] = gerente ? ['proyectos', 'consultas', 'campanas'] : persona === 'Jeferson' ? ['consultas', 'campanas'] : ['proyectos'];
   const [vista, ver] = useState<Vista>(vistas[0]); const [paso, filtrar] = useState(''); const [todas, mostrar] = useState(false); const [ventana, abrir] = useState<Ventana | null>(null); const [aviso, avisar] = useState('');
   if (!user) return null;
-  const e = cargarFlujo(datos); const listo = (m: string) => { avisar(m); repintar((n) => n + 1); recargar(); };
+  if (falla) return <p role="alert">{falla} <button type="button" className="enlace" onClick={() => void leer()}>Reintentar</button></p>;
+  if (!e) return <p>Cargando el flujo…</p>;
+  const { borradores, campanas } = e; const listo = (m: string) => { avisar(m); void leer(); recargar(); };
   const elegir = (v: Vista) => { ver(v); filtrar(''); mostrar(false); avisar(''); };
 
   // ─── Investigación
   function proyecto(c: Registro): Tarjeta {
-    const f = flujoCaso(c, datos.partes, datos.entregas, e.borradores); const p = f.parte; const lim = limites(c); const ultima = f.borrador?.mediciones.at(-1); const alta = !!ultima && !cumple(c, ultima); const nombre = String(p?.fila.nombre ?? '');
+    const f = flujoCaso(c, datos.partes, datos.entregas, borradores); const p = f.parte; const lim = limites(c); const ultima = f.borrador?.mediciones.at(-1); const alta = !!ultima && !cumple(c, ultima); const nombre = String(p?.fila.nombre ?? '');
     const soloGerencia = (f.actual === 'contrato' || f.actual === 'cierre') && !gerente; const entrega = p?.ultimo;
     const agregarParte = () => { const n = Math.max(0, ...f.partes.map((x) => Number(x.fila.numero))) + 1; abrir({ titulo: 'Agregar parte', boton: 'Guardar parte',
       cuerpo: <><label>Parte {n}<input name="nombre" required maxLength={120} placeholder="Ej. Marco teórico" /></label><label>Fecha prometida<input name="fecha" type="date" required min={String(c.fecha_contrato).slice(0, 10)} /></label></>,
@@ -102,7 +108,7 @@ export function Flujo({ datos, gerente, persona, hoy, recargar }: { datos: Datos
       ahora: c.consultas !== null ? <>{plural(c.consultas, 'consulta', 'consultas')} con S/ {c.gasto!.toFixed(2)}{c.consultas > 0 && <>, S/ {(c.gasto! / c.consultas).toFixed(2)} cada una</>}</> : c.publicada ? <>Publicada el {dia(c.publicada)}</> : <>Presupuesto: S/ {c.presupuesto.toFixed(2)}</> };
   }
 
-  const conjunto = { proyectos: datos.casos.filter((c) => c.estado !== 'cancelado').map(proyecto), consultas: vista === 'consultas' ? datos.contactos.map(consulta) : [], campanas: e.campanas.map(campana) }[vista];
+  const conjunto = { proyectos: datos.casos.filter((c) => c.estado !== 'cancelado').map(proyecto), consultas: vista === 'consultas' ? datos.contactos.map(consulta) : [], campanas: campanas.map(campana) }[vista];
   const abiertas = conjunto.filter((t) => t.avance.actual).sort((a, b) => (vista === 'consultas' ? b.orden.localeCompare(a.orden) : a.orden.localeCompare(b.orden)));
   const nombres: Record<string, string> = { proyectos: PASOS_CASO, consultas: PASOS_CONSULTA, campanas: PASOS_CAMPANA }[vista]; const cuantas = (p: string) => abiertas.filter((t) => t.avance.actual === p).length; const mayor = Math.max(1, ...Object.keys(nombres).map(cuantas));
   const elegidas = paso ? abiertas.filter((t) => t.avance.actual === paso) : abiertas; const visibles = todas ? elegidas : elegidas.slice(0, 6); const terminadas = conjunto.length - abiertas.length;
@@ -115,7 +121,7 @@ export function Flujo({ datos, gerente, persona, hoy, recargar }: { datos: Datos
     enviar: async (d) => {
       const contacto = contratados.find((c) => Number(c.id) === numero(d, 'contacto')); const cliente = String(contacto?.nombre ?? texto(d, 'cliente')); if (!cliente) throw Error('Elija la consulta o escriba el cliente.');
       const anio = hoy.slice(0, 4); const n = Math.max(0, ...datos.casos.map((c) => Number(String(c.codigo).match(new RegExp(`^INV-${anio}-(\\d+)$`))?.[1] ?? 0))) + 1; const quien = texto(d, 'quien');
-      await guardar(user, 'casos', { codigo: `INV-${anio}-${String(n).padStart(3, '0')}`, cliente, contacto_id: contacto?.id ?? null, servicio: texto(d, 'servicio'), responsable: quien, responsable_id: quien === 'Teddy' ? ID.teddy : ID.henry, estado: 'activo' }); listo('Proyecto abierto. Falta el contrato.');
+      await guardar(user, 'casos', { codigo: `INV-${anio}-${String(n).padStart(3, '0')}`, cliente, contacto_id: contacto?.id ?? null, servicio: texto(d, 'servicio'), responsable: quien, responsable_id: PRESENTACION ? (quien === 'Teddy' ? ID.teddy : ID.henry) : cuentas[quien as 'Teddy' | 'Henry'], estado: 'activo' }); listo('Proyecto abierto. Falta el contrato.');
     } });
   const nuevaConsulta = () => abrir({ titulo: 'Nueva consulta', boton: 'Guardar consulta', cuerpo: <><label>Nombre<input name="nombre" required maxLength={120} /></label><label>¿Por dónde escribió?<select name="canal">{TABLAS.contactos.campos.find((c) => c.key === 'canal')!.opciones!.map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}</select></label></>,
     enviar: async (d) => { await guardar(user, 'contactos', { nombre: texto(d, 'nombre'), canal: texto(d, 'canal'), fecha_contacto: new Date().toISOString(), meet_realizado: false, resultado: 'en_seguimiento' }); listo('Consulta guardada. Ahora respóndale.'); } });
