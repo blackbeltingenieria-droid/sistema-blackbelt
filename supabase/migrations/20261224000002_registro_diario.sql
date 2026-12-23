@@ -1,4 +1,4 @@
--- NO APLICADA en producción. Requiere la aprobación de Henry.
+-- Aplicada en producción el 23/12/2026, con la aprobación de Henry.
 -- Registro por día: cada día se guarda aparte y la semana es su suma, así metas, costos, gastos e historial siguen leyendo semanas_area.
 -- Una semana que ya tenía solo el total lo conserva en «sin_dia» y se suma a los días nuevos: no se pierde ni se reparte.
 -- Además, Teddy y Jeferson pueden leer, sin editar, las metas de sus propios indicadores.

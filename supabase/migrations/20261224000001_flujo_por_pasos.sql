@@ -1,4 +1,4 @@
--- NO APLICADA en producción. Requiere la aprobación de Henry.
+-- Aplicada en producción el 23/12/2026, con la aprobación de Henry.
 -- Orden de trabajo: en Investigación, contrato → partes → revisión → similitud e IA → entrega → respuesta → cierre;
 -- en Marketing, consulta → respuesta → reunión → resultado, y campañas con aprobación de Gerencia.
 -- Lo ya guardado no se vuelve a juzgar: las reglas actúan solo sobre altas y cambios nuevos.
