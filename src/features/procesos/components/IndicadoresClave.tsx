@@ -14,7 +14,11 @@ const ESTADO: Record<Indicador['semaforo'], { tono: '' | 'ok' | 'alerta' | 'peli
   sin_meta: { tono: '', icono: CircleDashed, texto: 'Sin meta' }, sin_datos: { tono: '', icono: CircleDashed, texto: 'Sin datos' },
 };
 const corto = (mes: string) => monthLabel(mes).slice(0, 3).toLowerCase();
-const meta = (i: Indicador) => (i.meta ? `Meta: ${formatoValor(i.meta.verde, i.unidad)} o ${i.sentido === 'menor' ? 'menos' : 'más'}` : 'Meta por definir');
+function meta(i: Indicador) {
+  if (!i.meta) return 'Meta por definir';
+  const v = i.meta.verde; const valor = formatoValor(v, v === 1 && i.unidad === 'rondas' ? 'ronda' : i.unidad);
+  return i.unidad === '%' && v === 100 ? `Meta: ${valor}` : `Meta: ${valor} o ${i.sentido === 'menor' ? 'menos' : 'más'}`;
+}
 const Estado = ({ i }: { i: Indicador }) => <Chip tono={ESTADO[i.semaforo].tono} icono={ESTADO[i.semaforo].icono}>{ESTADO[i.semaforo].texto}</Chip>;
 
 function Meses({ meses, serie }: { meses: string[]; serie: Record<string, Indicador> }) {
@@ -34,7 +38,7 @@ export function IndicadoresClave({ datos, mes, hoy, gerente, persona }: { datos:
   return <>
     <section className="ic-resumen" aria-label="Resumen">
       <div><h2>{gerente ? 'Investigación y Desarrollo' : 'Sus indicadores'}</h2>
-        <p><b>{b.enMeta} de {b.total}</b> en meta{enCurso && ', con el mes en curso'}</p></div>
+        <p><b>{b.enMeta} de {b.total}</b> en meta{enCurso && ', con el mes en curso'}</p>{!gerente && persona === 'Teddy' && <small>Cuenta solo los proyectos a su cargo.</small>}</div>
       <div className="ic-cuenta">{b.enMeta > 0 && <Chip tono="ok">{b.enMeta} en meta</Chip>}{b.atencion > 0 && <Chip tono="alerta">{b.atencion} cerca</Chip>}{b.fuera > 0 && <Chip tono="peligro" icono={CircleX}>{b.fuera} fuera de meta</Chip>}
         {b.sinMeta > 0 && <Chip icono={CircleDashed}>{b.sinMeta} sin meta</Chip>}{b.sinDato > 0 && <Chip icono={CircleDashed}>{b.sinDato} sin datos</Chip>}</div>
     </section>

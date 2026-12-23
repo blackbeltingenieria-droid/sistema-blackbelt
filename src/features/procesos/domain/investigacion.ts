@@ -26,7 +26,7 @@ export const PASOS: Paso[] = [
   { id: 'cobrar', titulo: 'Cobrar y ganar', persona: 'Henry', claves: [
     { cod: 'M.01.I04', pregunta: '¿Cuánto vale cada proyecto?' },
     { cod: 'S.01.I02', pregunta: '¿Nos pagan a tiempo?' },
-    { cod: 'S.01.I01', pregunta: '¿Cuánto queda de ganancia?' }] },
+    { cod: 'S.01.I01', pregunta: '¿Cuánto deja cada proyecto?' }] },
 ];
 export const CLAVES: ReadonlySet<string> = new Set(PASOS.flatMap((p) => p.claves.map((c) => c.cod)));
 
