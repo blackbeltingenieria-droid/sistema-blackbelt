@@ -21,7 +21,7 @@ const STATUS_CONFIG: Record<StatusVariant, { label: string; bg: string; text: st
   hecho:        { label: 'Hecho',        bg: '#15130F', text: '#FFFFFF' },
   // Project-specific statuses mapped to belt colors
   activo:       { label: 'Activo',       bg: '#3F6B2A', text: '#FFFFFF' },
-  finalizado:   { label: 'Finalizado',   bg: '#15130F', text: '#FFFFFF' },
+  finalizado:   { label: 'Culminado',    bg: '#15130F', text: '#FFFFFF' },
   cancelado:    { label: 'Cancelado',    bg: '#9A4522', text: '#FFFFFF' },
 };
 

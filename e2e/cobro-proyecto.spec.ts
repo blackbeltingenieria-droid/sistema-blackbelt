@@ -22,6 +22,7 @@ test.describe('Cobrar lo que falta de un proyecto', () => {
     await vis(page, 'PRY-2026-001').click();
     await expect(page.getByText('✓ Pagado completo')).toBeVisible();
     await expect(page.getByTestId('register-payment')).toHaveCount(0);
+    await expect(page.getByText('Culminado', { exact: true }).filter({ visible: true }).first()).toBeVisible();
     await noHorizontalScroll(page);
   });
 
@@ -38,6 +39,30 @@ test.describe('Cobrar lo que falta de un proyecto', () => {
     await expect(dlg.getByTestId('project-payment-note')).toContainText('faltarán S/ 1,000.00');
     await dlg.getByTestId('fill-pending').click();
     await expect(dlg.getByLabel('Monto (S/)')).toHaveValue('1600');
+    await noHorizontalScroll(page);
+  });
+
+  test('si se escribe primero el monto, el proyecto completa unidad, cliente y concepto; al cambiarlo, se actualizan', async ({ page }) => {
+    await go(page, 'Ingresos y egresos');
+    await page.getByTestId('quick-open').click();
+    const dlg = page.getByRole('dialog');
+    await dlg.getByTestId('quick-kind-ingreso').click();
+    await dlg.getByLabel('Monto (S/)').fill('100');
+    const select = dlg.getByLabel('¿Es el pago de un proyecto?');
+    const elegir = async (codigo: string) => { await select.selectOption((await select.locator('option', { hasText: codigo }).getAttribute('value'))!); };
+    await elegir('PRY-2026-002');
+    await expect(dlg.getByLabel('Monto (S/)')).toHaveValue('100');
+    await expect(dlg.getByTestId('project-autofill')).toContainText('Investigación y Desarrollo');
+    const concepto = dlg.getByLabel('¿Qué fue?');
+    await expect(concepto).toHaveValue(/^Pago de /);
+    const anterior = await concepto.inputValue();
+    await elegir('PRY-2026-001');
+    await expect(concepto).not.toHaveValue(anterior);
+    await expect(concepto).toHaveValue(/^Pago de /);
+    await expect(dlg.getByText('¿Qué unidad vendió?')).toHaveCount(0);
+    await dlg.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(rowOf(page, 'S/ 100.00')).toContainText('Cobrado');
     await noHorizontalScroll(page);
   });
 });

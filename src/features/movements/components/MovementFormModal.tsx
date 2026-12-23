@@ -8,6 +8,7 @@ import { type FormEvent, useMemo, useState } from 'react';
 import { ModalShell } from '../../../components/ui/ModalShell';
 import { EXPENSE_CLASS, RECORD_TYPE } from '../../../types/database';
 import type { Area, BusinessUnit, CostCategory } from '../../catalogs/types';
+import { defaultAreaId } from '../domain/quick-entry';
 import type { ProjectRow } from '../../clients-projects/types';
 import { emptyMovementForm, suggestClass } from '../domain/movement-form-defaults';
 import { computeControl, computeMes } from '../domain/movement-rules';
@@ -73,6 +74,22 @@ export function MovementFormModal({ movement, units, areas, categories, projects
       const code = units.find((u) => u.id === next.business_unit_id)?.code ?? '';
       next.expense_class = suggestClass(next.record_type, code, next.project_id !== null, next.expense_class);
       return next;
+    });
+  }
+
+  /** El proyecto ya dice de qué unidad es y quién paga: se completa; el área solo cambia si cambia la unidad. */
+  function elegirProyecto(id: number) {
+    const p = projects.find((x) => x.id === id);
+    const unidad = units.find((u) => u.id === p?.businessUnitId);
+    if (!p || !unidad) { patch({ project_id: null }); return; }
+    const caja = v.record_type === RECORD_TYPE.COBRO || v.record_type === RECORD_TYPE.PAGO;
+    const entra = v.record_type === RECORD_TYPE.INGRESO_RECONOCIDO || v.record_type === RECORD_TYPE.COBRO;
+    const categoria = categories.find((c) => c.id === v.cost_category_id)?.code ?? 'OTR';
+    const area = caja ? areas.find((a) => a.code === 'FIN')?.id : defaultAreaId(areas, unidad, categoria);
+    patch({
+      project_id: p.id, business_unit_id: unidad.id,
+      ...(unidad.id !== v.business_unit_id && area ? { area_id: area } : {}),
+      ...(entra && !v.counterparty ? { counterparty: p.clientName } : {}),
     });
   }
 
@@ -177,7 +194,7 @@ export function MovementFormModal({ movement, units, areas, categories, projects
 
         <div>
           <label className="bb-label" htmlFor="mv-project">Proyecto — opcional</label>
-          <select id="mv-project" className="bb-input" value={v.project_id ?? ''} onChange={(e) => patch({ project_id: e.target.value ? Number(e.target.value) : null })}>
+          <select id="mv-project" className="bb-input" value={v.project_id ?? ''} onChange={(e) => elegirProyecto(Number(e.target.value))}>
             <option value="">Sin proyecto</option>
             {projects.map((p) => <option key={p.id} value={p.id}>{p.code ?? `#${p.id}`} · {p.projectName}</option>)}
           </select>

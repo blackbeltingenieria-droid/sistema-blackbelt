@@ -12,3 +12,12 @@ export function calcBalances(
   const pendingBalance = Number(project.contracted_amount) - paidAmount;
   return { paidAmount, pendingBalance, payments: projectPayments };
 }
+
+/**
+ * Se trabaja «entrega y luego pago»: un proyecto activo que ya está pagado por completo queda culminado.
+ * Se calcula al leer, como el saldo: si se anula un pago, el proyecto vuelve a estar activo sin corregir nada a mano.
+ */
+export function estadoSegunPago(project: Pick<DbProject, 'status' | 'contracted_amount'>, pendingBalance: number): DbProject['status'] {
+  const pagado = Number(project.contracted_amount) > 0 && pendingBalance < 0.005;
+  return project.status === 'activo' && pagado ? 'finalizado' : project.status;
+}

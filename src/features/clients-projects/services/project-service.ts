@@ -2,7 +2,7 @@
 // All Supabase calls go here. Components never call supabase.from() directly.
 // Calculated values (pendingBalance, paidAmount) are computed here, never stored.
 
-import { calcBalances } from '../domain/balance';
+import { calcBalances, estadoSegunPago } from '../domain/balance';
 import { supabase } from '../../../lib/supabase';
 import { todas } from '../../../lib/paginar';
 import type { DbClient, DbProject, DbProjectPayment } from '../../../types/database';
@@ -119,7 +119,7 @@ function buildProjectRows(
       businessUnitCode:  bu?.code ?? '—',
       businessUnitName:  bu?.name ?? '—',
       businessUnitColor: bu?.color ?? '#15130F',
-      status:            p.status,
+      status:            estadoSegunPago(p, pendingBalance),
       contractedAmount:  Number(p.contracted_amount),
       paidAmount,
       pendingBalance,
@@ -183,7 +183,7 @@ function buildProjectDetail(
     contractedAmount:  Number(project.contracted_amount),
     paidAmount,
     pendingBalance,
-    status:            project.status,
+    status:            estadoSegunPago(project, pendingBalance),
     notes:             project.notes ?? null,
     contractUrl:       project.contract_url ?? null,
     payments,

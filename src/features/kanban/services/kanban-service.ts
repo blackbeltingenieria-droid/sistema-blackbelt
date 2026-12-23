@@ -4,9 +4,8 @@
 
 import { isSupabaseConfigured, supabase } from '../../../lib/supabase';
 import { todas } from '../../../lib/paginar';
-import { misProyectos } from '../../clients-projects/services/project-service';
+import { getProjectRows } from '../../clients-projects/services/project-service';
 import type { DbTask } from '../../../types/database';
-import { SEED_CLIENTS, SEED_PROJECTS } from '../../clients-projects/services/seed-data';
 import { SEED_SPECIALISTS, SEED_SPRINTS, SEED_TASKS } from './seed-data';
 import type {
   CreateSprintPayload,
@@ -42,25 +41,8 @@ const nextId = (rows: { id: number }[]) => rows.reduce((m, r) => Math.max(m, r.i
 
 // ─── Proyectos (cabecera del tablero y selector) ─────────────────────────────
 export async function getKanbanProjects(): Promise<KanbanProject[]> {
-  if (!isSupabaseConfigured()) {
-    return SEED_PROJECTS.map((p) => ({
-      id: p.id,
-      code: p.code ?? null,
-      name: p.name,
-      clientName: SEED_CLIENTS.find((c) => c.id === p.client_id)?.name ?? '—',
-      status: p.status,
-    }));
-  }
-
-  const { data, error } = await sb()
-    .from('projects')
-    .select('id, code, name, status, clients(name)')
-    .order('id');
-  if (error) throw toError('getKanbanProjects', error);
-  if (!data?.length) return (await misProyectos()).map((p) => ({ ...p, clientName: '' }));
-
-  return ((data ?? []) as { id: number; code: string | null; name: string; status: string; clients: { name: string } | null }[])
-    .map((p) => ({ id: p.id, code: p.code, name: p.name, status: p.status, clientName: p.clients?.name ?? '—' }));
+  // Misma lectura que «Clientes y Proyectos»: el estado depende de los pagos y debe coincidir en ambas pantallas.
+  return (await getProjectRows()).map((p) => ({ id: p.id, code: p.code ?? null, name: p.projectName, status: p.status, clientName: p.clientName }));
 }
 
 export async function getKanbanProject(projectId: number): Promise<KanbanProject | null> {

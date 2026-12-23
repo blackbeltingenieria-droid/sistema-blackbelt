@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clientTypeFromDoc, lastUnitOfClient, suggestProjectName, suggestUnitCode } from './project-defaults';
+import { clientTypeFromDoc, lastUnitOfClient, suggestProjectName, suggestUnitCode, unidadUnica } from './project-defaults';
 
 describe('autorrelleno de proyecto', () => {
   it('unidad según el servicio', () => {
@@ -9,6 +9,13 @@ describe('autorrelleno de proyecto', () => {
     expect(suggestUnitCode('Plan de negocio')).toBe('UN05');
     expect(suggestUnitCode('Mejora de procesos Lean')).toBe('UN01');
     expect(suggestUnitCode('Algo')).toBeNull();
+    for (const s of ['REDUCCIÓN DE SIMILITUD 40%', 'Matriz de consistencia', 'Corrección y formato APA', 'Levantamiento de observaciones']) expect(suggestUnitCode(s)).toBe('UN03');
+    expect(suggestUnitCode('Capacitación en calidad')).toBe('UN01');
+  });
+  it('propone la unidad solo si todos los proyectos son de la misma', () => {
+    expect(unidadUnica([{ businessUnitId: 3 }, { businessUnitId: 3 }])).toBe(3);
+    expect(unidadUnica([{ businessUnitId: 3 }, { businessUnitId: 1 }])).toBeNull();
+    expect(unidadUnica([])).toBeNull();
   });
   it('tipo de cliente por DNI/RUC', () => {
     expect(clientTypeFromDoc('20601234567')).toBe('Empresa');

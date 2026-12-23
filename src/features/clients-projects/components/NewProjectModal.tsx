@@ -7,7 +7,7 @@ import { ModalShell } from '../../../components/ui/ModalShell';
 import { createProject, getBusinessUnits, getClients, getProjectRows } from '../services/project-service';
 import { addMonths, nextCode, todayIso } from '../../../lib/autofill';
 import { useAuth } from '../../auth/hooks/useAuth';
-import { clientTypeFromDoc, lastUnitOfClient, suggestProjectName, suggestUnitCode } from '../domain/project-defaults';
+import { clientTypeFromDoc, lastUnitOfClient, suggestProjectName, suggestUnitCode, unidadUnica } from '../domain/project-defaults';
 import type { ProjectRow } from '../types';
 import type { BusinessUnit, Client, CreateProjectPayload } from '../types';
 import { PROJECT_STATUS } from '../../../types/database';
@@ -94,7 +94,7 @@ export function NewProjectModal({ onClose, onCreated, initial, initialUnitCode, 
         setClients(c);
         setBusUnits(b);
         setProjects(p);
-        const unitId = initialUnitCode ? b.find((u) => u.code === initialUnitCode)?.id : undefined;
+        const unitId = initialUnitCode ? b.find((u) => u.code === initialUnitCode)?.id : unidadUnica(p);
         setForm((prev) => ({
           ...prev,
           code: prev.code || nextCode(p.map((x) => x.code), 'PRY', new Date().getFullYear()),
@@ -440,9 +440,10 @@ export function NewProjectModal({ onClose, onCreated, initial, initialUnitCode, 
               className={inputCls}
             >
               <option value={PROJECT_STATUS.ACTIVO}>Activo</option>
-              <option value={PROJECT_STATUS.FINALIZADO}>Finalizado</option>
+              <option value={PROJECT_STATUS.FINALIZADO}>Culminado</option>
               <option value={PROJECT_STATUS.CANCELADO}>Cancelado</option>
             </select>
+            <p className="kpi-nota mt-1">Pasa solo a «Culminado» cuando se paga completo.</p>
           </div>
 
           {/* Notes */}

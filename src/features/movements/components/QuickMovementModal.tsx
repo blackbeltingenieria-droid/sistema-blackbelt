@@ -9,7 +9,7 @@ import { ModalShell } from '../../../components/ui/ModalShell';
 import { formatPen } from '../../../lib/format';
 import type { ProjectRow } from '../../clients-projects/types';
 import {
-  CATEGORY_SHORT, EXPENSE_CATEGORY_CODES, findConcept, type ConceptMemory, PAYMENT_METHODS, projectIncomeFill, projectPaymentNote, resolveUnit, suggestAreaId, suggestCategoryCode, validateQuick,
+  CATEGORY_SHORT, EXPENSE_CATEGORY_CODES, findConcept, type ConceptMemory, PAYMENT_METHODS, elegirProyecto, projectPaymentNote, resolveUnit, suggestAreaId, suggestCategoryCode, validateQuick,
   type QuickCatalogs, type QuickEntryInput, type QuickKind,
 } from '../domain/quick-entry';
 import { CORP_CODE } from '../domain/movement-rules';
@@ -81,14 +81,11 @@ export function QuickMovementModal({ catalogs, initial, editingCode, onSubmit, o
   const paymentNote = isIncome && project && v.settled ? projectPaymentNote(pendingFor(project), v.amount) : null;
   // Editando un cobro ya guardado de este proyecto: sus cifras ya lo cuentan como pagado.
   const includesThis = Boolean(project && editingCode && initial?.kind === 'INGRESO' && initial.settled && initial.projectId === project.id);
-  function fillFromProject(p: ProjectRow) {
-    const f = projectIncomeFill(p, pendingFor(p));
-    setAmountText(String(f.amount));
-    setV((prev) => ({
-      ...prev, projectId: p.id, unitId: f.unitId, amount: f.amount, settled: true,
-      concept: prev.concept.trim() ? prev.concept : f.concept,
-      counterparty: prev.counterparty ?? f.counterparty,
-    }));
+  function aplicarProyecto(p: ProjectRow | undefined, cobrarTodo = false, base = v) {
+    const conSaldo = (x: ProjectRow | undefined) => (x ? { proyecto: x, saldo: pendingFor(x) } : null);
+    const next = elegirProyecto(base, conSaldo(p), conSaldo(project), cobrarTodo);
+    if (next.amount !== base.amount) setAmountText(next.amount > 0 ? String(next.amount) : '');
+    setV(next);
   }
 
   // Egreso: ¿pago a un colaborador? (Mano de obra). Al editar uno ya enlazado, su monto vuelve a contar como "falta".
@@ -155,16 +152,16 @@ export function QuickMovementModal({ catalogs, initial, editingCode, onSubmit, o
     const useMethod = !methodTouched && m.paymentMethod !== null;
     if (useAmount) setAmountText(String(m.amount));
     setAutoFill({ categoryId: useCategory ? m.categoryId : null, areaId: !destinationChosen && !v.areaId ? m.areaId : null });
-    setV((prev) => ({
-      ...prev, concept: text,
-      amount: useAmount ? m.amount : prev.amount,
+    const next: QuickEntryInput = {
+      ...v, concept: text,
+      amount: useAmount ? m.amount : v.amount,
       ...(destinationChosen ? {} : { unitId: m.unitId, projectId: m.projectId }),
-      categoryId: useCategory ? m.categoryId : prev.categoryId,
-      areaId: destinationChosen ? prev.areaId : (prev.areaId ?? m.areaId),
-      paymentMethod: useMethod ? m.paymentMethod : prev.paymentMethod,
-      counterparty: prev.counterparty ?? m.counterparty,
-    }));
-    if (m.kind === 'INGRESO' && projectRow && pendingFor(projectRow) > 0 && !(v.amount > 0)) fillFromProject(projectRow);
+      categoryId: useCategory ? m.categoryId : v.categoryId,
+      areaId: destinationChosen ? v.areaId : (v.areaId ?? m.areaId),
+      paymentMethod: useMethod ? m.paymentMethod : v.paymentMethod,
+      counterparty: v.counterparty ?? m.counterparty,
+    };
+    if (m.kind === 'INGRESO' && projectRow) aplicarProyecto(projectRow, false, next); else setV(next);
     const cat = useCategory ? catalogs.categories.find((c) => c.id === m.categoryId) : undefined;
     const parts = [
       useAmount ? formatPen(m.amount) : null,
@@ -244,12 +241,7 @@ export function QuickMovementModal({ catalogs, initial, editingCode, onSubmit, o
           <div className="bg-canvas rounded-card p-3 space-y-2">
             <label className="bb-label" htmlFor="q-income-project">¿Es el pago de un proyecto?</label>
             <select id="q-income-project" className="bb-input !bg-paper" value={v.projectId ?? ''}
-              onChange={(e) => {
-                const id = e.target.value ? Number(e.target.value) : null;
-                const p = id ? catalogs.projects.find((x) => x.id === id) : undefined;
-                if (p && pendingFor(p) > 0 && !(v.amount > 0)) fillFromProject(p);
-                else patch({ projectId: id, unitId: p ? p.businessUnitId : v.unitId });
-              }}>
+              onChange={(e) => aplicarProyecto(catalogs.projects.find((x) => x.id === Number(e.target.value)))}>
               <option value="">No, es otra venta</option>
               {incomeProjects.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -259,6 +251,7 @@ export function QuickMovementModal({ catalogs, initial, editingCode, onSubmit, o
             </select>
             {project && (
               <div className="bg-paper border border-line rounded-card p-3" data-testid="project-balance">
+                <p className="bb-body text-sm font-semibold text-ink mb-2" data-testid="project-autofill">✓ {project.businessUnitName} · {project.clientName}</p>
                 <dl className="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-2 sm:text-center">
                   {/* Lo que dice el proyecto HOY (si se está editando un cobro, ya lo incluye). */}
                   {([
@@ -276,7 +269,7 @@ export function QuickMovementModal({ catalogs, initial, editingCode, onSubmit, o
                   <p className="bb-body text-xs text-ink-soft mt-2" data-testid="project-includes-this">Ya incluye este cobro de {formatPen(initial?.amount ?? 0)}.</p>
                 )}
                 {!includesThis && pendingFor(project) > 0 && v.amount !== pendingFor(project) && (
-                  <button type="button" data-testid="fill-pending" onClick={() => fillFromProject(project)}
+                  <button type="button" data-testid="fill-pending" onClick={() => aplicarProyecto(project, true)}
                     className="w-full mt-3 min-h-[44px] sm:min-h-[38px] bg-gold text-ink rounded-card bb-body text-sm font-semibold">
                     Cobrar lo que falta: {formatPen(pendingFor(project))}
                   </button>
@@ -435,7 +428,7 @@ export function QuickMovementModal({ catalogs, initial, editingCode, onSubmit, o
               {!isIncome && <div>
                 <label className="bb-label" htmlFor="q-project">Proyecto <span className="text-ink-soft font-normal">— opcional</span></label>
                 <select id="q-project" className="bb-input" value={v.projectId ?? ''}
-                  onChange={(e) => patch({ projectId: e.target.value ? Number(e.target.value) : null })}>
+                  onChange={(e) => patch({ projectId: e.target.value ? Number(e.target.value) : null, ...(v.areaId === autoFill.areaId ? { areaId: null } : {}) })}>
                   <option value="">Ninguno</option>
                   {catalogs.projects.map((p) => (
                     <option key={p.id} value={p.id}>{p.code ?? `#${p.id}`} · {p.projectName} ({p.clientName})</option>

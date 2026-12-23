@@ -5,7 +5,7 @@
 import { normalizeText } from '../../../lib/autofill';
 
 const UNIT_KEYWORDS: [string, string[]][] = [
-  ['UN03', ['tesis', 'investigacion', 'prototipo', 'estudio tecnico', 'articulo', 'monografia']],
+  ['UN03', ['tesis', 'investigacion', 'prototipo', 'estudio tecnico', 'articulo', 'monografia', 'similitud', 'matriz de consistencia', 'antecedentes', ' apa ', 'levantamiento de observaciones', 'levantar observaciones', 'disminucion de ia']],
   ['UN04', ['geofis', 'suelo', 'topograf', 'sondeo', 'resistividad', 'impacto ambiental', 'especializad']],
   ['UN02', ['software', 'web', 'app', 'aplicacion', 'sistema', 'datos', 'dashboard', 'automatiz', 'digital', 'bi ']],
   ['UN05', ['emprend', 'negocio', 'innovacion', 'startup', 'incubac', 'marketing', 'plan de negocio']],
@@ -38,4 +38,9 @@ export function suggestProjectName(service: string, clientName: string): string 
 export function lastUnitOfClient(projects: { clientId: number; businessUnitId: number; id: number }[], clientId: number): number | null {
   const mine = projects.filter((p) => p.clientId === clientId).sort((a, b) => b.id - a.id);
   return mine[0]?.businessUnitId ?? null;
+}
+
+/** Si todos los proyectos son de una misma unidad, esa se propone para el siguiente (se puede cambiar). */
+export function unidadUnica(projects: { businessUnitId: number }[]): number | null {
+  return new Set(projects.map((p) => p.businessUnitId)).size === 1 ? projects[0].businessUnitId || null : null;
 }

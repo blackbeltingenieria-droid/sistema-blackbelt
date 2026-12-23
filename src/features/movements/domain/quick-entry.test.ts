@@ -4,7 +4,7 @@ import type { ProjectRow } from '../../clients-projects/types';
 import { computeControl, enrichMovement } from './movement-rules';
 import {
   buildCashPair, buildMainMovement, groupEvents, pairedCode, pendingBalances, quickInputFromMovement,
-  buildConceptMemory, findConcept, lastPaymentMethod, projectIncomeFill, projectPaymentNote, suggestCategoryCode, validateQuick, type QuickEntryInput,
+  buildConceptMemory, elegirProyecto, findConcept, lastPaymentMethod, projectIncomeFill, projectPaymentNote, suggestCategoryCode, validateQuick, type QuickEntryInput,
 } from './quick-entry';
 
 const project: ProjectRow = {
@@ -132,9 +132,35 @@ describe('cobro de un proyecto', () => {
       amount: 1500, concept: 'Pago de WILMER SANCHEZ – Desarrollo de tesis', counterparty: 'WILMER SANCHEZ', unitId: 3,
     });
   });
+  it('no repite al cliente si el proyecto ya lleva su nombre', () => {
+    expect(projectIncomeFill({ ...project, projectName: 'TESIS – Wilmer Sánchez' }, 10).concept).toBe('Pago de TESIS – Wilmer Sánchez');
+  });
+  describe('al elegir el proyecto', () => {
+    const vacio: QuickEntryInput = { ...base, kind: 'INGRESO', amount: 0, concept: '', counterparty: null, unitId: null, projectId: null, settled: true };
+    const uno = { proyecto: project, saldo: 1500 };
+    const otro = { proyecto: { ...project, id: 2, clientName: 'OTRO CLIENTE', projectName: 'Artículo' }, saldo: 200 };
+    it('completa unidad, cliente, concepto y monto', () => {
+      expect(elegirProyecto(vacio, uno, null)).toMatchObject({ projectId: 1, unitId: 3, amount: 1500, counterparty: 'WILMER SANCHEZ', concept: 'Pago de WILMER SANCHEZ – Desarrollo de tesis' });
+    });
+    it('respeta el monto escrito antes y completa lo demás; la fila queda validada en Investigación', () => {
+      const v = elegirProyecto({ ...vacio, amount: 300 }, uno, null);
+      expect(v).toMatchObject({ amount: 300, unitId: 3, counterparty: 'WILMER SANCHEZ' });
+      const fila = buildMainMovement(v, C);
+      expect([unitCode(fila.business_unit_id), code(SEED_AREAS, fila.area_id), fila.status]).toEqual(['UN03', 'U03-MET', 'VALIDADO']);
+    });
+    it('al cambiar de proyecto reemplaza lo del anterior, pero no lo escrito a mano', () => {
+      const v = elegirProyecto(vacio, uno, null);
+      expect(elegirProyecto(v, otro, uno)).toMatchObject({ projectId: 2, amount: 200, counterparty: 'OTRO CLIENTE', concept: 'Pago de OTRO CLIENTE – Artículo' });
+      expect(elegirProyecto({ ...v, concept: 'Segunda cuota', counterparty: 'Su madre' }, otro, uno)).toMatchObject({ concept: 'Segunda cuota', counterparty: 'Su madre' });
+    });
+    it('al quitar el proyecto limpia lo que este puso', () => {
+      expect(elegirProyecto(elegirProyecto(vacio, uno, null), null, uno)).toMatchObject({ projectId: null, amount: 0, concept: '', counterparty: null });
+    });
+    it('«Cobrar lo que falta» pone todo el saldo', () => { expect(elegirProyecto({ ...vacio, amount: 5, settled: false }, uno, null, true)).toMatchObject({ amount: 1500, settled: true }); });
+  });
   it('dice cuánto quedará, si queda pagado o si se pasa', () => {
     expect(projectPaymentNote(1500, 500)).toEqual({ tone: 'ok', text: 'Después de este pago faltarán S/ 1,000.00.' });
-    expect(projectPaymentNote(1500, 1500)?.text).toContain('queda pagado por completo');
+    expect(projectPaymentNote(1500, 1500)?.text).toContain('queda pagado por completo y culminado');
     expect(projectPaymentNote(1500, 2000)?.tone).toBe('warn');
     expect(projectPaymentNote(1500, 0)).toBeNull();
   });

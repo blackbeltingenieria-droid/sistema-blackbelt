@@ -306,9 +306,31 @@ const soles = (n: number) => `S/ ${n.toLocaleString('es-PE', { minimumFractionDi
 export function projectIncomeFill(p: Pick<ProjectRow, 'projectName' | 'clientName' | 'businessUnitId'>, pending: number) {
   return {
     amount: Math.max(0, Math.round(pending * 100) / 100),
-    concept: `Pago de ${p.clientName} – ${p.projectName}`,
+    // Muchos proyectos ya llevan el nombre del cliente: no se repite.
+    concept: normalize(p.projectName).includes(normalize(p.clientName)) ? `Pago de ${p.projectName}` : `Pago de ${p.clientName} – ${p.projectName}`,
     counterparty: p.clientName,
     unitId: p.businessUnitId,
+  };
+}
+
+type ConSaldo = { proyecto: Pick<ProjectRow, 'id' | 'projectName' | 'clientName' | 'businessUnitId'>; saldo: number };
+
+/**
+ * Ingreso: al elegir, cambiar o quitar el proyecto se completan unidad, cliente, concepto y monto.
+ * Lo escrito a mano se respeta; lo que había puesto el proyecto anterior se reemplaza.
+ */
+export function elegirProyecto(v: QuickEntryInput, nuevo: ConSaldo | null, anterior: ConSaldo | null, cobrarTodo = false): QuickEntryInput {
+  const antes = anterior && projectIncomeFill(anterior.proyecto, anterior.saldo);
+  const pone = nuevo && projectIncomeFill(nuevo.proyecto, nuevo.saldo);
+  const libre = (campo: 'amount' | 'concept' | 'counterparty') => !v[campo] || (campo === 'concept' && !v.concept.trim()) || (antes !== null && v[campo] === antes[campo]);
+  return {
+    ...v,
+    projectId: nuevo?.proyecto.id ?? null,
+    unitId: pone?.unitId ?? v.unitId,
+    amount: cobrarTodo || libre('amount') ? pone?.amount ?? 0 : v.amount,
+    concept: libre('concept') ? pone?.concept ?? '' : v.concept,
+    counterparty: libre('counterparty') ? pone?.counterparty ?? null : v.counterparty,
+    settled: cobrarTodo || v.settled,
   };
 }
 
@@ -317,7 +339,7 @@ export function projectPaymentNote(pending: number, amount: number): { tone: 'ok
   if (!(amount > 0)) return null;
   const left = Math.round((pending - amount) * 100) / 100;
   if (left < 0) return { tone: 'warn', text: `Es más de lo que falta pagar (${soles(pending)}). Revisa el monto.` };
-  if (left === 0) return { tone: 'ok', text: 'Con este pago el proyecto queda pagado por completo.' };
+  if (left === 0) return { tone: 'ok', text: 'Con este pago el proyecto queda pagado por completo y culminado.' };
   return { tone: 'ok', text: `Después de este pago faltarán ${soles(left)}.` };
 }
 
