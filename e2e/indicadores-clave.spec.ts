@@ -9,7 +9,7 @@ test('Henry y Johann ven los trece indicadores, filtran por persona y consultan 
   const fallas: string[] = []; page.on('pageerror', (e) => fallas.push(e.message));
   for (const id of [9001, 9019]) {
     await entrar(page, id, '/procesos?vista=indicadores'); await expect(page.getByRole('article')).toHaveCount(13); await sinDesborde(page);
-    await expect(page.getByRole('article').getByText(/Sin datos|Sin meta/)).toHaveCount(0);
+    await expect(page.getByRole('article').getByText(/Sin datos|Con registro/)).toHaveCount(0);
   }
   await page.getByText('Ver 17 de apoyo').click(); await page.getByText('Ver 5 en pausa').click(); await expect(page.getByText('Cursos y programas')).toBeVisible(); await sinDesborde(page);
   await page.getByRole('button', { name: 'Teddy', exact: true }).click(); await expect(page.getByRole('article')).toHaveCount(4);
@@ -18,7 +18,7 @@ test('Henry y Johann ven los trece indicadores, filtran por persona y consultan 
 for (const [nombre, id, titulo, cuantos] of [['Teddy', 9020, 'Investigar y entregar', 4], ['Jeferson', 9021, 'Conseguir clientes', 3]] as const)
   test(`${nombre} ve solo sus indicadores, con dato y meta, y ninguno de ganancia`, async ({ page }) => {
     await entrar(page, id, '/procesos?vista=indicadores'); await expect(page.getByRole('region', { name: titulo })).toBeVisible(); await expect(page.getByRole('article')).toHaveCount(cuantos);
-    await expect(page.getByRole('article').getByText(/Sin datos|Meta por definir/)).toHaveCount(0); await expect(page.locator('main')).not.toContainText(/Cobrar y ganar|en pausa/i); await sinDesborde(page);
+    await expect(page.getByRole('article').getByText(/Sin datos|Consulte la meta/)).toHaveCount(0); await expect(page.locator('main')).not.toContainText(/Cobrar y ganar|en pausa/i); await sinDesborde(page);
   });
 test('Henry ya no ve como faltante una línea en pausa', async ({ page }) => {
   await page.evaluate(() => localStorage.setItem('bb.session.userId', '9001')); await page.goto(URL + '/procesos?vista=historial');

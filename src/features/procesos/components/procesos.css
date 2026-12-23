@@ -63,3 +63,4 @@
 @media (max-width: 639px) { .ic-paso { padding: 14px; } .ic-tarjetas h4 { min-height: 0; } .ic-otros li { grid-template-columns: 1fr auto; } .ic-otros li .eq-chip { grid-column: 1 / -1; } }
 @media (min-width: 761px) and (max-width: 1000px) { .pr-nav > button svg { display: none; } }
 .ic-resumen small { font-size: 16px; color: #D9D3C5; }
+.ic-vacio { font-size: 17px; }

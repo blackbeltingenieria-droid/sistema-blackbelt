@@ -159,7 +159,7 @@ function Panel({usuario,datos,pendientes:numeroAvisos,remoto,persistir,esperando
       </select>}
       {vista!=='Reuniones'&&<MonthSelect id="areas-mes" label="Mes de seguimiento" value={mes} months={meses} onChange={m=>{cambiarMes(m);porSemana('')}} className="ar-mes [&>label]:sr-only"/>}
     </div>}
-    {vista==='Indicadores'&&<IndicadoresClave datos={formatos} mes={mes} hoy={hoy} gerente={gerente} persona={persona}/>}
+    {vista==='Indicadores'&&<IndicadoresClave datos={formatos} mes={mes} hoy={hoy} gerente={gerente} persona={persona} registrar={()=>ir('registro')}/>}
     {esCosto&&gerente&&(detalle?<Detalle {...{lista,indicadores}} nombreArea={seleccion?.name} parametros={remoto?.parametros.find(p=>p.id===detalle.id)} configurar={p=>persistir('parametros',p)} tarea={detalle}
       registrar={detalle.persona===persona?()=>navegar('Mi semana',area,id):undefined} actividades={()=>{navegar('Actividades',area);porProceso(detalle.codigo)}}/>:<>
       {seleccion&&<header className="ar-cabeza" style={fondo(seleccion)}><img src={ilustracion(seleccion)} alt=""/><div><h2>{seleccion.name}</h2><span>{plural(tareas.length,'proceso','procesos')}</span></div></header>}
