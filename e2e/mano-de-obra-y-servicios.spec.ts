@@ -122,7 +122,7 @@ test('editar un cobro ya guardado muestra lo que de verdad falta', async ({ page
   const tania = page.getByRole('dialog').getByTestId('project-balance');
   await expect(tania).toContainText('S/ 2,050.00');
   await expect(tania.getByText('S/ 0.00')).toBeVisible();
-  await expect(tania.getByTestId('project-payment-note')).toHaveText('Con este pago el proyecto queda pagado por completo.');
+  await expect(tania.getByTestId('project-payment-note')).toHaveText('Con este pago el proyecto queda pagado por completo y culminado.');
 });
 
 test('resultados: si se cobra y se paga todo (como Hoja1 del Excel)', async ({ page }) => {
