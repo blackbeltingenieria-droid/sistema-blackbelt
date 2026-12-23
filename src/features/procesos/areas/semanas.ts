@@ -5,6 +5,7 @@ import { mesDeLosEjemplos } from '../../../lib/reloj';
 import { guardarDemo, leerDemo } from '../../equipo/datos/almacen';
 import { semanaInvestigacion } from '../../equipo/datos/servicio';
 import { marcha } from '../../demo/marcha-actual';
+import { repartir } from './dias';
 import { demoRegistros, procesosUnicos, semanas, type Registro } from './modelo';
 
 const memoria = new Map<string, Registro[]>();
@@ -14,7 +15,8 @@ const tareaDerivada = () => procesosUnicos.find((t) => t.codigo === DERIVADO)!;
 function guardados(mes: string): Registro[] {
   if (!memoria.has(mes)) {
     const conEjemplos = mes >= addMonths(`${mesDeLosEjemplos()}-01`, -5).slice(0, 7) && mes <= mesDeLosEjemplos();
-    memoria.set(mes, leerDemo<Registro[]>(`semanas.${mes}`) ?? (marcha ? marcha.semanas[mes] ?? [] : conEjemplos ? demoRegistros(mes, todayIso(), PRESENTACION) : []));
+    const filas = leerDemo<Registro[]>(`semanas.${mes}`) ?? (marcha ? marcha.semanas[mes] ?? [] : conEjemplos ? demoRegistros(mes, todayIso(), PRESENTACION) : []);
+    memoria.set(mes, PRESENTACION ? filas.map((r) => (r.dias ? r : { ...r, dias: repartir(r, procesosUnicos.find((t) => t.id === r.id)?.persona ?? '', todayIso()) })) : filas);
   }
   return memoria.get(mes)!;
 }

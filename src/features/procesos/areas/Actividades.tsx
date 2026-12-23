@@ -34,7 +34,7 @@ export function Actividades({ gerente, persona, mes, hoy, tareas, lista, gastosD
   const plan = seguimiento.filter((f) => String(f.inicio ?? '').slice(0, 7) <= mes && String(f.fecha_limite ?? '').slice(0, 7) >= mes && visibles.some((t) => String(f.indicador).startsWith(t.codigo + '.')) && (!quien || String(f.responsable).includes(quien)));
 
   return <div className="eq pr">
-    <header className="eq-cab"><div><h2>{gerente ? 'Actividades del equipo' : 'Mis actividades'}</h2></div><button type="button" className="eq-btn pri" onClick={() => registrar()}>Registrar mi semana</button></header>
+    <header className="eq-cab"><div><h2>{gerente ? 'Actividades del equipo' : 'Mis actividades'}</h2></div><button type="button" className="eq-btn pri" onClick={() => registrar()}>{PRESENTACION ? 'Registrar mi día' : 'Registrar mi semana'}</button></header>
     <section className="eq-panel" aria-label="Horas por semana">
       <div className="eq-cab"><h3>{numero(suma(de(visibles, elegida || undefined)))} horas {elegida ? `del ${rango(elegida)}` : 'en el mes'}</h3>{elegida && <button type="button" className="eq-btn liso" onClick={() => elegirSemana('')}>Ver todo el mes</button>}</div>
       <div className="ac-semanas" role="group" aria-label="Elegir semana">{semanas.map((s, i) => <button type="button" key={s} disabled={s > hoy} aria-pressed={s === elegida} onClick={() => elegirSemana(s === elegida ? '' : s)} aria-label={s > hoy ? `${rango(s)}, todavía no empieza` : undefined}>

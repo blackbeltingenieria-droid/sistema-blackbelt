@@ -220,3 +220,10 @@ export function semanaInvestigacion(inicio: string) {
     ultima: registros.map((x) => x.fecha).sort().at(-1) ?? r.fin,
   };
 }
+
+/** Horas de una persona en proyectos durante un día: ya se anotan en Investigación y no se piden otra vez. */
+export function investigacionDelDia(personaId: number, dia: string) {
+  return estado.registros.filter((r) => r.personaId === personaId && r.fecha === dia).map((r) => {
+    const a = estado.actividades.find((x) => x.id === r.actividadId); return { titulo: a?.titulo ?? 'Actividad', proyecto: estado.proyectos.find((p) => p.id === a?.proyectoId)?.nombre ?? '', horas: r.horas, nota: r.nota };
+  });
+}

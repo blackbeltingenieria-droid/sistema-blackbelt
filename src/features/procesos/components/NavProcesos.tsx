@@ -1,10 +1,10 @@
 // features/procesos/components/NavProcesos.tsx — un solo menú para áreas, objetivos y actividades; lo menos usado queda en «Más».
 import { useRef } from 'react';
 import { ChartColumn, ChevronDown, Gauge, LayoutGrid, ListChecks, PencilLine, Target } from 'lucide-react';
-import { DEMO_MODE } from '../../../lib/demo-mode';
+import { DEMO_MODE, PRESENTACION } from '../../../lib/demo-mode';
 import './procesos.css';
 
-const PRINCIPALES = [['Áreas', LayoutGrid], ['Indicadores', Gauge], ['Historial', ChartColumn], ['Objetivos', Target], ['Actividades', ListChecks], ['Mi semana', PencilLine]] as const;
+const PRINCIPALES = [['Áreas', LayoutGrid], ['Indicadores', Gauge], ['Historial', ChartColumn], ['Objetivos', Target], ['Actividades', ListChecks], [PRESENTACION ? 'Mi día' : 'Mi semana', PencilLine]] as const;
 
 export function NavProcesos({ actual, gerente, avisos, ir }: { actual: string; gerente: boolean; avisos: number; ir: (v: string) => void }) {
   const mas = useRef<HTMLDetailsElement>(null);

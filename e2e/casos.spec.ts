@@ -19,8 +19,8 @@ async function como(page: Page, id: number, ruta = '/inicio') {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 async function semana(page: Page, proceso: RegExp, cual?: number) {
-  await page.getByRole('button', { name: 'Mi semana', exact: true }).click();
-  if (cual !== undefined) await page.getByRole('group', { name: 'Semana de registro' }).getByRole('button').nth(cual).click();
+  await page.getByRole('button', { name: 'Mi día', exact: true }).click();
+  if (cual !== undefined) { await page.getByRole('button', { name: 'Semana anterior' }).click(); await page.getByRole('group', { name: 'Día de registro' }).getByRole('button').nth(cual).click(); }
   await page.locator('.renglon', { hasText: proceso }).click();
 }
 
@@ -38,8 +38,8 @@ test('Jeferson registra la semana y S/ 150; Henry observa; Jeferson corrige; Hen
   await page.getByLabel(/Número de operación/).fill('OP-PRUEBA-1');
   await page.getByLabel(/Adjuntar comprobante/).setInputFiles({ name: 'recibo.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 prueba') });
   await expect(page.getByText('recibo.pdf')).toBeVisible();
-  await page.getByRole('button', { name: /Guardar semana|Actualizar semana/ }).dblclick();
-  await expect(page.getByText('Semana guardada.', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: /Guardar día|Corregir día/ }).dblclick();
+  await expect(page.getByText('Día guardado.', { exact: false })).toBeVisible();
   await page.reload(); await semana(page, /marketing/i);
   await expect(page.getByLabel('Horas trabajadas')).toHaveValue('8');
 
@@ -72,11 +72,11 @@ test('semana anterior, cero resultados y edición simultánea en dos pestañas',
   const otra = await context.newPage(); vigilar(otra);
   await otra.goto(URL + '/procesos?vista=areas'); await semana(otra, /marketing/i, 0);
   await page.getByLabel('Horas trabajadas').fill('6'); await page.getByLabel('Publicaciones', { exact: false }).first().fill('0');
-  await page.getByRole('button', { name: /semana$/ }).filter({ hasText: /Guardar|Actualizar/ }).click();
-  await expect(page.getByText('Semana guardada.', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: /Guardar día|Corregir día/ }).click();
+  await expect(page.getByText('Día guardado.', { exact: false })).toBeVisible();
   // La segunda pestaña tenía la versión vieja: no debe pisar el cambio en silencio.
   await otra.getByLabel('Horas trabajadas').fill('11');
-  await otra.getByRole('button', { name: /semana$/ }).filter({ hasText: /Guardar|Actualizar/ }).click();
+  await otra.getByRole('button', { name: /Guardar día|Corregir día/ }).click();
   await expect(otra.getByRole('alert')).toBeVisible();
   await page.reload(); await semana(page, /marketing/i, 0);
   await expect(page.getByLabel('Horas trabajadas')).toHaveValue('6');
@@ -89,8 +89,8 @@ test('vincular un gasto de Finanzas no lo duplica', async ({ page }) => {
   await page.getByLabel('Horas trabajadas').fill('8'); await page.getByLabel('Publicaciones', { exact: false }).first().fill('4');
   await page.getByRole('button', { name: 'Vincular existente' }).click();
   await page.getByLabel('Gasto de Finanzas').selectOption({ index: 1 });
-  await page.getByRole('button', { name: /Guardar semana|Actualizar semana/ }).click();
-  await expect(page.getByText('Semana guardada.', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: /Guardar día|Corregir día/ }).click();
+  await expect(page.getByText('Día guardado.', { exact: false })).toBeVisible();
   await como(page, ID.henry);
   expect(await page.locator('dl > div', { has: page.locator('dt', { hasText: /^Egresos$/ }) }).locator('dd').first().textContent()).toBe(costo);
 });

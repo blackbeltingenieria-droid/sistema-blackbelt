@@ -1,8 +1,9 @@
 // features/equipo/componentes/MiDia.tsx — qué hacer, para cuándo, cómo registrarlo y a quién se entrega.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { periodo } from '../../procesos/domain/objetivos';
-import { procesosActivos } from '../../procesos/areas/modelo';
+import { equipo, procesosActivos } from '../../procesos/areas/modelo';
+import { diasSinRegistrar, jornada } from '../../procesos/areas/jornadas';
+import { diaLargo } from '../../procesos/areas/PorDia';
 import { cargarMes } from '../../procesos/areas/semanas';
 import { NOMBRES } from '../../procesos/domain/mapa';
 import { MisGastos } from '../../procesos/areas/MisGastos';
@@ -32,9 +33,9 @@ export function MiDia() {
   const dirige = puede(yo, 'revisar') ? e.proyectos.filter((p) => p.estado === 'activo' && supervisaProyecto(yo, p)) : [];
   const porRevisar = e.entregas.filter((x) => x.estado === 'por_revisar' && x.autorId !== yo.id && dirige.some((p) => p.id === e.actividades.find((a) => a.id === x.actividadId)?.proyectoId)).sort((a, b) => a.fecha.localeCompare(b.fecha));
   const atrasados = dirige.filter((p) => situacion(e, p, hoy) === 'atrasado');
-  // Procesos que esta persona registra una vez por semana.
-  const semana = periodo(hoy, 'Semana').inicio; const hechas = cargarMes(semana.slice(0, 7)).filter((r) => r.semana === semana).map((r) => r.id);
-  const semanales = procesosActivos.filter((t) => yo.id < 9100 && yo.nombre.startsWith(t.persona) && t.codigo !== 'M.02'); const faltan = semanales.filter((t) => !hechas.includes(t.id));
+  // Procesos que esta persona registra cada día que los trabaja.
+  const semanales = procesosActivos.filter((t) => yo.id < 9100 && yo.nombre.startsWith(t.persona) && t.codigo !== 'M.02'); const quien = equipo.find((p) => semanales.length && yo.nombre.startsWith(p));
+  const faltan = quien ? [...(jornada(quien, hoy, hoy).estado === 'hoy' ? [hoy] : []), ...diasSinRegistrar(quien, hoy)] : []; const cuales = faltan.map((d) => (d === hoy ? 'hoy' : diaLargo(d))).join(', ');
   const reuniones = e.reuniones.filter((r) => r.estado === 'programada' && r.dia >= hoy && r.invitados.includes(yo.id)).sort((a, b) => (a.dia + a.hora).localeCompare(b.dia + b.hora));
   const acuerdos = e.acuerdos.filter((a) => a.responsableId === yo.id && !a.cumplido).sort((a, b) => a.limite.localeCompare(b.limite));
   const metas = objetivosDe(e, yo.id, hoy, hoy); const primera = cola[0]; const proyectos = e.proyectos.filter((p) => p.estado === 'activo' && p.miembros.includes(yo.id));
@@ -47,8 +48,8 @@ export function MiDia() {
       <p>{p1!.nombre}. Para el {dia(primera.entrega)}, {plazo(primera.entrega, hoy)}. Se entrega a {nombreDe(e, p1!.responsableId)}.</p>
       {primera.estado === 'observado' && <p className="eq-nota alerta"><b>Qué debe corregir:</b> {rondasDe(e, primera.id).at(-1)?.observacion}</p>}
       <div className="eq-acciones"><button type="button" className="eq-btn pri" onClick={() => abrir(primera.id)}>{primera.estado === 'observado' ? 'Corregir y entregar' : 'Registrar avance'}</button><button type="button" className="eq-btn liso" onClick={() => mostrar(primera.id)}>Ver detalle</button></div></>
-    : faltan.length ? <><h2>Registre su semana</h2><p>{faltan.length === 1 ? 'Le falta' : 'Le faltan'} {plural(faltan.length, 'proceso', 'procesos')}: {faltan.map((t) => NOMBRES[t.codigo]).join(', ')}. Toma menos de dos minutos por proceso.</p><Link className="eq-btn pri" to="/procesos?vista=areas">Registrar mi semana</Link></>
-    : <><h2>Está al día</h2><p>{semanales.length ? 'Ya registró todos sus procesos de esta semana.' : `No tiene actividades por hacer. Consulte con ${jefe || 'su supervisor'} cuál es la siguiente.`}</p></>;
+    : faltan.length ? <><h2>Registre su día</h2><p>{faltan.length === 1 ? 'Le falta' : 'Le faltan'}: {cuales}. Toma unos dos minutos.</p><Link className="eq-btn pri" to="/procesos?vista=areas">Registrar mi día</Link></>
+    : <><h2>Está al día</h2><p>{semanales.length ? 'Ya registró su día.' : `No tiene actividades por hacer. Consulte con ${jefe || 'su supervisor'} cuál es la siguiente.`}</p></>;
 
   const resto = porRevisar.length ? cola : cola.slice(1);
   return <Pagina titulo={`Hola, ${primerNombre(yo.nombre)}`} bajada={`Hoy es ${dia(hoy)}`} acciones={<>
@@ -60,13 +61,13 @@ export function MiDia() {
       {!yo.guiaVista && <section className="eq-panel" aria-label="Bienvenida">
         <h2>Cómo empezar</h2>
         <ol className="eq-pasos"><li><span><b>Mire su primera tarea.</b> Aparece resaltada en esta pantalla, con su fecha y a quién se entrega.</span></li>
-          <li><span><b>{investiga ? 'Registre su avance.' : 'Registre su semana.'}</b> {investiga ? 'Elija la actividad y anote las horas. Lo demás se completa solo.' : 'Anote horas y resultados de cada proceso.'}</span></li>
+          <li><span><b>{investiga ? 'Registre su avance.' : 'Registre su día.'}</b> {investiga ? 'Elija la actividad y anote las horas. Lo demás se completa solo.' : 'Anote horas y resultados de cada proceso.'}</span></li>
           <li><span><b>{investiga ? 'Al terminar, envíe su trabajo a revisión.' : 'Agregue sus gastos.'}</b> {investiga ? 'Si le piden una corrección, la verá aquí mismo.' : 'Gerencia los valida y, si observa algo, lo verá aquí mismo.'}</span></li></ol>
         <button type="button" className="eq-btn" disabled={ocupado} onClick={() => void guardar({ tipo: 'persona.guia', vista: true }, 'Puede volver a verla con «Ver guía».')}>Entendido, empezar</button>
       </section>}
       {movimientos && puede(yo, 'registrar_gasto') && <MisGastos usuario={yo.id} movimientos={movimientos} refrescar={refrescar} />}
       {porRevisar.length > 1 && <Panel titulo="También por revisar"><ul className="eq-filas">{porRevisar.slice(1, 6).map((x) => <li key={x.id}><div><b>{e.actividades.find((a) => a.id === x.actividadId)?.titulo}</b><small>{nombreDe(e, x.autorId)}, {dia(x.fecha)}{x.ronda > 1 && `. Ronda ${x.ronda}`}</small></div><button type="button" className="eq-btn" onClick={() => revisar(x)}>Revisar</button></li>)}</ul></Panel>}
-      {(porRevisar.length > 0 || cola.length > 0) && faltan.length > 0 && <Panel titulo="Su registro semanal"><ul className="eq-filas"><li><div><b>{faltan.length === 1 ? 'Falta' : 'Faltan'} {plural(faltan.length, 'proceso', 'procesos')}</b><small>{faltan.map((t) => NOMBRES[t.codigo]).join(', ')}</small></div><Link className="eq-btn" to="/procesos?vista=areas">Registrar mi semana</Link></li></ul></Panel>}
+      {(porRevisar.length > 0 || cola.length > 0) && faltan.length > 0 && <Panel titulo="Su registro diario"><ul className="eq-filas"><li><div><b>{faltan.length === 1 ? 'Falta' : 'Faltan'} {plural(faltan.length, 'día', 'días')}</b><small>{cuales}</small></div><Link className="eq-btn" to="/procesos?vista=areas">Registrar mi día</Link></li></ul></Panel>}
       {!!resto.length && <Panel titulo="Después"><ul className="eq-filas">{resto.slice(0, 6).map((a) => <li key={a.id}><div><b>{a.titulo}</b><small>{e.proyectos.find((p) => p.id === a.proyectoId)?.nombre}. {dia(a.entrega)}, {plazo(a.entrega, hoy)}</small><ChipActividad a={a} hoy={hoy} /></div><div className="eq-acciones"><button type="button" className="eq-btn" onClick={() => abrir(a.id)}>{a.estado === 'observado' ? 'Corregir' : 'Registrar'}</button><button type="button" className="eq-btn liso" onClick={() => mostrar(a.id)} aria-label={`Ver detalle de ${a.titulo}`}>Ver</button></div></li>)}</ul>{resto.length > 6 && <Link className="eq-btn liso" to="/investigacion">Ver todas</Link>}</Panel>}
       {!!enRevision.length && <Panel titulo="Esperando revisión"><ul className="eq-filas">{enRevision.map((a) => <li key={a.id}><div><b>{a.titulo}</b><small>La revisa {nombreDe(e, e.proyectos.find((p) => p.id === a.proyectoId)!.responsableId)}</small></div><button type="button" className="eq-btn liso" onClick={() => mostrar(a.id)}>Ver</button></li>)}</ul></Panel>}
       {!!atrasados.length && <Panel titulo="Proyectos atrasados"><ul className="eq-filas">{atrasados.map((p) => <li key={p.id}><div><b>{p.nombre}</b><small>Entrega final: {dia(p.entrega)}</small></div><Link className="eq-btn" to={`/investigacion/${p.id}`}>Ver proyecto</Link></li>)}</ul></Panel>}

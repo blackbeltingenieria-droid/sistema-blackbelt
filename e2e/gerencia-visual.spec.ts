@@ -101,7 +101,7 @@ test('Teddy registra un avance con los botones y el objetivo queda cumplido', as
 });
 
 test('Henry filtra actividades por persona y semana', async ({ page }) => {
-  await entrar(page, 9001, '/procesos?vista=actividades');
+  await entrar(page, 9001, '/procesos?vista=actividades'); await page.getByRole('button', { name: 'Por mes', exact: true }).click();
   await page.getByRole('group', { name: 'Filtrar por persona' }).getByRole('button', { name: /Jeferson/ }).click();
   const fichas = page.locator('.ac-grupo article');
   expect(await fichas.count()).toBeGreaterThan(0);

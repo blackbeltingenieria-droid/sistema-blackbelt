@@ -1,4 +1,6 @@
 // features/equipo/componentes/InicioGerencia.tsx — de un vistazo: cuánto entra, cuánto sale, cuánto queda y qué hay que decidir.
+import { equipo as EQUIPO } from '../../procesos/areas/modelo';
+import { diasSinRegistrar } from '../../procesos/areas/jornadas';
 import { Link } from 'react-router-dom';
 import { CalendarClock, FolderClock, Handshake, PencilLine, Receipt, UserRoundX, Wallet } from 'lucide-react';
 import { Anillo, Cara } from '../../../components/ui/visual';
@@ -28,7 +30,8 @@ export function InicioGerencia() {
   // Antes del jueves todavía es pronto para llamar la atención por la semana en curso.
   const faltan = sinRegistro(e, new Date(hoy).getUTCDay() >= 4 ? hoy : addDays(hoy, -7));
   if (faltan.length) asuntos.push({ id: 'faltan', orden: 5, icono: UserRoundX, titulo: 'No registraron horas', detalle: faltan.map((p) => primerNombre(p.nombre)).join(', '), a: '/colaboradores' });
-  if (c?.sinSemana.size) asuntos.push({ id: 'semana', orden: 6, icono: PencilLine, titulo: 'Semana pasada sin registrar', detalle: [...c.sinSemana].map(([n, l]) => `${n} (${l.length})`).join(', '), a: '/procesos?vista=actividades' });
+  const sinDia = EQUIPO.map((p) => ({ p, n: diasSinRegistrar(p, hoy).length })).filter((x) => x.n);
+  if (sinDia.length) asuntos.push({ id: 'dias', orden: 6, icono: PencilLine, titulo: 'Días sin registrar', detalle: `Últimos 7 días: ${sinDia.map(({ p, n }) => `${p} (${n})`).join(', ')}`, a: '/procesos?vista=actividades' });
   const porVencer = e.personas.filter((p) => accesoVigente(p, hoy) && p.fin && diasHasta(p.fin, hoy) <= 14);
   if (porVencer.length) asuntos.push({ id: 'fin', orden: 7, icono: CalendarClock, titulo: 'Termina su período', detalle: `${porVencer.map((p) => primerNombre(p.nombre)).join(', ')}, ${dia(porVencer[0].fin!)}`, a: `/colaboradores/${porVencer[0].id}` });
   asuntos.sort((a, b) => a.orden - b.orden);
