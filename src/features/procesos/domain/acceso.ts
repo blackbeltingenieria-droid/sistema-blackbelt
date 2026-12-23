@@ -1,4 +1,5 @@
 import type { acceso, Perfil } from '../services/perfiles';
+import { clavesDe } from './investigacion';
 import type { NombreTabla, Registro } from './tablas';
 
 type Acceso = Awaited<ReturnType<typeof acceso>>;
@@ -16,13 +17,18 @@ export function medicionAsignada(perfil: Perfil, cod: string) {
   return perfil === 'marketing' && cod === 'E.03.I02';
 }
 
+/** Cada quien lee la meta de sus indicadores clave, aunque no la edite. */
+const PERSONA: Partial<Record<Perfil, string>> = { investigacion: 'Teddy', marketing: 'Jeferson' };
+
 export function permite(actor: Acceso, tabla: NombreTabla, fila: Registro, casos: Registro[], escritura = false) {
   if (actor.gerente) return true;
   const propio = fila.responsable_id === actor.id;
   if (tabla === 'seguimiento') return propio;
   if (tabla === 'casos') return !escritura && (actor.perfil === 'calidad' || (actor.perfil === 'investigacion' && propio));
   if (tabla === 'mediciones' || tabla === 'metas') {
-    return (tabla === 'mediciones' || !escritura) && medicionAsignada(actor.perfil, String(fila.indicador));
+    const cod = String(fila.indicador);
+    if (tabla === 'metas' && !escritura && clavesDe(PERSONA[actor.perfil] ?? '').includes(cod)) return true;
+    return (tabla === 'mediciones' || !escritura) && medicionAsignada(actor.perfil, cod);
   }
   if (tabla === 'partes' || tabla === 'entregas') {
     return actor.perfil === 'investigacion' && casos.some((c) => c.id === fila.caso_id && c.responsable_id === actor.id);

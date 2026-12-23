@@ -3,6 +3,7 @@
 
 import { demoUsers } from '../../demo/demo-data';
 import { CATALOGO } from '../domain/catalogo';
+import { EN_PAUSA } from '../domain/investigacion';
 import type { NombreTabla, Registro } from '../domain/tablas';
 
 // Umbrales ficticios [verde, amarillo] para ensayar la revisión de diciembre.
@@ -23,7 +24,7 @@ const UMBRALES: Record<string, [number, number]> = {
 };
 
 /** Metas de ejemplo ya aprobadas, ajustadas al volumen del escenario «Empresa en marcha». */
-export const metasMarcha = (): Registro[] => CATALOGO.map(({ cod, sentido }) => {
+export const metasMarcha = (): Registro[] => CATALOGO.filter(({ cod }) => !(cod in EN_PAUSA)).map(({ cod, sentido }) => {
   const [verde, amarillo] = ({ 'M.02.I06': [20, 15], 'M.01.I04': [1100, 900], 'E.03.I01': [18, 15], 'E.03.I02': [100, 130], 'M.08.I01': [38, 28] } as Record<string, [number, number]>)[cod] ?? UMBRALES[cod];
   return { indicador: cod, sentido, verde, amarillo, estado: 'aprobada' };
 });

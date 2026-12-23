@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { periodo } from '../../procesos/domain/objetivos';
-import { procesosUnicos } from '../../procesos/areas/modelo';
+import { procesosActivos } from '../../procesos/areas/modelo';
 import { cargarMes } from '../../procesos/areas/semanas';
 import { NOMBRES } from '../../procesos/domain/mapa';
 import { MisGastos } from '../../procesos/areas/MisGastos';
@@ -34,7 +34,7 @@ export function MiDia() {
   const atrasados = dirige.filter((p) => situacion(e, p, hoy) === 'atrasado');
   // Procesos que esta persona registra una vez por semana.
   const semana = periodo(hoy, 'Semana').inicio; const hechas = cargarMes(semana.slice(0, 7)).filter((r) => r.semana === semana).map((r) => r.id);
-  const semanales = procesosUnicos.filter((t) => yo.id < 9100 && yo.nombre.startsWith(t.persona) && t.codigo !== 'M.02'); const faltan = semanales.filter((t) => !hechas.includes(t.id));
+  const semanales = procesosActivos.filter((t) => yo.id < 9100 && yo.nombre.startsWith(t.persona) && t.codigo !== 'M.02'); const faltan = semanales.filter((t) => !hechas.includes(t.id));
   const reuniones = e.reuniones.filter((r) => r.estado === 'programada' && r.dia >= hoy && r.invitados.includes(yo.id)).sort((a, b) => (a.dia + a.hora).localeCompare(b.dia + b.hora));
   const acuerdos = e.acuerdos.filter((a) => a.responsableId === yo.id && !a.cumplido).sort((a, b) => a.limite.localeCompare(b.limite));
   const metas = objetivosDe(e, yo.id, hoy, hoy); const primera = cola[0]; const proyectos = e.proyectos.filter((p) => p.estado === 'activo' && p.miembros.includes(yo.id));

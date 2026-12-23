@@ -49,3 +49,6 @@ export type Encargo=typeof asignaciones[number];
 // En la presentación hay una meta y una ficha semanal por proceso y responsable.
 export const procesosUnicos=asignaciones.filter((a,i)=>asignaciones.findIndex(b=>
   b.codigo===a.codigo && b.persona===a.persona)===i);
+/** Líneas sin trabajo hoy: no se pide su semana ni cuentan como faltantes. Se quitan de aquí cuando empiecen. */
+export const PROCESOS_EN_PAUSA:ReadonlySet<string>=new Set(['M.03','M.05','M.06','M.08']);
+export const procesosActivos=procesosUnicos.filter(t=>!PROCESOS_EN_PAUSA.has(t.codigo));

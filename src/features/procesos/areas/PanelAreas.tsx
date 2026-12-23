@@ -16,7 +16,8 @@ import { getAreas } from '../../catalogs/services/catalog-service';
 import type { Area } from '../../catalogs/types';
 import { getMovements } from '../../movements/services/movement-service';
 import { getBudgets } from '../../budgets-allocation/services/budget-service';
-import type { Indicador } from '../domain/indicadores';
+import type { Datos as Formatos, Indicador } from '../domain/indicadores';
+import { IndicadoresClave } from '../components/IndicadoresClave';
 import type { Registro as Fila } from '../domain/tablas';
 import { NOMBRES } from '../domain/mapa';
 import { formato } from '../components/presentacion';
@@ -26,7 +27,7 @@ import { Semana, type AlgunGasto } from './Semana';
 import { Actividades } from './Actividades';
 import { HistorialAreas } from './HistorialAreas';
 import { NavProcesos } from '../components/NavProcesos';
-import { procesosUnicos, avanceArea, estructura, grupoDe, asignaciones, esPersona, fecha, finanzas, guardarSemana, numero, resumen, ritmoEsperado, soles, tarifas, type Registro, type Encargo } from './modelo';
+import { PROCESOS_EN_PAUSA, procesosActivos, procesosUnicos, avanceArea, estructura, grupoDe, asignaciones, esPersona, fecha, finanzas, guardarSemana, numero, resumen, ritmoEsperado, soles, tarifas, type Registro, type Encargo } from './modelo';
 import './areas.css';
 
 /** Cuatro áreas, un registro por proceso y gastos enlazados con Finanzas. Los otros modos locales conservan la versión de práctica. */
@@ -36,9 +37,9 @@ const lugar=(area:Area)=>[0,1,4,3,0,5,4,0,5,4,3,0,2,2,5,4,2,0,4,5,1][area.id-1]?
 const ilustracion=(area:Area)=>dibujos['./area'+lugar(area)+'.svg'];
 const fondo=(area:Area)=>({'--fondo':['#fff2cd','#e1efff','#d9f6ee','#efeaff','#ffe9e0','#e0f3fb'][lugar(area)]}) as CSSProperties;
 type Datos={areas:Area[];movimientos:Awaited<ReturnType<typeof getMovements>>;metas:Awaited<ReturnType<typeof getBudgets>>};
-type Props={usuario:number;pendientes:number;persona:string;gerente:boolean;mes:string;meses:string[];cambiarMes:(m:string)=>void;ir:(v:string)=>void;navegarA:(v:string)=>void;inicial:string;indicadores:Indicador[];seguimiento:Fila[]};
-type Vista='Áreas'|'Historial'|'Comparar'|'Mi semana'|'Actividades'|'Reuniones';
-const esVista=(v:string):v is Vista=>['Áreas','Historial','Comparar','Mi semana','Actividades','Reuniones'].includes(v);
+type Props={usuario:number;pendientes:number;persona:string;gerente:boolean;mes:string;meses:string[];cambiarMes:(m:string)=>void;ir:(v:string)=>void;navegarA:(v:string)=>void;inicial:string;formatos:Formatos;indicadores:Indicador[];seguimiento:Fila[]};
+type Vista='Áreas'|'Indicadores'|'Historial'|'Comparar'|'Mi semana'|'Actividades'|'Reuniones';
+const esVista=(v:string):v is Vista=>['Áreas','Indicadores','Historial','Comparar','Mi semana','Actividades','Reuniones'].includes(v);
 export default function PanelAreas(props:Props){
   const [datos,cargar]=useState<Datos>();
   const [error,fallo]=useState(false);
@@ -76,7 +77,7 @@ export default function PanelAreas(props:Props){
   if(!datos)return <p>Cargando áreas…</p>;
   return <Panel {...props} remoto={panel} persistir={persistir} esperando={!DEMO_MODE&&mesListo!==mes} persona={persona} datos={datos} refrescar={()=>refrescar(version+1)}/>;
 }
-function Panel({usuario,datos,pendientes:numeroAvisos,remoto,persistir,esperando,gerente,persona,mes,meses,cambiarMes,ir,navegarA,inicial,indicadores,seguimiento,refrescar}:Props&{remoto?:PanelRemoto;esperando:boolean;persistir:(accion:Accion,datos:object)=>Promise<void>;persona:keyof typeof tarifas;datos:Datos;refrescar:()=>void}){
+function Panel({usuario,datos,pendientes:numeroAvisos,remoto,persistir,esperando,gerente,persona,mes,meses,cambiarMes,ir,navegarA,inicial,formatos,indicadores,seguimiento,refrescar}:Props&{remoto?:PanelRemoto;esperando:boolean;persistir:(accion:Accion,datos:object)=>Promise<void>;persona:keyof typeof tarifas;datos:Datos;refrescar:()=>void}){
   const [vista,mostrar]=useState<Vista>(inicial&&esVista(inicial)&&(gerente||!['Áreas','Historial','Comparar'].includes(inicial))?inicial:gerente?'Áreas':'Mi semana');
   const [area,filtrar]=useState('');
   const [codigo,porProceso]=useState('');
@@ -87,11 +88,12 @@ function Panel({usuario,datos,pendientes:numeroAvisos,remoto,persistir,esperando
   const hoy=todayIso();
   const irA=useNavigate();
   if(esperando)return <p>Cargando registros del mes…</p>;
-  const definir=(parametros:Parametros[]=[])=>PRESENTACION?procesosUnicos:DEMO_MODE?asignaciones:procesosUnicos.map(a=>{
+  // Una línea en pausa con semanas ya registradas sigue visible: no se pierden horas del historial.
+  const definir=(parametros:Parametros[]=[],semanas:Registro[]=[])=>PRESENTACION?procesosActivos:DEMO_MODE?asignaciones:procesosUnicos.filter(a=>!PROCESOS_EN_PAUSA.has(a.codigo)||semanas.some(r=>r.id===a.id)).map(a=>{
     const config=parametros.find(p=>p.id===a.id);
     return {...a,meta:config?.meta??0,tarifa:config?.tarifa??null};
   });
-  const definiciones=definir(remoto?.parametros);
+  const definiciones=definir(remoto?.parametros,remoto?.semanas);
   const agrupar=(c:string)=>integrado?grupoDe(c):c;
   const areas=integrado?estructura.map(g=>({...datos.areas.find(a=>a.code===g.code)!,code:g.code,name:g.name})):datos.areas;
   const propias=definiciones.filter(a=>a.persona===persona);
@@ -148,15 +150,16 @@ function Panel({usuario,datos,pendientes:numeroAvisos,remoto,persistir,esperando
     <NavProcesos actual={vista} gerente={gerente} avisos={numeroAvisos} ir={v=>v==='Reuniones'&&PRESENTACION?irA('/reuniones'):!esVista(v)?navegarA(v):navegar(v,v==='Actividades'?area:'')}/>
     {vista==='Historial'?<HistorialAreas meses={meses} hoy={hoy} movimientos={datos.movimientos} presupuestos={datos.metas}
       grupos={areas.map(a=>({area:a,ids:datos.areas.filter(x=>agrupar(x.code)===a.code).map(x=>x.id),esSuya:t=>agrupar(t.area)===a.code,estilo:fondo(a),dibujo:ilustracion(a)}))}
-      cargar={async m=>{if(DEMO_MODE)return{mes:m,tareas:definir(),registros:cargarMes(m)};const r=m===mes&&remoto?remoto:await consultar(m,persona,gerente);return{mes:m,tareas:definir(r.parametros),registros:r.semanas}}}
+      cargar={async m=>{if(DEMO_MODE)return{mes:m,tareas:definir(),registros:cargarMes(m)};const r=m===mes&&remoto?remoto:await consultar(m,persona,gerente);return{mes:m,tareas:definir(r.parametros,r.semanas),registros:r.semanas}}}
       abrirMes={(c,m)=>{cambiarMes(m);navegar('Áreas',c)}}/>:<div className="fila">
-      {esCosto?(seleccion||vista==='Comparar'?<button className="enlace" onClick={()=>navegar('Áreas',detalle?area:'')}><ArrowLeft size={18} aria-hidden/>{detalle&&seleccion?seleccion.name:'Todas las áreas'}</button>:<h2>¿Cómo va cada área?</h2>):vista==='Mi semana'?<h2>¿Qué hizo esta semana?</h2>:
+      {esCosto?(seleccion||vista==='Comparar'?<button className="enlace" onClick={()=>navegar('Áreas',detalle?area:'')}><ArrowLeft size={18} aria-hidden/>{detalle&&seleccion?seleccion.name:'Todas las áreas'}</button>:<h2>¿Cómo va cada área?</h2>):vista==='Mi semana'?<h2>¿Qué hizo esta semana?</h2>:vista==='Indicadores'?<h2>¿Cómo vamos?</h2>:
       <select aria-label="Filtrar por área" className="ar-mes" value={seleccion?.code??''} onChange={e=>navegar(vista,e.target.value)}>
         <option value="">{gerente?'Todas las áreas':'Mis áreas'}</option>
         {catalogo.map(a=><option key={a.code} value={a.code}>{a.name}</option>)}
       </select>}
       {vista!=='Reuniones'&&<MonthSelect id="areas-mes" label="Mes de seguimiento" value={mes} months={meses} onChange={m=>{cambiarMes(m);porSemana('')}} className="ar-mes [&>label]:sr-only"/>}
     </div>}
+    {vista==='Indicadores'&&<IndicadoresClave datos={formatos} mes={mes} hoy={hoy} gerente={gerente} persona={persona}/>}
     {esCosto&&gerente&&(detalle?<Detalle {...{lista,indicadores}} nombreArea={seleccion?.name} parametros={remoto?.parametros.find(p=>p.id===detalle.id)} configurar={p=>persistir('parametros',p)} tarea={detalle}
       registrar={detalle.persona===persona?()=>navegar('Mi semana',area,id):undefined} actividades={()=>{navegar('Actividades',area);porProceso(detalle.codigo)}}/>:<>
       {seleccion&&<header className="ar-cabeza" style={fondo(seleccion)}><img src={ilustracion(seleccion)} alt=""/><div><h2>{seleccion.name}</h2><span>{plural(tareas.length,'proceso','procesos')}</span></div></header>}

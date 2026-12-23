@@ -9,7 +9,7 @@ import { AREA_INVESTIGACION, type Actividad, type Estado } from '../equipo/domin
 import { investmentNote } from '../investments/domain/performance';
 import { withLaborTag } from '../labor/domain/labor';
 import { pairNote } from '../movements/domain/quick-entry';
-import { procesosUnicos, semanas, tarifas, type Persona, type Registro as Semana } from '../procesos/areas/modelo';
+import { procesosActivos, semanas, tarifas, type Persona, type Registro as Semana } from '../procesos/areas/modelo';
 import { periodo, type Objetivo } from '../procesos/domain/objetivos';
 import type { NombreTabla, Registro } from '../procesos/domain/tablas';
 import { makeRng } from './constants';
@@ -37,13 +37,13 @@ const A_TIEMPO = [0.68, 0.78, 0.9, 0.96, 0.98]; const OBSERVADAS = [0.45, 0.38, 
 const RESPONDEN = [0.6, 0.7, 0.82, 0.92, 0.95]; const RITMO = [0.8, 0.9, 1, 1.1, 1.15];
 /** Procesos sin formato propio: parte de la meta mensual que se logra. */
 const LOGRO: Record<string, number[]> = {
-  'E.03': [0.55, 0.75, 1, 1.05, 1.4], 'E.04': [0.25, 0.5, 1, 1, 1.5], 'M.05': [0.5, 0.7, 1, 1, 1.4], 'M.06': [0.6, 1, 1, 1, 1.4],
-  'M.08': [0.45, 0.6, 0.8, 1, 1.4], 'S.02': [0.5, 1, 1, 1, 1.4], 'S.03': [0.5, 0.62, 0.85, 1, 1.2], 'S.05': [1, 1, 1, 1, 1.4],
+  'E.03': [0.55, 0.75, 1, 1.05, 1.4], 'E.04': [0.25, 0.5, 1, 1, 1.5], 
+  'S.02': [0.5, 1, 1, 1, 1.4], 'S.03': [0.5, 0.62, 0.85, 1, 1.2], 'S.05': [1, 1, 1, 1, 1.4],
 };
-const HORAS: Record<string, number> = { 'E.01': 7, 'M.03': 8, 'M.06': 8, 'M.08': 4, 'S.01': 6, 'E.02': 8, 'M.07': 3, 'S.02': 3, 'S.03': 6, 'S.04': 3, 'S.05': 3, 'E.03': 20, 'M.01': 13, 'E.04': 7, 'M.05': 6 };
+const HORAS: Record<string, number> = { 'E.01': 7, 'S.01': 6, 'E.02': 8, 'M.07': 3, 'S.02': 3, 'S.03': 6, 'S.04': 3, 'S.05': 3, 'E.03': 20, 'M.01': 13, 'E.04': 7 };
 const OBJETIVO: Record<string, string> = {
-  'E.01': 'Cumplir los acuerdos del equipo', 'E.02': 'Cerrar las observaciones', 'E.03': 'Difundir la marca', 'E.04': 'Firmar nuevos convenios', 'M.01': 'Cerrar más ventas', 'M.02': 'Entregar informes aprobados', 'M.03': 'Completar entregas a clientes', 'M.05': 'Asesorar a los aliados',
-  'M.06': 'Acompañar a los clientes', 'M.07': 'Escuchar a los clientes', 'M.08': 'Llenar los cursos', 'S.01': 'Cobrar a tiempo', 'S.02': 'Evaluar especialistas', 'S.03': 'Tener expedientes completos', 'S.04': 'Firmar los contratos', 'S.05': 'Resolver solicitudes internas',
+  'E.01': 'Cumplir los acuerdos del equipo', 'E.02': 'Cerrar las observaciones', 'E.03': 'Difundir la marca', 'E.04': 'Firmar nuevos convenios', 'M.01': 'Cerrar más ventas', 'M.02': 'Entregar informes aprobados',
+  'M.07': 'Escuchar a los clientes', 'S.01': 'Cobrar a tiempo', 'S.02': 'Evaluar especialistas', 'S.03': 'Tener expedientes completos', 'S.04': 'Firmar los contratos', 'S.05': 'Resolver solicitudes internas',
 };
 const centimos = (n: number) => Math.round(n * 100) / 100;
 const habil = (f: string) => { const d = new Date(f).getUTCDay(); return d === 0 ? addDays(f, 1) : d === 6 ? addDays(f, 2) : f; };
@@ -62,7 +62,7 @@ export function empresaEnMarcha(hoy: string): Marcha {
     const r = { id: reuniones.length + 1, asunto, dia: habil(dia), hora, area, proyectoId, organizadorId, invitados, nota, estado: habil(dia) < hoy ? 'realizada' as const : 'programada' as const, version: 1 }; reuniones.push(r); return r;
   };
   const TEXTOS: [string, Persona][] = [['Confirmar las prioridades del mes', 'Henry'], ['Publicar el calendario de contenidos', 'Jeferson'], ['Enviar los avances a los clientes', 'Teddy'], ['Ordenar los expedientes abiertos', 'Johann'],
-    ['Cobrar las cuotas pendientes', 'Henry'], ['Responder las consultas nuevas', 'Jeferson'], ['Contactar a dos universidades', 'Teddy'], ['Revisar los contratos por vencer', 'Johann'], ['Preparar la propuesta del curso', 'Henry'], ['Medir el resultado de la campaña', 'Jeferson'], ['Corregir los informes observados', 'Teddy'], ['Actualizar los indicadores', 'Johann']];
+    ['Cobrar las cuotas pendientes', 'Henry'], ['Responder las consultas nuevas', 'Jeferson'], ['Contactar a dos universidades', 'Teddy'], ['Revisar los contratos por vencer', 'Johann'], ['Preparar la propuesta de tesis', 'Henry'], ['Medir el resultado de la campaña', 'Jeferson'], ['Corregir los informes observados', 'Teddy'], ['Actualizar los indicadores', 'Johann']];
   const planeamiento: { r: Estado['reuniones'][number]; mensual: boolean }[] = [];
   meses.concat(addMonths(ini, MESES_MARCHA).slice(0, 7)).forEach((mes, m) => {
     planeamiento.push({ mensual: true, r: reunion('Reunión mensual de resultados', `${mes}-02`, '09:00', 'DIR', ID.henry, todos, 'Resultados del mes anterior y metas del nuevo mes.') });
@@ -161,19 +161,17 @@ export function empresaEnMarcha(hoy: string): Marcha {
     if (c.precio >= 700) gasto(habil(addDays(c.contrato, 6)), c.precio * 0.14, 'Asesoría de investigación', 13, 1, 3, COMPLETO.Teddy, 9000 + c.id, `CMO-${anio}-002`);
     if (c.servicio === 'SV-01') gasto(habil(addDays(c.contrato, 20)), c.precio * 0.16, 'Especialista externo', 13, 8, 3, 'Especialista externo', 9000 + c.id);
   }
-  const inscritos = meses.map((_, m) => Math.round(40 * LOGRO['M.08'][m])); const publicidad = RITMO.map((r) => centimos(360 * r));
+  const publicidad = RITMO.map((r) => centimos(360 * r));
   meses.forEach((mes, m) => {
     const d = (n: number) => `${mes}-${String(n).padStart(2, '0')}`; const r = RITMO[m];
-    [6, 13, 20, 27].forEach((dia, k) => { const n = Math.floor((inscritos[m] * (k + 1)) / 4) - Math.floor((inscritos[m] * k) / 4); if (d(dia) <= hoy) ingreso(d(dia), n * 45, `Inscripciones al aula virtual (${n})`, 20, 5, 'Participantes', null, d(dia)); });
-    if (m > 0 && d(14) <= hoy) ingreso(d(14), 900, 'Página web para negocio', 10, 2, `Negocio ${String(m).padStart(2, '0')}`, null, d(14));
-    if (m > 0) gasto(d(17), 280, 'Dominio y alojamiento del cliente', 10, 3, 2, 'Proveedor web');
+   
     gasto(d(8), 45 * r, 'Movilidad a reuniones con aliados', 1, 7, 6, 'Transporte'); gasto(d(16), 90 * r, 'Reunión con aliados', 1, 17, 6, 'Restaurante'); gasto(d(18), m % 2 ? 320 : 140, m % 2 ? 'Presentación en universidad' : 'Trámites de convenio', 1, 9, 6, 'Varios');
     gasto(d(4), publicidad[m] / 2, 'Publicidad en Facebook', 2, 2, 6, 'Facebook'); gasto(d(15), publicidad[m] / 2, 'Publicidad en Facebook', 2, 2, 6, 'Facebook'); gasto(d(10), 70 * r, 'Publicidad en TikTok', 2, 2, 6, 'TikTok');
     gasto(d(3), 45, 'Canva', 2, 3, 6, 'Canva'); gasto(d(9), 55, 'IA para videos', 2, 3, 6, 'Video IA'); gasto(d(19), 620 * r, 'Marca y contenidos', 2, 1, 6, COMPLETO.Jeferson, null, `CMO-${anio}-003`);
     gasto(d(5), 40, 'Telefonía e internet', 3, 4, 6, 'Bitel'); gasto(d(12), 430, 'Servicio de contabilidad', 3, 8, 6, 'Estudio contable'); gasto(d(11), 60 * r, 'Útiles de oficina', 3, 5, 6, 'Librería'); gasto(d(20), 26, 'Comisiones del banco', 4, 11, 6, 'BBVA');
     gasto(d(19), 650 * r, 'Administración y calidad', 5, 1, 6, COMPLETO.Johann, null, `CMO-${anio}-001`);
     ([['Claude', 80, 2], ['ChatGPT', 80, 3], ['Google One y Meet', 45, 5], ['Turnitin', 90, 6], ['JustDone', 105, 9], ['Quillbot', 70, 12]] as [string, number, number][]).forEach(([x, monto, dia]) => gasto(d(dia), monto, x, 13, 3, 3, x));
-    gasto(d(7), 40, 'Plataforma del aula virtual', 20, 3, 5, 'Bunny'); gasto(d(13), 160 * r, 'Material de los cursos', 20, 10, 5, 'Varios');
+    gasto(d(7), 40, 'Plataforma del aula virtual', 20, 3, 3, 'Bunny');
   });
   movements.sort((a, b) => a.movement_date.localeCompare(b.movement_date) || a.id - b.id);
 
@@ -186,7 +184,7 @@ export function empresaEnMarcha(hoy: string): Marcha {
   }
   const holgura = (g: DbBudget) => (g.month === hoy.slice(0, 7) ? 1.22 : [0.88, 0.96, 1.04, 1.08, 1.1][indice(g.month)]);
   const budgets = [...grupos.values()].map((g) => ({ ...g, cost_target: Math.round((g.cost_target * holgura(g)) / 10) * 10, income_target: Math.round(g.income_target / 10) * 10 }));
-  const allocation = meses.flatMap((month) => ([[2, 10], [3, 70], [5, 20], [1, 0], [4, 0]]).map(([business_unit_id, pct]) => ({ month, business_unit_id, pct }))).map((x, i) => ({ ...x, id: 9001 + i, note: null }));
+  const allocation = meses.flatMap((month) => ([[3, 100], [1, 0], [2, 0], [4, 0], [5, 0]]).map(([business_unit_id, pct]) => ({ month, business_unit_id, pct }))).map((x, i) => ({ ...x, id: 9001 + i, note: null }));
 
   // ─── Proyectos de investigación: dos actividades por cada parte del contrato
   const e: Omit<Estado, 'personas'> = { costos: (Object.keys(tarifas) as Persona[]).map((p) => ({ personaId: CUENTA[p], valor: tarifas[p], desde: addDays(ini, -400) })), metas: [], proyectos: [], actividades: [], registros: [], entregas: [], reuniones, acuerdos, bitacora: [], envios: [], aplicadas: [] };
@@ -235,14 +233,14 @@ export function empresaEnMarcha(hoy: string): Marcha {
   // ─── Semana de cada proceso: lo que tiene formato se cuenta desde sus registros
   const contar = (fechas: (string | null | undefined | unknown)[]) => (s: string) => fechas.filter((f) => typeof f === 'string' && f >= s && f <= addDays(s, 6)).length;
   const cuenta: Record<string, (s: string) => number> = {
-    'M.01': contar(casos.map((c) => c.contrato)), 'S.04': contar(casos.map((c) => c.contrato)), 'M.03': contar(casos.map((c) => c.cierre)), 'M.07': contar(encuestas.map((x) => x.fecha_respuesta)), 'E.01': contar(acuerdos.map((a) => a.cumplido)),
+    'M.01': contar(casos.map((c) => c.contrato)), 'S.04': contar(casos.map((c) => c.contrato)), 'M.07': contar(encuestas.map((x) => x.fecha_respuesta)), 'E.01': contar(acuerdos.map((a) => a.cumplido)),
     'S.01': contar(movements.filter((x) => x.record_type === 'COBRO').map((x) => x.movement_date)), 'E.02': contar([...entregas.filter((x) => x.ronda === 2).map((x) => x.fecha_envio), ...no_conformidades.map((x) => x.fecha_cierre)]),
     'M.02': (s) => entregablesAprobados(conEquipo, { inicio: s, fin: addDays(s, 6) }).length,
   };
   const porMes: Record<string, Semana[]> = {}; const objetivos: Objetivo[] = [];
   meses.forEach((mes, m) => {
     const todas = semanas(mes); const lista = todas.filter((s) => s <= hoy); porMes[mes] = [];
-    for (const t of procesosUnicos) {
+    for (const t of procesosActivos) {
       const total = Math.round(t.meta * (LOGRO[t.codigo]?.[m] ?? 0)); const modelo = { proceso: t.codigo, responsable: CUENTA[t.persona], indicador: t.resultado, unidad: t.resultado.split(' ')[0].toLowerCase(), nombre: OBJETIVO[t.codigo], menor: false };
       objetivos.push({ ...modelo, ...periodo(`${mes}-01`, 'Mes'), id: objetivos.length + 1, frecuencia: 'Mes', meta: t.meta, avances: [] });
       lista.forEach((s, k) => {
@@ -260,10 +258,9 @@ export function empresaEnMarcha(hoy: string): Marcha {
   const casosDe = (mes: string) => casos.filter((c) => c.contrato.startsWith(mes)); const parte = (n: number, d: number) => (d ? Math.round((1000 * n) / d) / 10 : null);
   const suma = (mes: string, tipo: RecordType) => movements.filter((x) => x.movement_date.startsWith(mes) && x.record_type === tipo && x.business_unit_id === 3).reduce((s, x) => s + x.amount, 0);
   const mediciones: Registro[] = [
-    ...medir('E.01.I03', [67, 100, 100, 100, 100]), ...medir('E.02.I01', [31, 50, 69, 81, 94]), ...medir('E.02.I02', [58, 76, 90, 96, 97]), ...medir('E.04.I01', [70, 82, 90, 94, 96]),
+    ...medir('E.01.I03', [67, 100, 100, 100, 100]), ...medir('E.02.I01', [31, 50, 69, 81, 94]), ...medir('E.02.I02', [58, 76, 90, 96, 97]),
     ...medir('E.03.I02', meses.map((mes, m) => { const n = casosDe(mes).filter((c) => c.canal === 'facebook').length; return n ? centimos(publicidad[m] / n) : null; })), ...medir('M.01.I04', meses.map((mes) => { const l = casosDe(mes); return l.length ? Math.round(l.reduce((s, c) => s + c.precio, 0) / l.length) : null; })),
     ...medir('M.02.I04', [78, 88, 95, 100, 100]), ...medir('M.02.I06', meses.map((mes) => parte(casosDe(mes).filter((c) => c.servicio === 'SV-01').length, casosDe(mes).length)), 'Parte de las ventas que son tesis.'),
-    ...medir('M.03.I01', [70, 80, 91, 95, 96]), ...medir('M.05.I01', [1, 2, 3, 4, 4]), ...medir('M.06.I01', [68, 78, 90, 93, 95]), ...medir('M.08.I01', inscritos.map((n, m) => Math.floor((n * [6, 13, 20, 27].filter((d) => `${meses[m]}-${String(d).padStart(2, '0')}` <= hoy).length) / 4)), 'Satisfacción de 4,6 sobre 5.'),
     ...medir('S.01.I01', meses.map((mes) => { const i = suma(mes, 'INGRESO_RECONOCIDO'); return i ? parte(i - suma(mes, 'COSTO_RECONOCIDO'), i) : null; })), ...medir('S.01.I02', [64, 76, 88, 93, 95]), ...medir('S.02.I01', [60, 80, 92, 100, 100]), ...medir('S.03.I01', [52, 68, 84, 92, 95]), ...medir('S.05.I01', [4, 3, 1, 0, 0]),
   ].map((x, i) => ({ ...x, id: i + 1 }));
   const planeadas = planeamiento.filter((x) => x.r.estado === 'realizada');

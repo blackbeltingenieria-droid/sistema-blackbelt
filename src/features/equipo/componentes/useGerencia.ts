@@ -6,7 +6,7 @@ import { getBudgets } from '../../budgets-allocation/services/budget-service';
 import type { DbBudget } from '../../../types/database';
 import type { EnrichedMovement } from '../../movements/types';
 import { comoGastoProyecto, movimientosPara, porValidar } from '../../procesos/areas/gastosDemo';
-import { avanceArea, estructura, finanzas, grupoDe, procesosUnicos, type Encargo } from '../../procesos/areas/modelo';
+import { avanceArea, estructura, finanzas, grupoDe, procesosActivos, procesosUnicos, type Encargo } from '../../procesos/areas/modelo';
 import { cargarMes } from '../../procesos/areas/semanas';
 import { CATEGORIA_PERSONAL, conciliar, costoHoras, type GastoProyecto } from '../dominio/costos';
 import { corteAnterior } from '../dominio/empresa';
@@ -36,7 +36,7 @@ export function useGerencia() {
     const semanas = cargarMes(mes); const tarea = (id: string) => procesosUnicos.find((t) => t.id === id)!;
     const areas: AreaCosto[] = estructura.map((g) => {
       const ids = SEED_AREAS.filter((a) => grupoDe(a.code) === g.code).map((a) => a.id); const f = finanzas(mes, ids, movimientos, presupuestos);
-      const tareas = procesosUnicos.filter((t) => grupoDe(t.area) === g.code); const filas = semanas.filter((r) => tareas.some((t) => t.id === r.id)); const av = avanceArea(tareas, filas, '');
+      const tareas = procesosActivos.filter((t) => grupoDe(t.area) === g.code); const filas = semanas.filter((r) => tareas.some((t) => t.id === r.id)); const av = avanceArea(tareas, filas, '');
       return { code: g.code, nombre: g.name, costo: f.costo, presupuesto: f.presupuesto, uso: f.uso,
         anterior: finanzas(previo, ids, movimientos.filter((m) => m.movement_date <= corte), []).costo,
         horas: filas.reduce((s, r) => s + r.horas, 0), estimado: filas.reduce((s, r) => s + (r.costo ?? r.horas * (tarea(r.id).tarifa ?? 0)) + r.gasto, 0),
@@ -52,7 +52,7 @@ export function useGerencia() {
     // Se piden solo las semanas ya terminadas: la actual todavía se puede completar.
     const pasada = addDays(lunes(hoy), -7); const hechas = cargarMes(pasada.slice(0, 7)).filter((r) => r.semana === pasada).map((r) => r.id);
     const sinSemana = new Map<string, Encargo[]>();
-    procesosUnicos.filter((t) => t.codigo !== 'M.02' && !hechas.includes(t.id)).forEach((t) => sinSemana.set(t.persona, [...(sinSemana.get(t.persona) ?? []), t]));
+    procesosActivos.filter((t) => t.codigo !== 'M.02' && !hechas.includes(t.id)).forEach((t) => sinSemana.set(t.persona, [...(sinSemana.get(t.persona) ?? []), t]));
     const mayor = [...areas].sort((a, b) => b.costo - a.costo)[0];
     const datos: DatosGerencia = { gastosPorValidar: decidir.length, importePorValidar: decidir.reduce((s, m) => s + m.amount, 0), costoMes: total, costoMesAnterior: suma('anterior'), areaMayor: mayor.costo ? mayor.nombre : 'sin costos validados' };
     return { mes, previo, areas, total, anterior: suma('anterior'), presupuesto, uso: presupuesto ? (100 * total) / presupuesto : null, decidir, observados: cola.filter((m) => m.procesoDemo!.observacion), sinSemana, conciliacion: conciliar(planilla, valorizado, total - planilla), datos };

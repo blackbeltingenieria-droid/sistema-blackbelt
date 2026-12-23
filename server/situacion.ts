@@ -2,7 +2,7 @@
 import { isEligible } from '../src/features/movements/domain/movement-rules.js';
 import { gruposIguales } from '../src/features/movements/domain/operaciones.js';
 import type { EnrichedMovement, MovementRow } from '../src/features/movements/types.js';
-import { estructura, grupoDe, procesosUnicos } from '../src/features/procesos/areas/estructura.js';
+import { estructura, grupoDe, procesosActivos } from '../src/features/procesos/areas/estructura.js';
 import { consolidar } from '../src/features/procesos/domain/acumulado.js';
 import { fraccion } from '../src/features/procesos/domain/avance.js';
 import { calcularIndicadores, type Datos, type Indicador } from '../src/features/procesos/domain/indicadores.js';
@@ -121,6 +121,6 @@ export function lista(textos:string[],max=2) {
 /** Persona → procesos cuya semana pasada no se registró. */
 export function sinSemana(hoy:string, semanas:Fuente['semanas']) {
   const pasada=semanaPasada(hoy), hechas=new Set(semanas.filter(s=>s.semana===pasada).map(s=>s.id)), faltan=new Map<string,string[]>();
-  for (const t of procesosUnicos) if (!hechas.has(t.id)) faltan.set(t.persona,[...(faltan.get(t.persona) ?? []),t.codigo]);
+  for (const t of procesosActivos) if (!hechas.has(t.id)) faltan.set(t.persona,[...(faltan.get(t.persona) ?? []),t.codigo]);
   return faltan;
 }

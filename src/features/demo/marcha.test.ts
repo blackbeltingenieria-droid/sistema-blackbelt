@@ -6,6 +6,7 @@ import { ID } from '../equipo/datos/escenario';
 import { sembrar } from '../equipo/datos/semilla';
 import { procesosUnicos } from '../procesos/areas/modelo';
 import { calcularIndicadores } from '../procesos/domain/indicadores';
+import { EN_PAUSA } from '../procesos/domain/investigacion';
 import { metasMarcha } from '../procesos/services/demo-procesos';
 import { empresaEnMarcha } from './marcha';
 
@@ -19,10 +20,11 @@ describe.each(['2026-12-22', '2027-01-04', '2027-03-01'])('Empresa en marcha, ab
     for (const r of m.equipo.registros) { expect(CUATRO).toContain(r.personaId); expect(r.fecha <= hoy).toBe(true); const k = r.personaId + r.fecha; dia.set(k, (dia.get(k) ?? 0) + r.horas); }
     expect(Math.max(...dia.values())).toBeLessThanOrEqual(8);
   });
-  it('los 35 indicadores tienen dato y meta en cada mes cerrado', () => {
+  it('los indicadores que se miden tienen dato y meta en cada mes cerrado; los que están en pausa, no', () => {
     for (const mes of cerrados) {
       const lista = calcularIndicadores({ ...m.formatos, metas: metasMarcha(), plan: m.objetivos }, mes, hoy);
-      expect(lista).toHaveLength(35); expect(lista.filter((i) => !['verde', 'amarillo', 'rojo'].includes(i.semaforo)).map((i) => `${mes} ${i.cod}`)).toEqual([]);
+      expect(lista).toHaveLength(35); expect(lista.filter((i) => i.cod in EN_PAUSA).map((i) => i.semaforo)).toEqual(Array(5).fill('sin_datos'));
+      expect(lista.filter((i) => !(i.cod in EN_PAUSA) && !['verde', 'amarillo', 'rojo'].includes(i.semaforo)).map((i) => `${mes} ${i.cod}`)).toEqual([]);
     }
   });
   it('cada movimiento cumple las reglas y cada pago o cobro tiene su contrapartida del mismo importe', () => {

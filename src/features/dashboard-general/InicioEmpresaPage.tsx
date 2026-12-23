@@ -15,7 +15,7 @@ import { dia, diasHasta, Pagina, pct, plural, primerNombre } from '../equipo/com
 import { gruposIguales } from '../movements/domain/operaciones';
 import { getMovementRows } from '../movements/services/movement-service';
 import type { MovementRow } from '../movements/types';
-import { estructura, finanzas, grupoDe, procesosUnicos, soles, type Registro } from '../procesos/areas/modelo';
+import { estructura, finanzas, grupoDe, procesosActivos, soles, type Registro } from '../procesos/areas/modelo';
 import { consultar, identificar } from '../procesos/areas/remoto';
 import { resumenMensual } from '../procesos/domain/avance';
 import { periodo } from '../procesos/domain/objetivos';
@@ -53,7 +53,7 @@ export function InicioEmpresaPage() {
     areas.filter((a) => a.uso !== null && a.uso >= 85).forEach((a) => asuntos.push({ id: `pre${a.code}`, orden: a.uso! > 100 ? 1.5 : 4, icono: Wallet, titulo: a.nombre, detalle: `${a.uso! > 100 ? 'Pasó su presupuesto' : 'Presupuesto casi agotado'}: ${pct(a.uso)}`, a: '/budgets' }));
     if (d.semanas) {
       const faltan = new Map<string, number>(); const hechas = d.semanas.filter((r) => r.semana === pasada).map((r) => r.id);
-      procesosUnicos.filter((t) => !hechas.includes(t.id)).forEach((t) => faltan.set(t.persona, (faltan.get(t.persona) ?? 0) + 1));
+      procesosActivos.filter((t) => !hechas.includes(t.id)).forEach((t) => faltan.set(t.persona, (faltan.get(t.persona) ?? 0) + 1));
       if (faltan.size) asuntos.push({ id: 'semana', orden: 5, icono: PencilLine, titulo: 'Semana pasada sin registrar', detalle: [...faltan].map(([n, c]) => `${n} (${c})`).join(', '), a: '/procesos?vista=actividades' });
     }
     asuntos.sort((a, b) => a.orden - b.orden);
