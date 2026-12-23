@@ -28,6 +28,7 @@ import { Actividades } from './Actividades';
 import { RegistroDia } from './RegistroDia';
 import { PorDia } from './PorDia';
 import { HistorialAreas } from './HistorialAreas';
+import { Flujo } from '../components/Flujo';
 import { NavProcesos } from '../components/NavProcesos';
 import { PROCESOS_EN_PAUSA, procesosActivos, procesosUnicos, avanceArea, estructura, grupoDe, asignaciones, esPersona, fecha, finanzas, guardarSemana, numero, resumen, ritmoEsperado, soles, tarifas, type Registro, type Encargo } from './modelo';
 import './areas.css';
@@ -39,11 +40,11 @@ const lugar=(area:Area)=>[0,1,4,3,0,5,4,0,5,4,3,0,2,2,5,4,2,0,4,5,1][area.id-1]?
 const ilustracion=(area:Area)=>dibujos['./area'+lugar(area)+'.svg'];
 const fondo=(area:Area)=>({'--fondo':['#fff2cd','#e1efff','#d9f6ee','#efeaff','#ffe9e0','#e0f3fb'][lugar(area)]}) as CSSProperties;
 type Datos={areas:Area[];movimientos:Awaited<ReturnType<typeof getMovements>>;metas:Awaited<ReturnType<typeof getBudgets>>};
-type Props={usuario:number;pendientes:number;persona:string;gerente:boolean;mes:string;meses:string[];cambiarMes:(m:string)=>void;ir:(v:string)=>void;navegarA:(v:string)=>void;inicial:string;formatos:Formatos;indicadores:Indicador[];seguimiento:Fila[]};
+type Props={usuario:number;pendientes:number;persona:string;gerente:boolean;mes:string;meses:string[];cambiarMes:(m:string)=>void;ir:(v:string)=>void;navegarA:(v:string)=>void;inicial:string;formatos:Formatos;indicadores:Indicador[];seguimiento:Fila[];recargar:()=>void};
 /** La demo registra por día; producción sigue por semana hasta que la base tenga la tabla de días. */
 const REGISTRO=PRESENTACION?'Mi día':'Mi semana';
-type Vista='Áreas'|'Indicadores'|'Historial'|'Comparar'|'Mi semana'|'Mi día'|'Actividades'|'Reuniones';
-const esVista=(v:string):v is Vista=>['Áreas','Indicadores','Historial','Comparar',REGISTRO,'Actividades','Reuniones'].includes(v);
+type Vista='Áreas'|'Indicadores'|'Historial'|'Flujo'|'Comparar'|'Mi semana'|'Mi día'|'Actividades'|'Reuniones';
+const esVista=(v:string):v is Vista=>['Áreas','Indicadores','Historial',...(PRESENTACION?['Flujo']:[]),'Comparar',REGISTRO,'Actividades','Reuniones'].includes(v);
 export default function PanelAreas(props:Props){
   const [datos,cargar]=useState<Datos>();
   const [error,fallo]=useState(false);
@@ -81,7 +82,7 @@ export default function PanelAreas(props:Props){
   if(!datos)return <p>Cargando áreas…</p>;
   return <Panel {...props} remoto={panel} persistir={persistir} esperando={!DEMO_MODE&&mesListo!==mes} persona={persona} datos={datos} refrescar={()=>refrescar(version+1)}/>;
 }
-function Panel({usuario,datos,pendientes:numeroAvisos,remoto,persistir,esperando,gerente,persona,mes,meses,cambiarMes,ir,navegarA,inicial,formatos,indicadores,seguimiento,refrescar}:Props&{remoto?:PanelRemoto;esperando:boolean;persistir:(accion:Accion,datos:object)=>Promise<void>;persona:keyof typeof tarifas;datos:Datos;refrescar:()=>void}){
+function Panel({usuario,datos,pendientes:numeroAvisos,remoto,persistir,esperando,gerente,persona,mes,meses,cambiarMes,ir,navegarA,inicial,formatos,indicadores,seguimiento,recargar,refrescar}:Props&{remoto?:PanelRemoto;esperando:boolean;persistir:(accion:Accion,datos:object)=>Promise<void>;persona:keyof typeof tarifas;datos:Datos;refrescar:()=>void}){
   const [vista,mostrar]=useState<Vista>(inicial&&esVista(inicial)&&(gerente||!['Áreas','Historial','Comparar'].includes(inicial))?inicial:gerente?'Áreas':REGISTRO);
   const [porMes,alternar]=useState(!PRESENTACION);
   const [area,filtrar]=useState('');
@@ -157,7 +158,7 @@ function Panel({usuario,datos,pendientes:numeroAvisos,remoto,persistir,esperando
     {vista==='Historial'?<HistorialAreas meses={meses} hoy={hoy} movimientos={datos.movimientos} presupuestos={datos.metas}
       grupos={areas.map(a=>({area:a,ids:datos.areas.filter(x=>agrupar(x.code)===a.code).map(x=>x.id),esSuya:t=>agrupar(t.area)===a.code,estilo:fondo(a),dibujo:ilustracion(a)}))}
       cargar={async m=>{if(DEMO_MODE)return{mes:m,tareas:definir(),registros:cargarMes(m)};const r=m===mes&&remoto?remoto:await consultar(m,persona,gerente);return{mes:m,tareas:definir(r.parametros,r.semanas),registros:r.semanas}}}
-      abrirMes={(c,m)=>{cambiarMes(m);navegar('Áreas',c)}}/>:<div className="fila">
+      abrirMes={(c,m)=>{cambiarMes(m);navegar('Áreas',c)}}/>:vista==='Flujo'?<Flujo {...{gerente,persona,hoy,recargar}} datos={formatos}/>:<div className="fila">
       {esCosto?(seleccion||vista==='Comparar'?<button className="enlace" onClick={()=>navegar('Áreas',detalle?area:'')}><ArrowLeft size={18} aria-hidden/>{detalle&&seleccion?seleccion.name:'Todas las áreas'}</button>:<h2>¿Cómo va cada área?</h2>):vista==='Mi semana'?<h2>¿Qué hizo esta semana?</h2>:vista==='Mi día'?<h2>¿Qué hizo?</h2>:vista==='Actividades'&&!porMes?<h2>{gerente?'¿Quién registró?':'Mis actividades'}</h2>:vista==='Indicadores'?<h2>¿Cómo vamos?</h2>:
       <select aria-label="Filtrar por área" className="ar-mes" value={seleccion?.code??''} onChange={e=>navegar(vista,e.target.value)}>
         <option value="">{gerente?'Todas las áreas':'Mis áreas'}</option>

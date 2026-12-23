@@ -11,6 +11,7 @@ import { conservar, leerDemo } from '../../equipo/datos/almacen';
 import type { AuthUser } from '../../auth/types';
 import { acceso } from './perfiles';
 import { permite } from '../domain/acceso';
+import { saltaPaso } from '../domain/flujo';
 // features/procesos/services/procesos-service.ts
 // Lee y escribe los formatos en el esquema `procesos` de Supabase.
 // Sin base conectada (npm run dev:demo / dev:vacio) usa un almacén en memoria con datos de ejemplo,
@@ -22,6 +23,7 @@ import type { Acta } from '../domain/revision';
 import type { Datos } from '../domain/indicadores';
 import { TABLAS, type NombreTabla, type Registro } from '../domain/tablas';
 import { datosDemo, metasMarcha } from './demo-procesos';
+import { ID } from '../../equipo/datos/escenario';
 import { marcha } from '../../demo/marcha-actual';
 
 export class ProcesosNoDisponible extends Error {}
@@ -32,12 +34,17 @@ const TODAS: NombreTabla[] = ['contactos', 'casos', 'partes', 'entregas', 'encue
 
 // ---------------------------------------------------------------- memoria (modo demo)
 let memoria: Record<NombreTabla, Registro[]> | null = null;
+/** Un proyecto recién acordado, para ver que sin contrato no avanza. */
+function sinContrato(casos: Registro[]) {
+  const codigo = `INV-${todayIso().slice(0, 4)}-900`; if (casos.some((c) => c.codigo === codigo)) return;
+  casos.push({ id: Math.max(0, ...casos.map((c) => Number(c.id))) + 1, codigo, cliente: 'Cliente nuevo', servicio: 'SV-01', responsable: 'Teddy', responsable_id: ID.teddy, estado: 'activo', fecha_contrato: null, contrato_cotizacion_cronograma: false, anexo_rondas_cambios: false });
+}
 function mem(): Record<NombreTabla, Registro[]> {
   if (!memoria) {
     const previo = leerDemo<{ memoria: Record<NombreTabla, Registro[]>; actas: Acta[] }>('procesos');
-    if (previo?.memoria) { actas.push(...previo.actas); memoria = previo.memoria; return memoria; }
+    if (previo?.memoria) { actas.push(...previo.actas); memoria = previo.memoria; if (marcha) sinContrato(memoria.casos); return memoria; }
     if (marcha) {
-      const m = memoria = { ...structuredClone(marcha.formatos), metas: metasMarcha() };
+      const m = memoria = { ...structuredClone(marcha.formatos), metas: metasMarcha() }; sinContrato(m.casos);
       Object.keys(marcha.semanas).slice(0, -1).forEach((periodo) => {
         const cierre = periodo + '-28';
         actas.push({ id: 'marcha-' + periodo, periodo, autor: 'Henry · Demo', creada_en: cierre + 'T15:00:00Z', decisiones: 'Se revisaron las metas y se repartieron los pendientes.',
@@ -104,6 +111,8 @@ export async function guardar(user: AuthUser, tabla: NombreTabla, registro: Regi
     }
     if ((registro.id != null && !original) || (original && !permite(actor, tabla, original, mem().casos, true))
       || !permite(actor, tabla, registro, mem().casos, true)) throw new Error('No tiene acceso a este registro.');
+    const salto = PRESENTACION ? saltaPaso(tabla, registro, original, mem(), todayIso()) : null;
+    if (salto) throw new Error(salto);
   }
   const def = TABLAS[tabla];
   const clave = def.clave ?? 'id';

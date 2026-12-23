@@ -283,10 +283,10 @@ function EspacioProcesos() {
   const [pestana, setPestana] = useState<string>(() => {
     const vista=new URLSearchParams(location.search).get('vista');
     if (vista==='avisos'||vista==='objetivos') return vista;
-    if (['actividades','historial','indicadores'].includes(vista??'')) return 'areas';
+    if (['actividades','historial','indicadores','flujo'].includes(vista??'')) return 'areas';
     return !DEMO_MODE||CIERRE_DEMO||vista==='areas'?'areas':'registro';
   });
-  const [vistaAreas, setVistaAreas] = useState(new URLSearchParams(location.search).get('vista')==='actividades'?'Actividades':new URLSearchParams(location.search).get('vista')==='historial'?'Historial':new URLSearchParams(location.search).get('vista')==='indicadores'?'Indicadores':'');
+  const [vistaAreas, setVistaAreas] = useState(new URLSearchParams(location.search).get('vista')==='actividades'?'Actividades':new URLSearchParams(location.search).get('vista')==='historial'?'Historial':new URLSearchParams(location.search).get('vista')==='indicadores'?'Indicadores':new URLSearchParams(location.search).get('vista')==='flujo'?'Flujo':'');
   const navegar = (v:string) => {
     const destino = ({Objetivos:'objetivos',Pendientes:'avisos','Panel anterior':esAdmin?'equipo':'registro','Más opciones':esAdmin?'equipo':'registro'} as Record<string,string>)[v];
     if (!destino) setVistaAreas(v);
@@ -334,7 +334,7 @@ function EspacioProcesos() {
       {aviso && <Card className="mb-4"><p className="bb-body text-sm text-ink-soft">{aviso}</p></Card>}
       {!datos && !error && !aviso && <Cargando />}
       {datos && vista==='areas' && user && <Suspense fallback={<Cargando/>}>
-        <PanelAreas usuario={user.id} pendientes={totalAvisos} persona={user.email.split('@')[0].replace(/^./,s=>s.toUpperCase())} gerente={esAdmin} mes={mes} meses={meses} cambiarMes={setMes} ir={setPestana} navegarA={navegar} inicial={vistaAreas} formatos={datos} indicadores={indicadores} seguimiento={datos.seguimiento}/>
+        <PanelAreas usuario={user.id} pendientes={totalAvisos} persona={user.email.split('@')[0].replace(/^./,s=>s.toUpperCase())} gerente={esAdmin} mes={mes} meses={meses} cambiarMes={setMes} ir={setPestana} navegarA={navegar} inicial={vistaAreas} formatos={datos} indicadores={indicadores} seguimiento={datos.seguimiento} recargar={()=>void cargar()}/>
       </Suspense>}
       {datos && vista!=='areas' && (
         <>
